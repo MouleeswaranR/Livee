@@ -1,0 +1,116 @@
+import { Component, Suspense, useEffect, useMemo, type ReactNode } from 'react'
+import { useFrame, useLoader, useThree } from '@react-three/fiber'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { Mesh, MeshStandardMaterial, Plane, Vector3, type Object3D } from 'three'
+import { Painter } from './geometry'
+import { buildWorld } from './plaza'
+import { useVisit } from './session'
+import { CanopyLayer, upgradeCityMaterial } from './PetShelterRealism'
+import { applyGltfFloorMesh } from './floors'
+import { upgradeGrassMaterial } from './GrassField'
+import type { Scene } from '../shared/scene'
+
+export const centralUrl='/models/districts/d01_central.glb'
+export const cafeUrl='/models/interiors/bloom_cafe_flagship.glb'
+
+export class ModelFallback extends Component<{children: ReactNode; fallback:ReactNode}> {
+  state={failed:false}
+  static getDerivedStateFromError(){return {failed:true}}
+  render(){return this.state.failed?this.props.fallback:this.props.children}
+}
+
+// GLTFLoader caches source materials. Each stage needs its own clipping and lighting.
+export function stageModel(source:Object3D, shadows:boolean, worldHint?:string) {
+  const root=source.clone(true)
+  const materials=new Map<MeshStandardMaterial,MeshStandardMaterial>()
+  root.traverse(obj=>{
+    if(!(obj instanceof Mesh))return
+    obj.visible=!obj.name.startsWith('COL_')
+    obj.castShadow=shadows && obj.visible
+    obj.receiveShadow=obj.visible
+    if(obj.material instanceof MeshStandardMaterial){
+      const original=obj.material
+      if(!materials.has(original)){
+        const cloned=original.clone()
+        if(shadows)upgradeCityMaterial(cloned)
+        applyGltfFloorMesh(obj,cloned,worldHint)
+        upgradeGrassMaterial(cloned)
+        materials.set(original,cloned)
+      }else{
+        applyGltfFloorMesh(obj,materials.get(original)!,worldHint)
+      }
+      obj.material=materials.get(original)!
+    }
+  })
+  return {root,materials:[...materials.values()]}
+}
+
+export function bloomCutaway(model:ReturnType<typeof stageModel>){
+  const upper=model.root.getObjectByName('BC_UpperRoof')
+  // Cut the merged front wall away while looking through it from the south.
+  const wall=new Plane(new Vector3(0,0,-1),-4.32)
+  let last:boolean|undefined
+  return (inside:boolean)=>{
+    if(last===inside)return
+    last=inside
+    if(upper)upper.visible=!inside
+    for(const m of model.materials){
+      m.clippingPlanes=inside?[wall]:null
+      m.clipShadows=true
+      m.needsUpdate=true
+    }
+  }
+}
+
+export function bloomSign(){
+  const p=new Painter()
+  p.box('#254644',2,4.32,-3.29,4.62,.69,.05)
+  p.sign('Bloom Café','#fff1c9',2,4.32,-3.25,4.35,.66)
+  return p.finish()
+}
+
+function Exported({scene,cafe}:{scene:Scene;cafe:boolean}){
+  const gl=useThree(s=>s.gl)
+  const file=useLoader(GLTFLoader,cafe?cafeUrl:centralUrl)
+  const model=useMemo(()=>stageModel(file.scene,true,cafe?'cafe':'d01_central'),[file,cafe])
+  const cut=useMemo(()=>bloomCutaway(model),[model])
+  const sign=useMemo(bloomSign,[])
+  useEffect(()=>{
+    gl.localClippingEnabled=true
+    gl.domElement.dataset.model=cafe?'bloom_cafe':'d01_central'
+    return ()=>{
+      delete gl.domElement.dataset.model
+      model.materials.forEach(m=>m.dispose())
+    }
+  },[gl,cafe,model])
+  useFrame(()=>{
+    const {position}=useVisit.getState()
+    const inside=cafe||(position.z< -3.83&&Math.abs(position.x-scene.entrance.x)<5)
+    cut(inside)
+    sign.visible=!inside
+  })
+  // Public scene origins vary by seed. Keep both window seats on their server anchors.
+  return <group position={[scene.entrance.x-2,0,0]}>
+    <primitive object={model.root}/>
+    {!cafe&&<CanopyLayer root={model.root}/>}
+    <primitive object={sign}/>
+    <pointLight position={[-.7,3,-6]} color="#ffce96" intensity={7} distance={10}/>
+    <pointLight position={[4.8,3,-8.8]} color="#ffdfa8" intensity={8} distance={10}/>
+  </group>
+}
+
+function Simple({scene,cafe}:{scene:Scene;cafe:boolean}){
+  const world=useMemo(()=>buildWorld(scene),[scene])
+  useFrame(()=>{
+    const {position}=useVisit.getState()
+    world.front.visible=world.top.visible=!cafe&&!(position.z< -3.83&&Math.abs(position.x-scene.entrance.x)<5)
+  })
+  return <><primitive object={world.ground}/><primitive object={world.front}/><primitive object={world.top}/></>
+}
+
+export function BlenderPlaza({scene,cafe=false}:{scene:Scene;cafe?:boolean}){
+  const fallback=<Simple scene={scene} cafe={cafe}/>
+  return <ModelFallback fallback={fallback}>
+    <Suspense fallback={fallback}><Exported scene={scene} cafe={cafe}/></Suspense>
+  </ModelFallback>
+}

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "1.0",
+  "districtId": "d06_educational",
+  "districtName": "Educational District",
+  "glb": "/models/districts/d06_educational.glb",
+  "bytes": 2678500,
+  "triangles": 35876,
+  "anchors": [
+    {
+      "id": "D06_University.entrance",
+      "name": "D06_University_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        0.0,
+        15.85,
+        0.0
+      ],
+      "gltfPos": [
+        0.0,
+        0.0,
+        -15.85
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D06_Library.entrance",
+      "name": "D06_Library_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -42.15,
+        4.0,
+        0.0
+      ],
+      "gltfPos": [
+        -42.15,
+        0.0,
+        -4.0
+      ],
+      "yawDeg": -90.0,
+      "meta": {}
+    },
+    {
+      "id": "D06_ScienceMuseum.entrance",
+      "name": "D06_ScienceMuseum_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        42.15,
+        4.0,
+        0.0
+      ],
+      "gltfPos": [
+        42.15,
+        0.0,
+        -4.0
+      ],
+      "yawDeg": 90.0,
+      "meta": {}
+    }
+  ],
+  "accessClassification": "public",
+  "assetVersion": "1.0.0",
+  "license": "Original procedural DateE asset (local workspace)"
+}

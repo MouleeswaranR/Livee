@@ -1,0 +1,63 @@
+.res{display:grid;grid-template-columns:clamp(230px,23vw,292px) minmax(0,1fr);gap:32px;align-items:start;margin-bottom:70px}
+.res aside{position:sticky;top:20px;border-radius:24px;background:#43243d;color:#fff7eb;box-shadow:0 18px 36px #5424391a;overflow:hidden}
+.identity,.res nav a,.idbox a,.tools,.person-head,.res .alert,.res .tools button,.res-form .tools button{display:flex;align-items:center;gap:10px}
+.identity{padding:26px 22px;overflow-wrap:anywhere;background:linear-gradient(135deg,#71364d,#44233c)}
+.identity svg[role=img],.identity>span{width:59px;height:59px;border-radius:50%;background:#ffdab6;flex-shrink:0;display:grid;place-items:center;color:#723750}
+.identity b{display:block;font-size:18px;line-height:1.2}
+.identity small{display:block;font-size:13px;color:#ffcfab;margin-top:5px}
+.res nav{padding:12px}
+.res nav a{padding:12px 15px;color:#ffe2d6;border-radius:12px;font-size:15px;gap:12px}
+.res nav a[aria-current],.res nav a:hover{background:#fff0df;color:#52233a}
+.idbox{padding:18px 20px 24px;border-top:1px solid #ffffff30}
+.idbox label{font-size:13px;padding:0}
+.idbox input{margin-top:6px;display:block;width:100%;border-radius:9px;border:1px solid #fff3;padding:10px;height:41px;background:#fff1;font-size:14px}
+.idbox a{font-size:14px;margin-top:16px;color:#ffcfab}
+.content{min-width:0;overflow-wrap:anywhere;display:grid;gap:18px;grid-template-columns:100%}
+.res .panel h1{font-size:clamp(32px,3.15vw,46px)}
+.res legend,.res .panel h2,.res-form h2{font:720 24px/1.2 'Fraunces Variable',serif;letter-spacing:-.03em}
+.res fieldset,.res .panel h2,.res-form h2{margin:26px 0 12px}
+.res fieldset{padding-top:4px;min-width:0}
+.res fieldset legend{width:100%;padding-top:22px;border-top:1px solid #e5cfc8}
+.res .fields{margin:12px 0;gap:16px 18px}
+.res .check{font-size:15px;margin:10px 0;align-items:center;justify-content:flex-start}
+.toggles{display:grid;grid-template-columns:repeat(2,1fr);gap:0 15px}
+.check input{flex-shrink:0}
+.res .panel input:focus-visible,.res textarea:focus-visible{outline-offset:1px}
+.tools{flex-wrap:wrap;margin:15px 0}
+.tools button{height:auto;min-height:44px;font-weight:800;font-size:14px;background:#fae7de;color:#83273c;padding:9px 16px}
+.res .tools button:disabled{opacity:.5}
+.res .panel [role=status],.alert{background:#fff1d2;border-radius:14px;padding:12px 16px;margin:14px 0 0;color:#5d3f36}
+.res .panel [role=status]:empty{display:none}
+.person{border-top:1px solid #ead5cc;margin-top:22px;padding:22px 0 0}
+.person-head{gap:18px}
+.person-head svg[role=img]{width:75px;border-radius:18px}
+.person-head a:hover{text-decoration:underline}
+.person-head h2{margin:0 0 6px!important}
+.person-head span{font-size:14px}
+.here{color:#19634f;display:block;font-weight:850}
+.here:before{content:'';display:inline-block;width:8px;height:8px;background:#39926f;border-radius:50%;margin-right:6px}
+.empty{padding:26px 18px;background:#ffefdf;color:#693446;border-radius:18px}
+.person h3{font-size:18px;font-weight:850}
+.person summary{cursor:pointer}
+.guest .panic,.panic,.exit-error{position:fixed;right:18px;bottom:16px;z-index:8;display:flex;align-items:center;gap:8px;min-height:44px;height:auto;padding:11px 17px;border-radius:28px;background:#52213c;color:white;box-shadow:0 3px 16px #44132e40;font-size:14px}
+.panic:hover{color:#ffce88}
+.exit-error{max-width:90vw}
+.leaving #root{visibility:hidden}
+.leaving{background:#fff8ec}
+.guest:has(.panic) .page{padding-bottom:80px}
+main .panic{bottom:auto;top:87px;right:var(--pad)}
+@media(max-width:820px){
+  .res{grid-template-columns:100%;gap:18px}
+  .res aside{position:relative;top:auto}
+  .res nav{display:flex;gap:4px;flex-wrap:wrap;padding:10px}
+  .res nav a{padding:8px 10px;font-size:14px;gap:6px;min-height:40px}
+  .identity{padding:16px}
+  .idbox{display:flex;align-items:center;gap:14px;padding:10px 16px 16px}
+  .idbox a{margin:14px 0 0;max-width:48%}
+  .idbox label{min-width:0;flex:1}
+  .res .fields,.toggles{grid-template-columns:1fr}
+  .res .check{margin:8px 0}
+  .guest .panic{bottom:10px;right:12px}
+  main .panic{top:152px}
+}
+@media(max-height:530px){main .panic{top:66px}}

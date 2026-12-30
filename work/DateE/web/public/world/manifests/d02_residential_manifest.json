@@ -1,0 +1,149 @@
+{
+  "schemaVersion": "1.0",
+  "districtId": "d02_residential",
+  "districtName": "Residential District",
+  "glb": "/models/districts/d02_residential.glb",
+  "bytes": 7228028,
+  "triangles": 93726,
+  "anchors": [
+    {
+      "id": "D02_SunsetTerrace_200.entrance",
+      "name": "D02_SunsetTerrace_200_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -26.0,
+        3.85,
+        0.0
+      ],
+      "gltfPos": [
+        -26.0,
+        0.0,
+        -3.85
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D02_MeadowCourt_200.entrance",
+      "name": "D02_MeadowCourt_200_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        26.0,
+        3.85,
+        0.0
+      ],
+      "gltfPos": [
+        26.0,
+        0.0,
+        -3.85
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D02_Home_0_european_rose.entrance",
+      "name": "D02_Home_0_european_rose_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -38.0,
+        -22.85,
+        0.0
+      ],
+      "gltfPos": [
+        -38.0,
+        0.0,
+        22.85
+      ],
+      "yawDeg": -180.0,
+      "meta": {}
+    },
+    {
+      "id": "D02_Home_1_japanese.entrance",
+      "name": "D02_Home_1_japanese_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -18.0,
+        -22.85,
+        0.0
+      ],
+      "gltfPos": [
+        -18.0,
+        0.0,
+        22.85
+      ],
+      "yawDeg": -180.0,
+      "meta": {}
+    },
+    {
+      "id": "D02_Home_2_indian_coastal.entrance",
+      "name": "D02_Home_2_indian_coastal_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        2.0,
+        -22.85,
+        0.0
+      ],
+      "gltfPos": [
+        2.0,
+        0.0,
+        22.85
+      ],
+      "yawDeg": -180.0,
+      "meta": {}
+    },
+    {
+      "id": "D02_Home_3_cottage.entrance",
+      "name": "D02_Home_3_cottage_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        20.0,
+        -22.85,
+        0.0
+      ],
+      "gltfPos": [
+        20.0,
+        0.0,
+        22.85
+      ],
+      "yawDeg": -180.0,
+      "meta": {}
+    },
+    {
+      "id": "D02_Home_4_futuristic.entrance",
+      "name": "D02_Home_4_futuristic_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        38.0,
+        -22.85,
+        0.0
+      ],
+      "gltfPos": [
+        38.0,
+        0.0,
+        22.85
+      ],
+      "yawDeg": -180.0,
+      "meta": {}
+    },
+    {
+      "id": "D02_Home_5_villa.entrance",
+      "name": "D02_Home_5_villa_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -2.0,
+        28.85,
+        0.0
+      ],
+      "gltfPos": [
+        -2.0,
+        0.0,
+        -28.85
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    }
+  ],
+  "accessClassification": "mixed_public_private",
+  "assetVersion": "1.0.0",
+  "license": "Original procedural DateE asset (local workspace)"
+}

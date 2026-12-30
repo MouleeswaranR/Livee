@@ -1,0 +1,727 @@
+{
+  "schemaVersion": "1.0",
+  "districtId": "d08_creative",
+  "districtName": "Creative District",
+  "glb": "/models/districts/d08_creative.glb",
+  "bytes": 1576252,
+  "triangles": 21980,
+  "anchors": [
+    {
+      "id": "D08_ArtGallery.entrance",
+      "name": "D08_ArtGallery_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -24.0,
+        5.85,
+        0.0
+      ],
+      "gltfPos": [
+        -24.0,
+        0.0,
+        -5.85
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D08_MusicStudio.entrance",
+      "name": "D08_MusicStudio_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        24.0,
+        6.85,
+        0.0
+      ],
+      "gltfPos": [
+        24.0,
+        0.0,
+        -6.85
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_0.seat.0",
+      "name": "GardenBench-1_0_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        -23.46,
+        -6.02,
+        0.48
+      ],
+      "gltfPos": [
+        -23.46,
+        0.48,
+        6.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_0.chat.0",
+      "name": "GardenBench-1_0_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -23.46,
+        -6.02,
+        1.82
+      ],
+      "gltfPos": [
+        -23.46,
+        1.82,
+        6.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_0.seat.1",
+      "name": "GardenBench-1_0_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        -22.54,
+        -6.02,
+        0.48
+      ],
+      "gltfPos": [
+        -22.54,
+        0.48,
+        6.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_0.chat.1",
+      "name": "GardenBench-1_0_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -22.54,
+        -6.02,
+        1.82
+      ],
+      "gltfPos": [
+        -22.54,
+        1.82,
+        6.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_1.seat.0",
+      "name": "GardenBench-1_1_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        -23.46,
+        -12.02,
+        0.48
+      ],
+      "gltfPos": [
+        -23.46,
+        0.48,
+        12.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_1.chat.0",
+      "name": "GardenBench-1_1_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -23.46,
+        -12.02,
+        1.82
+      ],
+      "gltfPos": [
+        -23.46,
+        1.82,
+        12.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_1.seat.1",
+      "name": "GardenBench-1_1_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        -22.54,
+        -12.02,
+        0.48
+      ],
+      "gltfPos": [
+        -22.54,
+        0.48,
+        12.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_1.chat.1",
+      "name": "GardenBench-1_1_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -22.54,
+        -12.02,
+        1.82
+      ],
+      "gltfPos": [
+        -22.54,
+        1.82,
+        12.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_2.seat.0",
+      "name": "GardenBench-1_2_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        -23.46,
+        -18.02,
+        0.48
+      ],
+      "gltfPos": [
+        -23.46,
+        0.48,
+        18.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_2.chat.0",
+      "name": "GardenBench-1_2_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -23.46,
+        -18.02,
+        1.82
+      ],
+      "gltfPos": [
+        -23.46,
+        1.82,
+        18.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_2.seat.1",
+      "name": "GardenBench-1_2_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        -22.54,
+        -18.02,
+        0.48
+      ],
+      "gltfPos": [
+        -22.54,
+        0.48,
+        18.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_2.chat.1",
+      "name": "GardenBench-1_2_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -22.54,
+        -18.02,
+        1.82
+      ],
+      "gltfPos": [
+        -22.54,
+        1.82,
+        18.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_3.seat.0",
+      "name": "GardenBench-1_3_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        -23.46,
+        -24.02,
+        0.48
+      ],
+      "gltfPos": [
+        -23.46,
+        0.48,
+        24.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_3.chat.0",
+      "name": "GardenBench-1_3_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -23.46,
+        -24.02,
+        1.82
+      ],
+      "gltfPos": [
+        -23.46,
+        1.82,
+        24.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_3.seat.1",
+      "name": "GardenBench-1_3_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        -22.54,
+        -24.02,
+        0.48
+      ],
+      "gltfPos": [
+        -22.54,
+        0.48,
+        24.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_3.chat.1",
+      "name": "GardenBench-1_3_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -22.54,
+        -24.02,
+        1.82
+      ],
+      "gltfPos": [
+        -22.54,
+        1.82,
+        24.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_4.seat.0",
+      "name": "GardenBench-1_4_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        -23.46,
+        -30.02,
+        0.48
+      ],
+      "gltfPos": [
+        -23.46,
+        0.48,
+        30.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_4.chat.0",
+      "name": "GardenBench-1_4_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -23.46,
+        -30.02,
+        1.82
+      ],
+      "gltfPos": [
+        -23.46,
+        1.82,
+        30.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_4.seat.1",
+      "name": "GardenBench-1_4_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        -22.54,
+        -30.02,
+        0.48
+      ],
+      "gltfPos": [
+        -22.54,
+        0.48,
+        30.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench-1_4.chat.1",
+      "name": "GardenBench-1_4_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -22.54,
+        -30.02,
+        1.82
+      ],
+      "gltfPos": [
+        -22.54,
+        1.82,
+        30.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_0.seat.0",
+      "name": "GardenBench1_0_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        22.54,
+        -6.02,
+        0.48
+      ],
+      "gltfPos": [
+        22.54,
+        0.48,
+        6.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_0.chat.0",
+      "name": "GardenBench1_0_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        22.54,
+        -6.02,
+        1.82
+      ],
+      "gltfPos": [
+        22.54,
+        1.82,
+        6.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_0.seat.1",
+      "name": "GardenBench1_0_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        23.46,
+        -6.02,
+        0.48
+      ],
+      "gltfPos": [
+        23.46,
+        0.48,
+        6.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_0.chat.1",
+      "name": "GardenBench1_0_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        23.46,
+        -6.02,
+        1.82
+      ],
+      "gltfPos": [
+        23.46,
+        1.82,
+        6.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_1.seat.0",
+      "name": "GardenBench1_1_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        22.54,
+        -12.02,
+        0.48
+      ],
+      "gltfPos": [
+        22.54,
+        0.48,
+        12.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_1.chat.0",
+      "name": "GardenBench1_1_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        22.54,
+        -12.02,
+        1.82
+      ],
+      "gltfPos": [
+        22.54,
+        1.82,
+        12.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_1.seat.1",
+      "name": "GardenBench1_1_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        23.46,
+        -12.02,
+        0.48
+      ],
+      "gltfPos": [
+        23.46,
+        0.48,
+        12.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_1.chat.1",
+      "name": "GardenBench1_1_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        23.46,
+        -12.02,
+        1.82
+      ],
+      "gltfPos": [
+        23.46,
+        1.82,
+        12.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_2.seat.0",
+      "name": "GardenBench1_2_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        22.54,
+        -18.02,
+        0.48
+      ],
+      "gltfPos": [
+        22.54,
+        0.48,
+        18.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_2.chat.0",
+      "name": "GardenBench1_2_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        22.54,
+        -18.02,
+        1.82
+      ],
+      "gltfPos": [
+        22.54,
+        1.82,
+        18.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_2.seat.1",
+      "name": "GardenBench1_2_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        23.46,
+        -18.02,
+        0.48
+      ],
+      "gltfPos": [
+        23.46,
+        0.48,
+        18.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_2.chat.1",
+      "name": "GardenBench1_2_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        23.46,
+        -18.02,
+        1.82
+      ],
+      "gltfPos": [
+        23.46,
+        1.82,
+        18.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_3.seat.0",
+      "name": "GardenBench1_3_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        22.54,
+        -24.02,
+        0.48
+      ],
+      "gltfPos": [
+        22.54,
+        0.48,
+        24.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_3.chat.0",
+      "name": "GardenBench1_3_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        22.54,
+        -24.02,
+        1.82
+      ],
+      "gltfPos": [
+        22.54,
+        1.82,
+        24.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_3.seat.1",
+      "name": "GardenBench1_3_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        23.46,
+        -24.02,
+        0.48
+      ],
+      "gltfPos": [
+        23.46,
+        0.48,
+        24.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_3.chat.1",
+      "name": "GardenBench1_3_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        23.46,
+        -24.02,
+        1.82
+      ],
+      "gltfPos": [
+        23.46,
+        1.82,
+        24.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_4.seat.0",
+      "name": "GardenBench1_4_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        22.54,
+        -30.02,
+        0.48
+      ],
+      "gltfPos": [
+        22.54,
+        0.48,
+        30.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_4.chat.0",
+      "name": "GardenBench1_4_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        22.54,
+        -30.02,
+        1.82
+      ],
+      "gltfPos": [
+        22.54,
+        1.82,
+        30.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_4.seat.1",
+      "name": "GardenBench1_4_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        23.46,
+        -30.02,
+        0.48
+      ],
+      "gltfPos": [
+        23.46,
+        0.48,
+        30.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "GardenBench1_4.chat.1",
+      "name": "GardenBench1_4_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        23.46,
+        -30.02,
+        1.82
+      ],
+      "gltfPos": [
+        23.46,
+        1.82,
+        30.02
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    }
+  ],
+  "accessClassification": "public",
+  "assetVersion": "1.0.0",
+  "license": "Original procedural DateE asset (local workspace)"
+}

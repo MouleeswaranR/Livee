@@ -1,0 +1,129 @@
+.guest{--ink:#382139;--rose:#b92f4c;--pale:#fffaf1;--edge:clamp(20px,5.4vw,100px);position:absolute;inset:0;overflow:auto;color:var(--ink);background:linear-gradient(125deg,#fff6e7,#ffe3d3 60%,#ffd0c6);font-weight:650}
+.guest button{touch-action:manipulation;box-shadow:none}
+.guest :is(a,button,input,textarea,select):focus-visible,.studio-link:focus-visible{outline:3px solid #269688;outline-offset:4px}
+.guest a,.guest button{transition:transform .16s,background-color .16s}
+.guest a:hover,.guest button:hover{transform:translateY(-2px)}
+.guest .topbar,.wordmark,.wordmark span,.paths,.utility,.utility a,.light-switch,.cta,.buttons,.kicker,.shortcuts,.shortcuts a,.shortcuts span,.back,.check,.private h2{display:flex;align-items:center}
+.topbar{padding:24px var(--edge);gap:30px;justify-content:space-between}
+.wordmark{font:800 34px 'Fraunces Variable',serif;letter-spacing:-1.6px;gap:10px}
+.wordmark span,.shortcuts span{justify-content:center}
+.wordmark span{background:linear-gradient(135deg,#ff8475,#e83c59);color:#fff;width:40px;height:40px;border-radius:50% 50% 48% 34%;transform:rotate(-9deg)}
+.paths,.utility{gap:clamp(18px,2.65vw,54px);font-weight:800;font-size:15px}
+.utility{gap:20px}
+.utility a,.light-switch,.cta{gap:9px;justify-content:center;border-radius:100px;font-weight:800;white-space:nowrap}
+.utility .join{background:var(--ink);color:var(--pale);padding:12px 22px}
+.guest .light-switch{background:none;color:inherit;font-size:14px}
+.welcome{display:flex;flex-direction:column;color:#fffaf1;background:linear-gradient(90deg,#1b0c26ab,transparent 72%),linear-gradient(0deg,#220f29b0,transparent 36%,transparent 78%,#23112859),url('./sunset.png') center 56%/cover}
+.citymap-wrap{position:absolute;inset:0;z-index:0;cursor:grab}
+.citymap-wrap:active{cursor:grabbing}
+.citymap-pin-layer{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.citymap-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#1b0c26c2,transparent 54%),linear-gradient(0deg,#220f299c,transparent 24%,transparent 84%,#23112866)}
+.welcome .topbar,.welcome .intro,.welcome .shortcuts{position:relative;z-index:10}
+.welcome .intro{pointer-events:none}
+.welcome .intro a,.welcome .intro button{pointer-events:auto}
+.citymap-pin{display:inline-flex;align-items:center;gap:5px;padding:3px 8px 3px 6px;border-radius:999px;background:#1c1125dc;border:1px solid #ffe4bd8a;color:#fff9ec;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 3px 10px #15081f55;text-decoration:none}
+.citymap-pin i{display:block;width:7px;height:7px;border-radius:50%;background:#ffce7a;box-shadow:0 0 0 2px #ff9a6255}
+.citymap-pin.core{background:#c43150e8;border-color:#fff5dd}
+.citymap-pin.core i{background:#fff8dc}
+.citymap-pin:hover{background:#e7455d;transform:translateY(-2px)}
+.shortcuts .map-toggle{display:flex;align-items:center;text-align:left;font-size:16px;gap:13px;padding:14px 18px;background:#2c1c32ba;border:1px solid #fff6db61;border-radius:20px;backdrop-filter:blur(16px);font-weight:800;color:#fffaf1;cursor:pointer}
+.shortcuts .map-toggle small{display:block;color:#ffe1c0;font-size:12px;margin-bottom:2px}
+.shortcuts .map-toggle span{width:42px;height:42px;background:#ffefdc20;border-radius:14px;color:#ffdfac;display:flex;align-items:center;justify-content:center}
+.welcome .topbar{background:linear-gradient(#2b113332,transparent)}
+.welcome .utility .join,.ghost{background:var(--pale);color:var(--ink);text-shadow:none}
+.welcome .paths,.welcome .light-switch,.intro p{text-shadow:0 1px 6px #26142caa}
+.welcome.lite{background:linear-gradient(145deg,#331f46,#8f344e 70%,#e87556)}
+.intro{margin:auto 0;padding:48px var(--edge) 52px}
+.kicker{gap:9px;text-transform:uppercase;letter-spacing:.14em;font-weight:900;font-size:13px;color:var(--rose)}
+.intro .kicker,.postcard .kicker{color:#ffe6b8}
+.intro h1{font-size:clamp(64px,7.75vw,130px);line-height:.99;letter-spacing:-.055em;margin:20px 0 22px;font-weight:680;text-shadow:0 5px 24px #3a233936}
+.intro em{color:#ffce9d;font-family:Georgia,serif;font-weight:500}
+.intro p{font-size:clamp(17px,1.42vw,23px);line-height:1.48;max-width:420px}
+.buttons{flex-wrap:wrap;gap:14px;margin-top:28px}
+.guest .cta{display:inline-flex;width:fit-content;min-height:49px;height:auto;padding:14px 24px;font-size:16px}
+.guest .cta:not(.ghost,.secondary){background:#c43150;color:white}
+.welcome .cta:not(.ghost){background:#e7455d;box-shadow:0 5px 18px #76173744}
+.guest .cta svg{width:20px;height:20px}
+.intro .cta{padding:17px 26px}
+.shortcuts{margin:0 var(--edge) clamp(28px,5vh,62px);align-self:flex-end;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.shortcuts a{font-size:16px;gap:12px;padding:13px 16px;background:#2c1c32ba;border:1px solid #fff6db61;border-radius:20px;backdrop-filter:blur(16px);font-weight:800}
+.shortcuts small{display:block;color:#ffe1c0;font-size:12px;margin-bottom:2px}
+.shortcuts span{width:42px;height:42px;background:#ffefdc20;border-radius:14px;color:#ffdfac}
+.shortcuts a>svg{width:18px;margin-left:8px}
+.page{max-width:1340px;margin:0 auto;padding:0 var(--edge) 40px}
+.back{width:fit-content;gap:8px;font-size:14px;margin:8px 0 22px}
+.spread{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:clamp(22px,3.5vw,60px)}
+.panel{padding:clamp(22px,3vw,44px);background:#fffcf6ee;border:1px solid #fff;border-radius:30px;box-shadow:0 15px 60px #6c25300d}
+.narrow{max-width:540px;margin:2vh auto}
+.panel h1,.postcard h2{font-size:clamp(32px,3.2vw,53px);line-height:1.08;margin:13px 0 15px}
+.panel p,.plain p{font-size:16px;font-weight:600;line-height:1.55;color:#675361;margin:10px 0 20px}
+.panel p:empty{display:none}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}
+.panel label{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:0;font-size:14px;font-weight:820;min-width:0}
+.panel :is(input:not([type=checkbox]),select,textarea){width:100%;height:46px;border-radius:12px;border:1px solid #d9c7bd;padding:0 12px;font-size:16px;background:#fffdfa;font-weight:650}
+.panel textarea{resize:vertical;min-height:92px;padding-top:10px}
+.panel .check{align-items:center;justify-content:flex-start;gap:10px;flex-direction:row;margin:13px 0}
+.check input{width:20px;height:20px}
+.guest .secondary{background:#fae5dc;color:#762c3e}
+.guest .textLink{display:block;width:fit-content;background:none;height:auto;color:#9d2645;font-weight:820;text-decoration:underline;text-underline-offset:4px;white-space:normal;text-align:left;padding:10px 0}
+.panel form{display:grid;gap:16px}
+.portrait,.interior,.postcard{position:sticky;top:28px;border-radius:30px;overflow:hidden;background:#ffdab6}
+.portrait svg{width:100%;max-height:72vh}
+.interior{height:clamp(400px,66vh,660px);background:linear-gradient(#fca992,#ffdbbf)}
+.plain{padding:32px}
+.tour{display:block}
+.tour .interior{height:calc(100dvh - 170px);min-height:390px}
+.edit{position:absolute;top:18px;right:18px}
+.walkhint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);border-radius:22px;padding:9px 16px;background:#331e35ce;color:white;white-space:nowrap}
+.postcard{display:flex;flex-direction:column;justify-content:space-between;color:#fff9e8;padding:clamp(24px,3vw,44px);min-height:clamp(380px,64vh,650px);background:linear-gradient(#29132d80,transparent 35%,#28172bdb),url('./sunset.png') 88% center/cover}
+.venue1{background-position:15% center}
+.venue2{background-position:61% center}
+.venue3{background-position:38% center}
+.postcard:before,.postcard:after{content:'';position:absolute;inset:0;pointer-events:none}
+.postcard>div{position:relative;z-index:1}
+.time1:before{background:#ffdd8e38}
+.time2:before{background:#22164b80}
+.sky1:after{background:repeating-linear-gradient(110deg,transparent 0 25px,#fff2 26px,transparent 27px 47px)}
+.sky2:after{background:radial-gradient(white 1px,transparent 2px) 0 0/35px 38px,radial-gradient(#fffd 2px,transparent 3px) 11px 5px/53px 57px}
+.lite .postcard{background:#43314a;min-height:250px}
+.sharing,.private{padding-top:20px;margin-top:18px;border-top:1px solid #dac7c1}
+.sharing button{margin:12px 12px 0 0}
+.private h2{gap:8px;font-size:26px}
+.panel blockquote{overflow-wrap:anywhere;white-space:pre-wrap;font-family:Georgia,serif;padding:24px;background:#fff0db;border-radius:16px}
+.studio-link{position:absolute;top:32px;left:50%;transform:translateX(-50%);color:#40243b;font-size:14px;border-radius:24px;padding:12px 18px;background:#fff9edee}
+@media(max-width:940px){
+  .paths,.walkhint,.citymap-pin{display:none}
+  .shortcuts{align-self:flex-start}
+  .spread{grid-template-columns:1fr}
+  .portrait,.interior,.postcard{position:relative;top:auto}
+  .portrait svg{max-height:42vh}
+  .interior{height:53vw;min-height:310px}
+  .postcard{min-height:340px}
+  .studio-link{top:155px;left:var(--pad);transform:none}
+}
+@media(max-width:690px){
+  .topbar{padding:16px var(--edge);gap:8px}
+  .wordmark{font-size:25px;gap:7px}
+  .wordmark span{width:32px;height:32px}
+  .utility{gap:12px}
+  .utility .join{padding:10px 13px;font-size:14px}
+  .utility a svg,.light-switch svg{display:none}
+  .guest .light-switch{font-size:13px}
+  .welcome{background-position:62% center;background-image:linear-gradient(90deg,#240e32b0,transparent 98%),linear-gradient(0deg,#321a3199,transparent 85%),url('./sunset.png')}
+  .intro em{color:#ffdcac}
+  .intro{padding-top:60px;padding-bottom:40px}
+  .intro h1{font-size:clamp(60px,15vw,83px)}
+  .intro p{max-width:325px}
+  .buttons{gap:10px}
+  .intro .cta{padding:14px 16px;font-size:14px;gap:6px}
+  .shortcuts{display:grid;gap:9px;width:calc(100% - var(--edge)*2);margin-bottom:22px}
+  .shortcuts a,.shortcuts .map-toggle{padding:11px 14px;font-size:15px}
+  .shortcuts a>svg{margin-left:auto}
+  .panel{padding:22px}
+  .fields{gap:12px}
+  .panel select{padding:0 6px;font-size:14px}
+  .tour .interior{height:calc(100dvh - 136px)}
+}
+@media(max-width:380px){.guest{--edge:12px}.intro .cta{padding:13px 11px}.intro .cta svg{display:none}.fields{grid-template-columns:1fr}}
+@media(max-height:530px){.studio-link{top:108px;left:var(--pad);transform:none}.tour .interior{min-height:270px}}
+@media(prefers-reduced-motion:reduce){.guest a,.guest button{transition:none}.guest a,.guest button:not(.pad button){transform:none!important}}

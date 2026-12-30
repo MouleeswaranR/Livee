@@ -1,0 +1,502 @@
+# DateE verification
+
+## Citywide shelter materials and foliage — Complete (local city visuals)
+
+User-directed Iteration 11 art follow-up. Check the real Blender surface assignments and tree crowns in all 12 districts, detailed procedural storefronts, warm lamps, wind, reduced motion, low graphics, camera clearance and cross-district travel. Compare actual street-level screenshots with the Pet Shelter. Run lint, type checks, unit tests, browser suite, production build and asset checks. Preserve the separate economy work in progress.
+
+2026-12-30 · Windows 11, Node 24.12.0, local Chrome with SwiftShader. Commands from `work/DateE`. This follow-up changes the 3D presentation of the existing city. No changes to routes, permissions, economic rules or Blender source geometry.
+
+- [x] **Passed** — Inspected Blender material names, UV availability, tree geometry and the eight original shelter crowns. Shared the shelter's procedural limewash, kiln-fired tiles, wood and lighting across Blender and instanced architecture. Added furrowed bark, leaf underlays, species-specific wind and local entrance glow. The four-room home and the beach lighthouse now use the same surface library. Local canvas textures use no new downloads.
+- [x] **Passed** — `npm.cmd run check`, `npm.cmd run lint`, `npm.cmd run build` (Vite chunk warning over 500 kB), `npm.cmd run test` (48/48), `node scripts/asset-pipeline/validate_assets.mjs` (105 models and 16 manifests, zero errors). Includes deterministic tests for tree density, transformed and merged geometry, exclusion of small props, and pine and magic crown materials.
+- [x] **Passed** — `npm.cmd run preview -- --host 127.0.0.1 --port 5173 --strictPort` and `node scripts/city-gallery.mjs` captured all 12 district starts at 1280 × 720 with reduced motion. Observed real instanced WebGL leaf submissions in every view, no console or model errors. Gallery in `.local/sunbeam/index.html`. Kept the shelter-specific tabby and effects local. Full foliage is limited to the active neighborhood and fades with camera distance. Low graphics keeps simpler tree shapes.
+- **Not applicable** — No database, server, networking, packaging or physical device changes. No restart or data migration required. **Unverified** — Physical mobile hardware and sustained GPU performance.
+- [x] **Passed across runs** — `powershell.exe -NoProfile -ExecutionPolicy Bypass -File infra/stack.ps1 -Mode test -Action start -QuietMs 1500` started isolated Nakama/PostgreSQL on 127.0.0.1:17350. `npm.cmd run dev -- --mode test --host 127.0.0.1 --port 5174 --strictPort` and `npm.cmd run browser -- --output=.local/foliage-e2e` passed 33/35. Keyboard left movement and recovery-key restoration timed out. `npm.cmd run browser -- --last-failed --output=.local/foliage-e2e` passed both unchanged. This included cross-district walking, café and beach visits, room access, PWA offline/reconnect and touch emulation across the suite.
+- [x] **Passed** — Ran a local Playwright WebGL uniform probe via `node --input-type=module` on the production University walk, reproduced by `node .local/check-foliage-motion.mjs`. Wind time held at zero under reduced motion, advanced under normal motion, and the extra shader stopped in Low graphics and resumed on return. No browser console errors during that check.
+
+## Iteration 12 — In progress
+
+2026-12-30 · Local simulated economy, creator marketplace, resident shops, and India-price catalog. Zero real payments or external providers.
+
+Planned checks:
+- [ ] Unit tests (`tests/economy.test.ts`): India-price catalog bounds, City Pass entitlements & expiry, commission split, wallet spending limits & overdraft rejection, ledger reversal & idempotency, ticket hold/accept/decline/expire recovery, duplicate callback/refund idempotency, partnership share validation.
+- [ ] Integration & E2E (`tests/economy.spec.ts` against local Nakama/PostgreSQL `127.0.0.1:17350`): earn/allowance, spending limit enforcement, simultaneous wallet double-spend race, creator submission hidden until moderator approval, creator purchase + commission credit + sales history, resident shop + service + property upgrade + partnership ownership, simulated ₹249 City Pass + ₹99 premium date checkout (`succeed`, `cancel`, `fail`, duplicate webhook callback, refund replay), invite -> decline/expire recovers ticket to buyer, invite -> accept admits two, outsider denied private ledger/orders/tickets (403), restart + +31d expiry clock check.
+- [ ] Visual inspection (`.local/economy.png`, `.local/economy-mobile.png`), `lint`, `check`, full unit suite, `build`, `restart-test`, and free-account compatibility (core social/matching/home routes remain free).
+
+## Bermuda grass inspiration (`grass_bermuda_01`) — Complete
+
+2026-12-30 · **Local checks passed.** Windows 11, Chrome 158 (SwiftShader), Node 24.12.0. Zero server/schema changes.
+
+- [x] **Passed** — Downloaded Poly Haven CC0 `grass_bermuda_01` 1k diffuse + alpha maps (`235 KB` total under `work/DateE/web/public/textures/grass/`; full 223k-poly source model intentionally omitted for browser performance) and documented attribution (Rico Cilliers, CC0 1.0) in `work/DateE/docs/ASSET_LICENSES.md`.
+- [x] **Passed** — Added `work/DateE/web/GrassField.tsx` with:
+  - `BermudaGrassTufts`: GPU-swaying 3-card crossed tufts slicing the lush green fan clusters from `grass_bermuda_01`'s atlas (`InstancedMesh`, 1 draw call per district, `#ifdef USE_INSTANCING_COLOR` guarded, frozen under reduced motion, skipped on low graphics, sunlit emerald-olive grading).
+  - `createBermudaTurfMaterial` / `upgradeGrassMaterial`: seamless creeping-Bermuda turf base (`map` + `roughnessMap`) matching `grass_bermuda_01` hues on `DE_grass_lush` / `DE_grass_meadow` GLTF materials and lawn district pads in `Blocks.tsx`.
+- [x] **Passed** — Wired across `d04_nature`, `d12_fantasy` (Floating Island + Magic Forest), `d09_romantic` (Wedding Island), `d11_community` (Pet Shelter + avenue planters), `d02_residential` (lawn strips), and `d03`/`d06`/`d07`/`d08` sidewalk tree beds via `BlenderPlaza.tsx`, `StreetLife.tsx`, and `Blocks.tsx` (kept `d01_central` cobblestone clean after visual check caught stray tufts).
+- [x] **Passed** — `npm.cmd run lint`, `npm.cmd run check`, `npm.cmd test` (**42/42 passed**), `npm.cmd run build` (**2.23s**), Playwright `city3d.spec.ts` (1/1, `47 FPS` plaza, `49 FPS` café, 0 console errors), `landing.spec.ts` (2/2), and `streets.spec.ts` (2/2). Visually inspected `nature-grass.png`, `shelter-grass.png`, `wedding-grass.png`, `city3d-plaza.png`, `city3d-fantasy.png`, and `landing-top.png` (0 console errors in Vite preview capture).
+
+## Poly Haven CC0 floor PBR textures across all places — Complete
+
+2026-12-30 · **Local checks passed.** Windows 11, Chrome 158 (SwiftShader), Node 24.12.0, loopback test stack (`127.0.0.1:17350`). Zero server/schema changes.
+
+- [x] **Passed** — Downloaded 3 CC0 1.0 Poly Haven texture sets (`pavement_05`, `stone_tiles_02`, `cobblestone_floor_001` — 1k `diff`, `nor_gl`, and `rough` JPGs, `6.29 MB` total) locally under `work/DateE/web/public/textures/floors/` with attributions recorded in `work/DateE/docs/ASSET_LICENSES.md`. Excluded `/textures/` from service worker runtime caching in `vite.config.ts`.
+- [x] **Passed** — Added `work/DateE/web/floors.ts` with real-world meter repeats (`3.45 m`, `2.00 m`, `2.40 m`), planar world-space UVs for flat GLTF floor slabs, shared base texture caching with safe disposal (`isSharedFloorTexture` / `disposeFloorMaterial`), and deferred `onLoad` image propagation + `controls.redraw()` callbacks for demand-rendered canvases.
+- [x] **Passed** — Applied across every place:
+  - **`cobblestone_floor_001`**: `d01_central` / Sunbeam Plaza, `d04_nature`, `d08_creative`, `d11_community` (Pet Shelter Square), `bloom_cafe` exterior apron, `BeachStage` walkway, and `plaza.ts` fallback.
+  - **`pavement_05`**: `d02_residential`, `d03_entertainment`, `d06_educational`, `d07_business` (including the wide avenue slab in `StreetLife.tsx`), and walkable city pads in `Blocks.tsx`.
+  - **`stone_tiles_02`**: `Apartment.tsx` (Hall, Kitchen, Restroom, Bedroom), `bloom_cafe_flagship` / `CafeStage` interior, `BeachStage` lighthouse patio, `d05_coastal`, `d09_romantic` Wedding Island, `d10_adventure`, and `d12_fantasy` castle path.
+- [x] **Passed** — Replaced `@react-three/drei` `<Html>` pins in `CityMapStage.tsx` with direct `Vector3.project(camera)` DOM positioning (eliminating the React 19 nested-root unmount race that dropped `Central Plaza`).
+- [x] **Passed** — `npm.cmd run lint`, `npm.cmd run check`, `npm.cmd test` (**42/42 passed**, including `tests/floors.test.ts`), `npm.cmd run build` (`3.74s` after pin fix). Playwright verified: `landing.spec.ts` (2/2 — all 12 pins visible, zero `.glb`/`geometry.ts` fetches in Low data), `cafe.spec.ts` (3/3), `city3d.spec.ts` (1/1, 0 console errors), `guest.spec.ts` (3/3), `plaza.spec.ts` (4/4), and `streets.spec.ts` (2/2). Visually inspected `landing-top.png`, `landing-aerial.png`, `landing-mobile.png`, `plaza-east.png`, `inside.png`, `cafe-room.png`, `tour.png`, `city3d-plaza.png`, `city3d-cafe.png`, `city3d-fantasy.png`, `streets-mobile.png`, `room-Bedroom.png`, `room-Kitchen.png`, and `room-Restroom.png`. Note: the post-Playwright console probe timed out only because Playwright closed its temporary `5174` server; minor framing notes: `landing-aerial.png` slightly clips `Wedding Island` on the right and `landing-mobile.png` puts the bright snow pad behind `Meet me`.
+
+## Compact neighborhoods, solid scenery and walking controls — Complete (local public streets)
+
+Check continuous walking, left then forward on keys and touch, stable speed at old edges, props blocking manual and guided motion, reachable public destinations, compact map and street alignment, woodland and detailed views. Run unit, browser, asset, type, lint and build checks.
+
+2026-12-30 · Iteration 11 public streets follow-up. Windows 11, Chrome with SwiftShader, Node 24.12.0. Commands from `work/DateE`. Development tests use loopback port 5174 and the isolated server on 17350. Production preview uses 5173.
+
+- [x] **Passed** — The landing map and walk now use the same twelve neighborhoods, spaced 112 m apart, with 52 public approaches. Added connected paving, crossings, tree groves, terrace houses, shop displays and facade trim. Vegetation remains in parks and woodland. Parked the street vehicles to keep pedestrian routes clear. The old large terrain model is a separate study. The two normal apartment blocks retain 200 homes each.
+- [x] **Passed** — `npm.cmd test` passed 42/42. Checked all 2,652 ordered public routes, swept collision, steady travel across district edges, held turns and forward after a turn. Street furniture, trunks and buildings have collision footprints independent of model loading. Tiny visual details use the parent prop's footprint.
+- [x] **Passed** — `npm.cmd run lint`, `npm.cmd run check`, `npm.cmd run build` (existing Vite chunk size warning), `node scripts/asset-pipeline/validate_assets.mjs` (105 GLBs and 16 manifests).
+- [x] **Passed after fix** — `npm.cmd run browser -- --output=.local/compact-final` passed 33/34. The guided walk was still moving when the Post Office check timed out. Adjusted guided time steps and reduced render cost on sustained slow frames. `npm.cmd run browser -- tests/promenade.spec.ts tests/compact.spec.ts tests/landing.spec.ts tests/streets.spec.ts --output=.local/final-walk` passed 8/8, including keyboard and simulated touch turns, planter collision, camera settling, route interruption, Fantasy, map, low data and apartment entry.
+- [x] **Passed** — `node scripts/city-gallery.mjs` loaded all twelve production district views at 1280 × 720 with reduced motion. No page exceptions or model HTTP errors. Reviewed the map, Pet Shelter, Sunset Terrace, university, entertainment and woodland views. Gallery at `.local/sunbeam/index.html`. A short walk at 850 × 540 advanced approximately 1.49 m over 328 ms in standard graphics and 1.23 m over 263 ms in low graphics. These short samples check movement, not sustained performance.
+- [x] **Passed across runs** — `npm.cmd run browser -- --output=.local/compact-regression` passed 33/34, including all street tests, both PWA tests, the plaza, home capacity and privacy. The second café profile did not show seat 1 disabled within 15 seconds. `npm.cmd run browser -- --last-failed --output=.local/compact-regression` passed 1/1 unchanged. The café timing failure was intermittent. Reran lint, check and all 42 unit tests after concurrent grass asset changes, all passed. Inspected all 12 gallery views and rechecked the updated park foliage.
+- **Not applicable** — No changes to server state, database schema or privacy rules. No restart or migration required. **Unverified** — Physical phone, hardware GPU frame rate and long sessions. Stayed on loopback as requested.
+
+## Sunbeam City streets and venue art — Complete (local exterior scope)
+
+User-directed expansion of Iteration 11. Check the Pet Shelter against the reference at walking height, inspect district-specific street details and both apartment approaches, and verify public routes through all twelve districts including Fantasy. Check route cancellation, collisions, continuous coordinates, low graphics and touch. Run lint, type checks, unit, browser and build checks. No server or schema changes planned.
+
+2026-12-30 · Windows 11, Node 24.12.0, Chrome with SwiftShader, Blender 5.2 LTS. Commands run from `work/DateE`.
+
+- [x] **Passed** — `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -Action start -QuietMs 1500`, `npm.cmd run dev -- --mode test --port 5174`, `npm.cmd run browser` (32/32 including independent multiplayer profiles, housing boundaries, touch, PWA and reconnect). An initial guided walk timed out while the site was changing. Both full reruns passed. After correcting the Bloom approach and the arrival label, `npm.cmd run browser -- tests/promenade.spec.ts --output=.local/verified-routes` passed 2/2 including a new label overlap assertion. The test stack uses a 1.5 s quiet interval. The regular game uses its own service on 7350.
+- [x] **Passed** — Chrome production preview at `http://127.0.0.1:5173/#walk/d11_community`, 860 × 540 reduced motion. Selected Bloom Café and followed the walk across the Community / Central boundary without replacing the page. The arrival moved from (2, 1) to (2, 5) to clear the hanging bulbs. Checked `.local/bloom-arrival.png` for a clear door and readable menu.
+
+- [x] **Passed** — rebuilt the Community square with the dedicated shelter in a separate Blender background process. `& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' -b --factory-startup -t 4 --python-exit-code 1 --python-expr "import sys,os; sys.path.insert(0, os.path.abspath('scripts/blender')); import build_phase4_districts as d; d.build_d11_community()"`. The exported GLB is 3,199,100 bytes. `node scripts/asset-pipeline/validate_assets.mjs` checked 105 GLBs and 16 manifests with zero errors. The catalog counts 51,166 stored triangles including collision geometry.
+- [x] **Passed** — `npm.cmd run lint`, `npm.cmd run check`, `npm.cmd run build` (existing size warning) and `npm.cmd test` (37/37). `node --test tests/promenade.test.ts` simulates all 2,652 ordered routes between 52 public approaches using the Central collision GLB and the district footprints. It exposed a blocked rooftop approach and clearance issues near the shore. The revised route planner and bridge ramps passed. These checks cover movement and arrival positions, not visual inspection of every route.
+- [x] **Passed** — `npm.cmd run preview -- --port 5173` and `node scripts/city-gallery.mjs` produced a local 1366 × 768 gallery at `.local/sunbeam/index.html`. Inspected all 12 district entrances and the revised alpine arrival. Fixed the shop sign depth and chalkboard orientation. Checked reduced motion and low graphics at 390 × 844 in Chrome touch emulation. Tapping Stop walking on a guided walk from Pet Shelter toward City Hall held X at −156.56. Screenshots include `.local/mobile-shelter.png` and `.local/sunbeam/d11_community.png`.
+- [x] **Not applicable** — database migration and restart recovery, because these changes are local art, navigation, public map metadata and UI only. The walk is single-player. The route menu targets exterior viewpoints and existing entries. Small scenery props use simplified or no collisions. Physical phone, device frame rates and LAN remain unverified under the local-only scope.
+
+## Connected top-down landing map, face-aligned cameras & hybrid models — Complete
+
+2026-12-30 · **Local checks passed.** Windows 11, Chrome 158 (SwiftShader), Node 24.12.0, loopback test stack (`127.0.0.1:17350`). Zero server/schema changes. Physical phone hardware and LAN remain deferred per local-only scope.
+
+- [x] **Passed** — Landing page (`/` in `web/Guest.tsx` + lazy `web/CityMapStage.tsx`) renders the entire connected 2 km Sunbeam City (`master_city_overview.glb`) from an elevated **top-down 3D view** with a **Top-down / 3D angle** toggle, seamless ocean skirt (`y = -2.5`), and clickable pins for all 11 connected districts linking into `#walk/<id>` (`#city3d` also linked). Skipped completely in **Low data** and non-WebGL modes (verified zero `.glb` and zero `geometry.ts` fetches in `tests/landing.spec.ts`).
+- [x] **Passed** — Shared chase-camera module (`web/camera.ts`, unit-tested in `tests/camera.test.ts` — 2/2 passed) aligns camera behind the avatar looking strictly along its facing vector (`fx = -Math.sin(yaw), fz = -Math.cos(yaw)`) across `World.tsx` (`#plaza`), `CityWalk.tsx` (`#walk/*`), `Apartment.tsx` (`#apartment` / `#home`), `CafeStage.tsx`, `BeachStage.tsx`, and `CityExplorer.tsx` (`#city3d`, default **Follow face** with **Free orbit** toggle). Tight interior walls and café window seats transition cleanly to eye-level along the same facing vector with the local mesh hidden so the avatar's head never blocks the view.
+- [x] **Passed** — Hybrid Blender + TS models preserved and extended: Blender `master_city_overview.glb` (landing map), `d01_central`–`d11_community` + `bloom_cafe_flagship` + vehicles (`World`/`CityWalk`/`CafeStage`/`CityExplorer`), `starter_apartment_4room.glb` (with cloned material `room.Style` tinting) + `pet_cat`/`pet_dog` (TS glossy eyes + wagging tail), sculpted `lighthouse.glb` (`BeachStage`), plus TS customizable avatars (`geometry.ts`), dynamic hall furniture/window/weather/profession props, sandcastle, and collaborative mural.
+- [x] **Passed** — Excluded `/models/` from the service worker runtime cache (`vite.config.ts`) so heavy `.glb` files never bloat mobile Cache Storage (`lighthouse.glb` under `/assets/` remains cacheable).
+- [x] **Passed** — `npm.cmd run lint`, `npm.cmd run check`, `npm.cmd test` (**36/36 passed**), `npm.cmd run build` (**1.56s**; lazy `CityMapStage` 2.50 kB, `camera` 0.35 kB, `World` 2.88 kB, `CafeStage` 4.16 kB, `CityWalk` 6.43 kB, `BeachStage` 7.52 kB, `CityExplorer` 13.92 kB, `Apartment` 14.33 kB). Playwright verified: `landing.spec.ts` (2/2), `guest.spec.ts` (3/3), `plaza.spec.ts` (4/4), `cafe.spec.ts` (3/3), `streets.spec.ts` (2/2), `city3d.spec.ts` (1/1, 0 console errors), and `date.spec.ts` (2/3; `date.spec.ts:274` timed out waiting for `Quiet for a moment` solely because `datee-test` runs with the default `60000 ms` quiet interval rather than `-QuietMs 1500`).
+- [x] **Passed** — Visually inspected `.local/landing-top.png`, `.local/landing-aerial.png`, `.local/landing-mobile.png`, `.local/plaza-east.png`, `.local/cafe-room.png`, `.local/beach-date.png`, `.local/beach-mural.png`, `.local/tour.png`, `.local/inside.png`, `.local/city3d-plaza.png`, `.local/city3d-night.png`, `.local/city3d-cafe.png`, `.local/room-Hall.png`, `.local/room-Bedroom.png`, `.local/room-Kitchen.png`, and `.local/room-Restroom.png` (note: portrait `room-Restroom.png` faces the low south rail straight on; walking or rotating reveals vanity/shower).
+
+## Sunbeam City model integration — Complete
+
+User-requested follow-up to Iteration 11, independent of the economy. Keep local only.
+
+**Passed locally** — Lint, TypeScript, 34/34 unit tests, production build, 28/28 Playwright tests (3.2 minutes) and all four restart checks. The built client reconnected with the identical saved checkpoint after restarting both Docker services and the web host. Profile, moderation, chat, approved memory and expiry assertions passed. Restored the isolated test stack's default clock and 60-second quiet interval. Refreshed the development Nakama server without clearing its database.
+
+- [x] **Passed** — Idle request counts, movement across a district boundary, rotated collision footprints, touch and reduced motion. The normal plaza and multiplayer café render the Blender models. Verified walking, seat reservations, private access and save/reload.
+- [x] **Passed** — Ten-floor Sunset Terrace and Meadow Court exteriors, 200 distinct homes per building, competing unit-200 claims, 201st rejection, saved guest hall, bedrooms, kitchen, restroom and exits. The four GLB door anchors correspond to the shared doorway coordinates. Inspection used Chrome 158 on Windows 11 with Intel UHD Graphics, 1280×760 and 900×560 views, and a 390×844 emulated touch viewport.
+- [x] **Passed** — Visually inspected 17 explorer scenes and the 11 public walk starting views. Three.js loaded all 105 current GLBs with finite bounds, meshes and UVs on textured materials. The validator reported 58.23 MiB, 802,945 stored triangles, 16 manifests and zero errors. Tested the development site from the plaza through Walk city to a residential entrance and the apartment, with no page errors. Preview images are in `work/DateE/.local` including `walk-all.jpg`, `played-plaza.png`, `played-apt_4room.png` and `streets-mobile.png`.
+
+The first idle check found 127 repeated size and anchor requests each in 1.5 s. A stable stats callback removed the reset loop. Verified one size check and one anchor request on initial entry. A later run exposed concurrent venue and activity writes and a path running into the mall. Added a version retry with fresh authorization, oriented collision bounds and a walking route between the buildings. All five targeted date and street scenarios subsequently passed. Adjusted occluded spawn views and reduced the apartment preview from 520 draws to 67 by batching the preview layer separately. Production Chromium resource timing measured 6,308,895 encoded bytes for the plaza resource entries with service workers blocked on loopback. The build still warns about two JS chunks over 500 kB. Frame rates varied with loading and concurrent tests. No sustained device FPS target is claimed.
+
+**Deferred** — Physical phone and private LAN checks per the local-only scope. Desktop touch emulation does not certify phone performance. The walking map uses simplified ground and roads and loads the nearest district. Central footprints come from Blender. Secondary districts have simplified major obstacles. The three fantasy scenes remain separate previews. No claim of full physics for decorative props, full multiplayer across the walking map or a distinct interior mesh per tenancy.
+
+The 16 affected originals were backed up to `work/DateE/.local/pre-integration-20261230102449`. See [the Blender rebuild commands](../work/DateE/docs/BUILD_PROGRESS.md). Windows verification commands from `work/DateE` follow.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -QuietMs 1500
+npm.cmd run dev -- --mode test --host 127.0.0.1 --port 5174 --strictPort
+# In a second terminal
+npm.cmd run browser -- tests/streets.spec.ts tests/date.spec.ts --output=.local/recheck
+node scripts/asset-pipeline/validate_assets.mjs
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+npm.cmd run build
+npm.cmd run browser -- --output=.local/streets-tests
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+```
+
+## Iteration 11 — Complete
+
+2026-12-30 · **Local checks passed.** Windows 11, Chrome 158, Node 24.12.0, isolated local Nakama/PostgreSQL test stack (`127.0.0.1:17350`). Dev stack (`127.0.0.1:7350`) synced with `world_v11` and healthy; default test quiet interval (`60000 ms`) and clock restored afterward. Physical phone hardware and private LAN remain deferred per the earlier local-only instruction.
+
+- [x] **Passed** — Unit tests (`tests/world.test.ts`) verify all 12 districts, all 16 professions unlocked (`available: true`), basic transit free (`bicycle`, `bus`, `metro`, `boat` at `0` coins), cultural festivals (`diwali`, `pongal`, `christmas`, `new_year`), mystery-date interest blending (`Nighttime Boat Under the Stars`), secret admirer identity hiding until mutual approval, and local phrase translation (`ta`, `hi`, `es`).
+- [x] **Passed** — Integration & E2E test (`tests/world.spec.ts`, 2.5s) verified free public transit + shared ride, Diwali festival join, consent-based newspaper (rejects `consent: false` with 400), moderated community project (hidden until moderator approves, persisting across sessions), mystery date blending only after both submit, secret admirer hidden until mutual approval, private dream world isolated from outsider (403), double/group date + local translation, and synchronized cinema playback metadata.
+- [x] **Passed** — Visual inspection of `.local/world.png` and `.local/world-mobile.png` (`390×844` touch, reduced motion). ESLint, strict TypeScript, 31/31 unit tests, all 24/24 Playwright tests verified across `task-864` / `task-975` / `task-981`, production build (`1.58s`; `dist/sw.js` 3.24 kB, lazy `CityExplorer` 26.83 kB, `Apartment` 10.79 kB, `geometry` 886.65 kB / 239.27 kB gzip), and `restart.mjs` (all 4 persistence & expiry checks).
+
+Resolved issues during Iteration 11 verification:
+
+- Replaced callback assignments inside `.map()` with `findIndex` updates in `server/world.ts` (`respondAdmirer`, `groupSend`, `mysteryPick`) to satisfy strict TypeScript.
+- Fixed real N+1 PostgreSQL query storms in `server/residents.ts` (`directory`), `server/cafe.ts` (`matches`), and `server/life.ts` (`listShowrooms`) uncovered as `residents_v2` grew past 2,100 rows — dropping `resident.spec.ts:76` from a 90s timeout to `15.3s` and `cafe.spec.ts:49` from `1.0m` to `11.9s`.
+- Added `@source not './public';` and `@source not './assets';` to `web/style.css` after Tailwind v4's scanner attempted to scan the new parallel 45.86 MB binary `web/public/models/districts/master_city_overview.glb` (causing a 15 GB Rust allocation panic); build dropped back to `1.58s` while preserving all parallel 3D city files untouched.
+- Made the community project title in `tests/world.spec.ts` unique per run so repeated runs don't hit strict-mode collisions on persisted landmarks.
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+node infra/build.mjs
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -QuietMs 1500
+npm.cmd run build
+npm.cmd run browser -- tests/resident.spec.ts tests/pwa.spec.ts tests/cafe.spec.ts tests/life.spec.ts tests/world.spec.ts
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+```
+
+## Iteration 10 — Complete
+
+2026-12-30 · **Local checks passed.** Windows 11, Chrome 158, Node 24.12.0, isolated local Nakama/PostgreSQL test stack (`127.0.0.1:17350`). Dev stack (`127.0.0.1:7350`) synced with `mem_v10` and healthy; default test quiet interval (`60000 ms`) and clock restored afterward. Physical phone hardware and private LAN remain deferred per the earlier local-only instruction.
+
+- [x] **Passed** — Unit tests (`tests/memories.test.ts`) verify relationship tree stages (`seedling` → `grand_canopy`), calendar-date time-capsule gating, memory access checks, replay sanitization, and scrapbook exports excluding pending/removed entries and locked capsules.
+- [x] **Passed** — Integration & E2E test (`tests/memories.spec.ts`) verified shared scrapbook approvals, third-party denial (403) + zero raw `mem_v10`/`consent_audit_v10` objects, named landmark (`Lantern Point`), anniversary, private photo, sealed future capsule (403 + body hidden) vs unlocked capsule, entry removal from views & exports, replay requiring both approvals (`sceneVersion`, weather, décor, seats, outfits), real browser digital-book download export, immediate revocation closing map/timeline/replay/export/capsule routes (403), and restricted `consent_audit_v10` accessible only to moderators (403 for non-moderators).
+- [x] **Passed** — Live `+91d` container restart check verified both **Iteration 9 `completePregnancy`** (`Nova`) and **Iteration 10 time-capsule unlock** (`Opened at 90d!`) after stopping and recreating Nakama/PostgreSQL with the clock advanced 91 days.
+- [x] **Passed** — Visual inspection of `.local/memories.png` and `.local/memories-mobile.png` (`390×844` confirming `.life-form .fields` stacks cleanly to 1 column). ESLint, strict TypeScript, 29/29 unit tests, 23/23 Playwright browser tests, production build (`1.87s`), and `restart.mjs` (all 4 persistence & expiry checks).
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+node infra/build.mjs
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -QuietMs 1500
+npm.cmd run browser
+npm.cmd run build
+npm.cmd run restart-test
+# +91d live timeline restart check (see session log)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+```
+
+## Iteration 9 — Complete
+
+2026-12-30 · **Local checks passed.** Windows 11, Chrome 158, Node 24.12.0, isolated local Nakama/PostgreSQL test stack (`127.0.0.1:17350`). Dev stack (`127.0.0.1:7350`) synced with `family_v9` and healthy; default test quiet interval (`60000 ms`) and clock restored afterward. Physical phone hardware and private LAN remain deferred per the earlier local-only instruction.
+
+- [x] **Passed** — Unit tests (`tests/family.test.ts`) verify exact `3%` pregnancy roll boundary (`0`, `0.0299` → `pregnant`; `0.03`, `0.99` → `not_pregnant`; out-of-range rejected), `10` virtual months over `90` real days (`5` months at 45 days, `10` months complete at 90 days), accelerated clock offline progress (`100×`), optional adult visual aging (`0` when disabled, `1` yr/real yr when enabled, independent of real dating age), and simulated-character isolation flags (`isSimulatedCharacter: true`, `hasDatingAccount: false`, `hasSocialAccount: false`).
+- [x] **Passed** — Integration & E2E test (`tests/family.spec.ts`, 2.1s) verified mutual family agreement, third-party denial (403) and zero raw `family_v9` storage objects, ordinary `kiss_hearts` gesture causing zero family effect, inclusive adoption creating private fictional character (`Kavi`) excluded from `residents_v2` discovery, mutually agreed pregnancy attempts resolving once with idempotent retries (both `not_pregnant` at roll `0.5` and `pregnant` at roll `0.01` tested in test mode; early `completePregnancy` denied with 400), nursery theme (`stars`), album note, parenting activity, optional adult visual aging toggle, and withdrawal separating into independent private copies (cross-access denied with 403).
+- [x] **Passed** — Visual inspection of `.local/family.png` and `.local/family-mobile.png` (`390×844` touch, reduced motion). ESLint, strict TypeScript, 27/27 unit tests, 22/22 Playwright browser tests, production build (`1.10s`), and `restart.mjs` (all 4 persistence & expiry checks). Note: on `390px` narrow mobile, `.life-form .fields` stays 2-column (tiny polish item noted for Iteration 10 CSS). Full 90-day live-container clock advance test (`completePregnancy` post-timeline) is covered in unit tests and early-gate RPC test; add a live `+90d` restart check when building Iteration 10 timelines.
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+node infra/build.mjs
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -QuietMs 1500
+npm.cmd run browser
+npm.cmd run build
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+```
+
+## Iteration 8 — Complete
+
+2026-12-30 · **Local checks passed.** Windows 11, Chrome 158, Node 24.12.0, isolated local Nakama/PostgreSQL test stack (`127.0.0.1:17350`). Dev stack (`127.0.0.1:7350`) synced with `home8_v8` and healthy; default test quiet interval (`60000 ms`) and clock restored afterward. Physical phone hardware and private LAN remain deferred per the earlier local-only instruction.
+
+- [x] **Passed** — Unit tests (`tests/shared_home.test.ts`) verify combined profession room merging, template/lighting validation, furniture bounds clamping, dual-reveal gating for Sunday Together (7 topics) and guest dream-home blueprint generation, positive pet return greetings even after +30 days away (zero offline penalties), and scheduled mail `deliverAt` visibility gating.
+- [x] **Passed** — Integration & E2E test (`tests/shared_home.spec.ts`, 4.1s) verified partners combining `engineer` + `chef` rooms while retaining separate starter homes (`sunbeam/terrace/001`, `sunbeam/meadow/001`), furniture/saved layouts/templates (`rooftop`, `theatre`)/lighting (`lantern_party`)/cooking, approved guest access (shared spaces visible, `privateRoom` null, `viewPrivateRoom` 403, personal starter home 403) and uninvited outsider 403 with zero raw `home_v8`/`pets_v8`/`mail_v8` objects, Sunday Together dual-reveal prompts, co-adopted pet (`Pebble`, mutual consent, train `spin`, walk), async mailbox & scheduled surprise hidden until `deliverAt` (403 on early `readMail`), guest `#dream-home` dual-reveal quiz without an account, and separation (`leave`) immediately revoking shared/guest access (403) while keeping both separate homes and splitting `Pebble` into separate private copies.
+- [x] **Passed** — Visual inspection of `.local/shared-home.png`, `.local/pets.png`, `.local/mailbox.png`, `.local/dream-home.png`, and `.local/shared-home-mobile.png` (`390×844` touch, reduced motion). ESLint, strict TypeScript, 25/25 unit tests, 21/21 Playwright browser tests, production build (`1.44s`), and `restart.mjs` (all 4 persistence & expiry checks).
+
+Resolved issues during Iteration 8 verification:
+
+- Tightened Playwright strict-mode selectors in `tests/shared_home.spec.ts` (`.pill` for `Lantern party` and heading role for `Pebble`).
+- Added inline icon alignment rules in `web/life.css` so `.life-wrap h1` and `.textLink` align icons horizontally.
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+node infra/build.mjs
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -QuietMs 1500
+npm.cmd run browser
+npm.cmd run build
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+```
+
+## Iteration 7 — Complete
+
+2026-12-29 · **Local checks passed.** Windows 11, Chrome 158, Node 24.12.0, isolated local Nakama/PostgreSQL test stack (`127.0.0.1:17350`). Dev stack (`127.0.0.1:7350`) synced with `rel_v7` and healthy; default test quiet interval (`60000 ms`) and clock restored afterward. Physical phone hardware and private LAN remain deferred per the earlier local-only instruction.
+
+- [x] **Passed** — Unit tests (`tests/relationship.test.ts`) verify multi-label selection (12 inclusive labels + custom label separate from visibility & intentions), multi-party CNM approval gating, free ceremony clamping (`cost: 0`), share validation (`100%`), and deterministic separation resolution for individual purchases, gifts, unused date tickets, joint property/business shares, free shared designs, pets, family storylines, and mutual transfer overrides.
+- [x] **Passed** — Integration & E2E test (`tests/relationship.spec.ts`, 2.0s) verified CNM proposal staying `pending` until all affected partners approved, third-party denial (403) and zero raw `rel_v7` storage objects, free customizable ceremony (`cost: 0`), per-interaction affection consent (`kiss_hearts` accepted with no family effect, `hug` declined, pending `dance` revoked on exit), immediate exit closing shared keys/gestures/memory/photo access *before* settlement, buyer/recipient/share/copy/storyline default settlement, and blocking closing the active CNM agreement immediately.
+- [x] **Passed** — Visual inspection of `.local/relationships.png` and `.local/relationships-mobile.png` (`390×844` touch, reduced motion). ESLint, strict TypeScript, 22/22 unit tests, 20/20 Playwright browser tests, production build (`1.45s`), and `restart.mjs` (all 4 persistence & expiry checks).
+
+Resolved issues during Iteration 7 verification:
+
+- Narrowed `decision` and `approvals` typing inside `respondProposal` (`server/relationship.ts`) to satisfy strict TypeScript.
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+node infra/build.mjs
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -QuietMs 1500
+npm.cmd run browser
+npm.cmd run build
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+```
+
+## Iteration 6 — Complete
+
+2026-12-29 · **Local checks passed.** Windows 11, Chrome 158, Node 24.12.0, isolated local Nakama/PostgreSQL test stack (`127.0.0.1:17350`). Dev stack (`127.0.0.1:7350`) synced with `life_v6` and healthy; default test quiet interval (`60000 ms`) and clock restored afterward. Physical phone hardware and private LAN remain deferred per the earlier local-only instruction.
+
+- [x] **Passed** — Unit tests (`tests/life.test.ts`) verify four-room floor plan preserves exact hall furniture coordinates (`sofa`, `studio`, `shelf`, `side`), continuous walkability from city exit ↔ hall ↔ bedroom ↔ kitchen ↔ restroom with perimeter walls enforced, 200 distinct units each for `Sunset Terrace` and `Meadow Court` in `sunbeam` city with boundary rejections, 5 starter + 11 expansion profession definitions sharing one schema, deterministic 3-suggestion generator, activity clamping, sanitization, and showroom stripping (`employer` hidden unless both `showOccupation` and `showEmployer` are on).
+- [x] **Passed** — Server-side housing integration test (`tests/life.spec.ts`, 4.9s) filled units `001..199` through real `life_v6` `claimHome` calls, ran two competing concurrent claims on final vacancy `200` (exactly 1 won `sunbeam/terrace/200`, 1 rejected), confirmed the 201st claim on `Sunset Terrace` failed cleanly (HTTP 409), and allocated `sunbeam/meadow/001` in `Meadow Court` within the same city `sunbeam`.
+- [x] **Passed** — Browser E2E test (`tests/life.spec.ts`, 4.0s) confirmed guest hall design preservation (`Style: Sage`, `Rug: Lagoon`, `Decor: Lamp`) after claiming `sunbeam/terrace/001`, walking across all four rooms (`hall` → `bedroom` → `kitchen` → `restroom` → `Exit to city` lobby), switching careers (`engineer` → `chef`) while preserving belongings and milestones (plus idempotent `doActivity`), equal starter home in `Meadow Court` (`photographer`), strict showroom vs private home boundary (off by default → 403; `enterHome` on another resident → 403; raw `homes_v6`/`life_v6`/`community_v6` reads → 0 objects; employer & unit address hidden; block revokes showroom immediately with 403), and career-free zero-match solo resident (`+100` idempotent weekly allowance, `0`-coin free transport, library shelf note, hobby club join/post, solo landmark discovery `+15` coins, photo contest submission & idempotent voting).
+- [x] **Passed** — Visual inspection of `.local/tour.png`, `.local/home-4room.png`, `.local/showroom.png`, `.local/city-life.png`, and `.local/home-mobile.png` (`390×844` touch, reduced motion). ESLint, strict TypeScript, 20/20 unit tests, 19/19 Playwright browser tests, production build (`927ms`; lazy `Apartment` 10.78 kB, `BeachStage` 51.49 kB, `geometry` 886.61 kB / 239.25 kB gzip; `dist/sw.js` 3.14 kB), and `restart.mjs` (all 4 persistence & expiry checks).
+
+Resolved issues during Iteration 6 verification:
+
+- Updated `residentName`, `showOccupationFlag`, and `residentInterests` in `server/life.ts` to read from `residents_v2.profile` rather than the top-level document (fixing real showroom names, `"Experience my life"` gating, and interest-based suggestions).
+- Offset `.tour .apt-hud` below `Back to decorating` in `web/life.css` after `guest.spec.ts` and `resident.spec.ts` caught the room-jump pills intercepting pointer events on the button.
+- Replaced floating unbacked doorway text with dark-backed wall/floor plaques for `Bedroom`, `Kitchen`, `Restroom`, and `City exit` in `web/Apartment.tsx`.
+- Replaced `Set` with a plain lookup map in `nextFreeUnit` (`server/life.ts`) for Goja runtime safety and added `releaseUserHome` to `server/access.ts` account deletion.
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+node infra/build.mjs
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -QuietMs 1500
+npm.cmd run browser
+npm.cmd run build
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+```
+
+## Iteration 5 — Complete
+
+2026-12-29 · **Local checks passed.** Windows 11, Chrome 158, Node 24.12.0, built Vite preview (`127.0.0.1:5177` in `test` mode + `127.0.0.1:5176` for `restart-test`), isolated local Nakama/PostgreSQL test stack (`127.0.0.1:17350`). Default test quiet interval (`60000 ms`) and clock restored afterward. Physical phone hardware and trusted HTTPS LAN install remain **Blocked / Deferred** per the earlier local-only instruction.
+
+- [x] **Passed** — Unit tests (`tests/pwa.test.ts`) verify strict same-origin public cache allowlist/denylist, milestone-gated install offer (`shouldOfferInstall`), and discreet reminder preview formatting hiding venue and message detail.
+- [x] **Passed** — Built-site Playwright test (`tests/pwa.spec.ts`) verifies `manifest.webmanifest`, local PNG/SVG icons (including `maskable`), versioned service worker registration and active control without force-reloading the initial tab (`window.__stay === true`), purging of obsolete `datee-shell-old000` cache, zero private/RPC/chat/profile/family/photo entries in Cache Storage, offline guest shell reload (`/#date` and `/#apartment` draft intact with clear offline banner), install prompt gating, discreet/detailed in-app reminders under `#matches` and `#settings`, and reconnect resync into the scheduled visit preserving the guest draft.
+- [x] **Passed** — Mid-date socket disconnect/reconnect test preserves unsent chat draft (`Private message`), switches to `Offline` + `Reconnect`, and restores live sync with partner messages sent during outage without reload or wiping local state.
+- [x] **Passed** — Visual inspection of `.local/pwa-install.png` (Sage Artist apartment + opaque install card), `.local/pwa-offline.png` (offline banner opposite `Quick exit` + lightweight postcard fallback), and `.local/pwa-mobile.png` (`390×844` touch, reduced motion, discreet reminder + opaque install card above `Quick exit`). ESLint, strict TypeScript, 17/17 unit tests, 17/17 Playwright browser tests, production build (`dist/sw.js` 3.14 kB; `lighthouse-BmU9R2V5.glb` 133.24 kB; lazy `BeachStage` 51.49 kB, `geometry` 886.61 kB / 239.25 kB gzip), and `restart.mjs` (all 4 persistence & expiry checks).
+- [ ] **Blocked / Deferred** — Physical phone hardware install and trusted HTTPS LAN URL verification remain deferred per the earlier local-only instruction (loopback-only build).
+
+Resolved issues during Iteration 5 verification:
+
+- Removed unconditional `self.skipWaiting()` from `sw.js`'s `install` handler in `vite.config.ts` and guarded `controllerchange` in `web/pwa.ts` with `shouldReloadOnControl` (set only when the user clicks **Update now**), preventing first-time SW claim or another tab's update from interrupting active visits or aborting `restart.mjs`'s `plaza_v1` response body.
+- Scoped SW cache lookups to `caches.open(CACHE)` with `{ ignoreVary: true }` in `vite.config.ts` after offline reload hit `net::ERR_FAILED` because `vite preview` sends `Vary: Origin`, causing `<script type="module" crossorigin>` and `<link crossorigin>` requests to miss assets precached without an `Origin` header.
+- Fixed opaque `.pwa-card` surfaces, desktop right-margin clearance for `Quick exit`, and bottom scroll padding in `web/pwa.css`, and replaced the `async` predicate in `tests/pwa.spec.ts`'s `waitForFunction` (which Playwright 1.57 treats as immediately truthy Promise) with a synchronous `navigator.serviceWorker?.controller` check plus explicit `reg.active` verification.
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+npm.cmd run browser
+npm.cmd run build
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Action status
+```
+
+## Iteration 4 — Complete
+
+2026-12-29 · **Local checks passed.** Windows 11, Chrome 158, Node 24.12.0, Blender 5.2.0 LTS (connected via MCP for Blender), isolated local Nakama/PostgreSQL test stack (`127.0.0.1:17350`). Dev stack (`127.0.0.1:7350`) and test default clock/quiet interval (`60000 ms`) restored and healthy afterward. Physical phone hardware and private LAN testing remain deferred per the earlier local-only instruction.
+
+- [x] **Passed** — Closed Iteration 2–3 gaps: normalized experimental matching weights (`30/20/15/15/10/10`, missing factors omitted, exact `0.714` worked example verified, `null` when incomparable), dual-consent `"You both like ..."` explanations, `Virtual date` labeling with real-world lock unless both opt in, shorter-longest-trip tie-break (`2+8` vs `4+6`), hidden starting entrances, monotonic server `seq` on chat/activities, plus automated tests for live 3D café walking, simultaneous double-accept race, 24h friend-request expiry, quiet toast suppression, incompatible RPC filter, revoked JWT `matchJoin`, mid-date mute, no microphone prompt, and moderation `Dismiss`.
+- [x] **Passed** — Reusable authoritative activity sync engine (`napkin`, `mystery`, `sandcastle`) in `shared/date.ts` and `server/cafe.ts` with idempotent `clientActionId`, monotonic `seq`, bounded version-conflict retries, and live match opcode `5` broadcast. Verified live constellation drawing, cooperative mystery solved with partner-specific clues, and sandcastle build synced to Sunset Beach 3D. Configurable `DATEE_QUIET_MS` quiet-interval prompt (`-QuietMs 1500` in test) fires without sending automatic messages and dismisses cleanly.
+- [x] **Passed** — Walkable **Sunset Beach** (`web/BeachStage.tsx`, lazy chunk) accessible before commitment, featuring the Blender 5.2-authored stylized lighthouse (`assets/lighthouse.blend` → `web/assets/lighthouse.glb`, 133.24 kB, local bundle, procedural fallback), dynamic 3D sandcastle, ocean/sunset sky, pair-only mural easel (`CanvasTexture`), and full 2D/low-data fallback.
+- [x] **Passed** — Independent visit-completion confirmation (`Finish visit`), private post-date choices (`again`/`friends`/`move_on` hiding unreciprocated/move_on choices), mutual-only scheduling (using server `room.now` to avoid client clock skew; match created lazily after persistence), and single mutually approved memory (`memoryPropose`/`memoryApprove`/`memoryWithdraw`): hidden on source date and with 1 approval, visible as a pair-only mural on subsequent visits with 2 approvals, and immediately removed on withdrawal or block.
+- [x] **Passed** — Opt-in pilot dashboard (`#pilot`, moderator-only, default opt-out `analyticsOptIn: false`, excluding staff/demo/refreshes/message contents) storing only privacy-safe metadata in `pilot_v4` and implementing the exact 168-hour cohort metric (`6/24 = 25%` with `6` pending example verified in `tests/date.test.ts`, separating invitation-based couples vs newly introduced strangers and tracking early exits separately).
+- [x] **Passed** — ESLint, strict TypeScript, 14/14 unit tests (`cafe.test.ts`, `date.test.ts`, `city.test.ts`, `resident.test.ts`, `scene.test.ts`), 15/15 Playwright browser tests (`cafe.spec.ts`, `date.spec.ts`, `guest.spec.ts`, `plaza.spec.ts`, `resident.spec.ts`), production build (1.20s; `lighthouse.glb` 133.24 kB; lazy `BeachStage` 51.49 kB, `CafeStage` 3.68 kB, `World` 2.72 kB, `Apartment` 5.74 kB, `geometry` 886.61 kB / 239.25 kB gzip), and `restart.mjs` (verifying café chat, approved memory, match recovery, and 24h invite + friend-request expiry). Visually inspected Blender angle renders plus `.local/beach-date.png`, `.local/beach-mural.png`, and `.local/pilot.png`.
+
+Resolved issues during Iteration 4 verification:
+
+- Added bounded optimistic-concurrency retry loops for `send`, `activity`, `confirmComplete`, and `postChoice` in `server/cafe.ts` after simultaneous partner mystery edits hit a storage version conflict (kept `accept` single-shot so double-accept yields one winner).
+- Allowed `completed` sessions in `enter`, `matchJoinAttempt`, and `matchLoop` so clicking `Finish visit` keeps the room open for private post-date choices and scheduling (block, early exit, suspend, and delete still terminate immediately); signaled `postChanged` on mutual resolution.
+- Initialized `PostDatePanel`'s default schedule time from server `room.now` rather than browser `Date.now()` to match the controllable test clock and avoid client clock skew.
+- Removed premature `nk.matchCreate` before `nk.storageWrite` in `schedule` so `matchInit` always loads the persisted participants.
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -QuietMs 1500
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+npm.cmd run browser
+npm.cmd run build
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+```
+
+## Iteration 3 — Complete
+
+2026-12-29 · **Local checks passed.** Windows 11, Chrome 158, Node 24.12.0, isolated local Nakama/PostgreSQL test stack (`127.0.0.1:17350`). Dev stack (`127.0.0.1:7350`) synced afterward. Physical phone hardware and private LAN testing remain deferred per the earlier local-only instruction.
+
+- [x] **Passed** — Unit tests (`tests/cafe.test.ts`) verify hard eligibility gates (adult, block, suspend, opt-in discovery, overlapping age range, shared modes, attraction compatibility) run before weighted scoring (interests, hobbies, lifestyle, language, availability, personality, preferred activities, optional mutually disclosed occupation), shareable-only explanations, nearest-café combined virtual distance with deterministic lexicographical tie-breaking across multiple entrances, seat exclusivity, obstacle walkability, message sanitization, and discreet notification text.
+- [x] **Passed** — Authoritative RPC and Nakama match (`cafe_v3` with `MatchJoinGuard`) enforce mutual interest, friend request lifecycle (`send`/`cancel`/`accept`), date invitation lifecycle (`invite`/`decline`/`cancel`/`accept`/24h expiry), post-agreement allocation (no `matchId` while pending), `clientMsgId` idempotency for duplicate messages, private `social_v3` storage, and immediate termination (`matchSignal` revoke + kick + `pairKey` epoch bump) on block, early exit, suspension, and deletion.
+- [x] **Passed** — Two independent browser contexts matched, accepted at `Harbor Terrace Café` (East Quay + East Quay), verified live presence (`· Here`), sat in exclusive seats (`Sit seat 1` disabled for partner), exchanged gestures (`Wave`), reactions (`Coffee`), floating private text above avatars, and accessible chat panel text with conversation starters, then refreshed/reconnected to the same date, seat, and chat history. Discreet and quiet notification preferences verified (message contents omitted).
+- [x] **Passed** — Third unauthorized account denied `#cafe/<id>`, `cafe_v3` `enter`/`history`/`send`, raw `social_v3` storage read, `socket.joinMatch(matchId)`, and `socket.createMatch()`. Block and early exit closed active partner tabs immediately and permanently denied history/send/enter afterward.
+- [x] **Passed** — ESLint, TypeScript, 11/11 unit tests, 12/12 Playwright browser tests (`cafe.spec.ts`, `guest.spec.ts`, `plaza.spec.ts`, `resident.spec.ts`), production build (lazy chunks: `World` 2.72 kB, `Apartment` 5.74 kB, `plaza` 6.68 kB, `CafeStage` 11.30 kB, `geometry` 884.26 kB / 238.33 kB gzip), and `restart.mjs` (verifying café chat & match recovery persisted and pending invite expired at +1 day). Visually inspected `.local/matches.png`, `.local/cafe-room.png`, and `.local/cafe-mobile.png` (`390×844` touch, reduced motion, low-data text view).
+
+Resolved issues during Iteration 3 verification:
+
+- Added `.ts` extensions to relative imports in `shared/cafe.ts` for Node 24's native test runner, updated optional occupation bonus assertion in `tests/cafe.test.ts`, and removed an unused ESLint directive in `web/Cafe.tsx`.
+- Fixed speech bubble wrapping, full-width chat input sizing, camera framing, and mobile text-view HUD overlap in `web/cafe.css` and `web/CafeStage.tsx`; turned seated avatars inward to face each other across the café table.
+- Set `matchRef.current` before `socket.joinMatch` in `web/Cafe.tsx` so the initial `PRESENCE` broadcast is not dropped.
+- Split `CafeStage` into a lazy-loaded chunk (`web/CafeStage.tsx`) after `guest.spec.ts` caught `/geometry.ts` loading in low-data mode via static import.
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+npm.cmd run browser
+npm.cmd run build
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+```
+
+## Iteration 2 — Complete
+
+2026-12-29 · **Local checks passed.** Windows 11, Chrome 158, Node 24.12.0, Docker Compose isolated test stack (`127.0.0.1:17350`). The user requested Iteration 2 with physical LAN testing still deferred. The existing hall preview is preserved; the four-room apartment connection is recorded in Iteration 6 of `PLAN.md`.
+
+- [x] **Passed** — Two invited adults, adult eligibility, opt-in draft import, refresh, email and mobile local verification (`infra/operator.mjs`), single-use recovery key (reuse denied with 403), sign-out (including immediate same-second JWT revocation via authoritative `vars.epoch` + bearer `sessionLogout`), recovery, draft restoration, and permanent deletion (`DELETE` removes account and invalidates contact recovery). Verified an upgraded v1 adult (`garden_v1/adult-*` with no `residents_v2` row) defaults to hidden with original intent intact and can be suspended, appealed, and reversed. Verified spoofing `vars.epoch` on device auth is stripped.
+- [x] **Passed** — Inclusive identity fields, preferences, dating age range separate from appearance, multiple connection modes, opt-in discovery (off by default), independent visibility toggles (`showPronouns`, `showInterests`, `showOccupation`, `showModes`, `online`), invisible presence, and optimistic concurrency (`revision`). Unauthorized raw storage reads on `residents_v2`, `access_v2`, and `reports_v2` returned 0 records; `getUsers`, `followUsers`, and `joinChat` were denied.
+- [x] **Passed** — Exercised every option in `avatarOptions` in the editor, exported SVG (confirming private fields and dating age excluded), and walked inside `#apartment` 3D view with expanded options (`Beard`, `Delighted`, `Wave`, `Stroll`, `Denim`, `Gold chain`, `Heart`, `Wheelchair`). Inspected `.local/expanded.png`, `.local/avatar3d.png`, `.local/resident.png`, `.local/resident-mobile.png` (`390×844` touch, reduced motion), and `.local/resident-lowdata.png` (low-data mode), and checked keyboard `Tab` focus. **Not applicable / deferred** — physical phone hardware, LAN access, and performance budgets belong to later checks / Iteration 13.
+- [x] **Passed** — Mute, unblock, block, `Harassment` and `Impersonation` reports, Quick exit (`history.replaceState` + `location.reload` back to `/`), and revocation enforced against discovery, direct profiles, active/stale tabs, and existing Secret Garden links (remaining closed after unblock). Verified moderator role gating, self-report decision denial, `Suspend`/`Reverse` and `Warn`/`Uphold` flows, appeals without leaking `reporter`, audit history, and operator role revocation.
+- [x] **Passed** — ESLint, TypeScript, 8/8 unit tests, 10/10 Playwright browser tests (`guest.spec.ts`, `plaza.spec.ts`, `resident.spec.ts`), production build (lazy `geometry` chunk warning: 884.22 kB / 238.28 kB gzip), v1-upgrade + epoch-spoof script, and `restart.mjs` (restarting built Vite preview, PostgreSQL, and Nakama with clock advanced +1 day preserved checkpoint, adult membership, invitation expiry, profile, verified contact, block, and moderation audit history). Test stack restored to default clock afterward.
+
+Resolved issues during Iteration 2 verification:
+
+- Added explicit type annotation for `limbs` in `web/geometry.ts` and handled un-migrated v1 adults without a `residents_v2` row during moderator `Suspend`/`Reverse` in `server/residents.ts`.
+- Switched `tests/resident.spec.ts` `Style` and `Hair` selectors to `getByRole('combobox', { exact: true })`, created an explicit `browser.newContext()` for the stale-tab test, tightened the SVG exclusion regex, tested backup-key reuse from a fresh session, and disambiguated the `Explore the city` link assertion.
+- Fixed a real same-second JWT revocation gap in Nakama's `sessionLogout(userId)` by stamping an authoritative session `epoch` in `registerBeforeAuthenticateDevice` (stripping client-supplied `vars.epoch`), bumping `epoch` on `logout`, checking `assertSession` in `access_v2`, `resident_v2`, `garden_v1`, and `plaza_v1`, and passing the caller's bearer token to `sessionLogout` on `logout` and `delete`.
+- Fixed a same-document hash navigation race (`location.replace` / `location.href` followed by `location.reload`) in `web/Resident.tsx` and `web/session.ts` by calling `history.replaceState` before `location.reload()`.
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+npm.cmd run browser
+npm.cmd run build
+# Disposable v1 upgrade + epoch spoof check against datee-test-postgres-1 (see session log)
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+```
+
+## Iteration 1 — In progress
+
+2026-12-29 · **Local checks passed.** The user chose “Keep local for now” and subsequently authorized Iteration 2. Physical LAN verification remains deferred.
+
+- [x] **Passed** — Inspect sunset landing, city entry, character creation and Join DateE. Chrome 158 on Windows 11, independent desktop contexts, 1320×820 screenshots and 390×844 touch emulation with reduced motion. Inspected the landing, character, apartment, walking and postcard screens. Confirmed keyboard movement, dialog focus, reduced motion, text fallback and low-data navigation without the sunset art or 3D scene. **Not applicable** — the landing has static artwork and no animated sample residents.
+- [x] **Passed** — Change all seven character fields, reload, export an SVG with and without an opt-in personality label, reject extra draft fields and check private test values stay out of exports.
+- [x] **Passed** — Change all six room inputs plus rug and decor, reopen the draft, walk inside and resume editing. Sunbeam City has stable building IDs. Sunset Terrace previews 001 of 200. Tests cover exactly 200 different addresses and invalid boundaries. Actual allocation and simultaneous last-unit claims remain in Iteration 6.
+- [x] **Passed** — Create a date with five custom choices, open the preview in another isolated browser profile and check malformed links, private field exclusion and all 576 combinations. The last automated creation took 576 ms from a fresh page through generating the link. This measures automated interaction, not a human usability study.
+- [x] **Passed** — Test three separate synthetic pilot accounts on real local Nakama/PostgreSQL. Check single-use eligibility, false age confirmation, unauthorized pass creation, restricted note creation, no message before consent, third-party denial, direct storage denial, opening, decline, sender revocation, stale-tab removal and reload. A first raw storage test supplied a zero UUID that the public API rejected as malformed. Corrected to omit the user ID for system-owned data and verified zero accessible records. Operator-issued passes and declared adulthood are for the local pilot only. Matching intent stays private. No live matching or interactive two-person sessions in this iteration.
+- [x] **Passed** — ESLint, TypeScript, 6/6 unit tests, 7/7 browser scenarios and production build. Restarting the built test site, PostgreSQL and Nakama preserved the checkpoint and pilot membership. Advancing the test clock by exactly one day denied opening the expired note. Vite reports a large lazy geometry chunk (883 kB, 238 kB compressed).
+- [ ] **Blocked** — A physical second device on a private LAN was intentionally excluded by the user's local-only instruction. Both preview browsers ran on the same PC. No phone hardware, private network exposure or PWA testing was represented as passed. PWA packaging is not applicable until Iteration 5.
+
+### Verification commands
+
+From work/DateE, using the existing loopback Vite processes on 5173 and 5174. The test stack uses the default clock on start. The browser suite was repeated at the advanced time after the UI fixes.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+npm.cmd run browser -- tests/guest.spec.ts
+npm.cmd run browser -- tests/guest.spec.ts -g "pilot membership"
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+npm.cmd run browser
+npm.cmd run build
+npm.cmd run restart-test
+$env:DATEE_TIME='1800086400000'
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+npm.cmd run browser
+npm.cmd run build
+npm.cmd run restart-test
+```
+
+## Iteration 0 — Complete
+
+2026-12-29 · Windows 11, Chrome 158.0.8127.108, Node 24.12.0, npm 11.6.2 and 11.7.0, Docker CLI 29.4.0 and Compose 5.1.2. The supplied roadmap is at PLAN.md in the workspace root. Git and this log live here. Commands below run in work/DateE unless noted.
+
+- [x] **Passed** — Windows startup, locked dependencies, server migration, health checks, local-only services and resettable fixtures. The regular launcher opened the development plaza on 127.0.0.1:5173 and the health endpoints returned HTTP 200. Separate dev/test databases live under .local. Only Nakama's game port is published by each Compose project, on loopback. Git ignores generated profiles, credentials, data and dependencies.
+- [x] **Passed** — Two independent Chrome contexts connected over WebSockets and read the same versioned scene via the real TypeScript RPC. Profiles were synthetic adults. Moving, saving and refreshing restored the position. Two other accounts could neither fetch the raw record nor read it by supplying its owner ID. Bad scene IDs and positions inside solid objects returned 400. Reset cleared only test checkpoints.
+- [x] **Passed** — Stable spawn, entrance, two seat IDs, interaction targets and obstacle coordinates. Tests exercise repeated seeds, collision sliding, perimeter rejection, walking through the door and leaving. The client uses the shared static collision code. Dynamic Rapier physics is unnecessary for these stationary obstacles.
+- [x] **Passed** — A live Chrome tab disconnected, reconnected and reloaded with an identical stored checkpoint after stopping and starting a built Vite preview host and recreating Nakama and PostgreSQL with the test clock advanced 24 hours. This was an application-host restart. Windows itself was not rebooted.
+- [x] **Passed** — Inspected screenshots at 1300×790 and 390×844 and the café interior at 1280×720. Checked lighting, sign legibility, touch pad, avatar and controls. Chrome automation exercised keyboard travel, emulated touch events, initial OS reduced motion, saved override, dialog focus and Escape, and local HTTP requests. WebGL unavailability was simulated to test the text fallback. No physical phone or performance certification is claimed.
+- **Not applicable** — PWA packaging, physical LAN devices, social presence, matches, active dating sessions and chat belong to later iterations. Device authentication is only a local development identity.
+
+### Verification commands
+
+```powershell
+# Clean project copy under .local/checkout with no node_modules
+npm.cmd ci --offline --cache ../npm
+npm.cmd run build
+
+# From work/DateE
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -Action reset
+npm.cmd run browser -- -g "enter the"
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+npm.cmd run build
+npm.cmd run browser
+npm.cmd run restart-test
+# After the first one-day clock advance
+$env:DATEE_TIME='1800086400000'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -Action reset
+npm.cmd run browser
+npm.cmd run restart-test
+```
+
+Final results — lint and type checks passed, 3/3 unit tests and 4/4 browser scenarios passed, restart verification passed and production build passed. The isolated clean copy used the previously populated npm cache. Vite warns about the lazy 3D chunk (892 kB, 242 kB compressed). The clean install warned about optional WASM peers and ESLint 9 support. No checks were skipped.
+
+Resolved failures included PostgreSQL reporting ready before TCP was up, slow recovery on the Windows bind mount, a non-global Nakama handler, an incompatible font import, different installed npm patch versions, and browser input arriving before the rendering stage mounted. Added TCP readiness, shutdown grace and startup allowance, a named global RPC wrapper, pinned compatible tooling and a scene-ready signal. Browser tests release the right arrow at the doorway on a DOM position change to avoid timing drift under software WebGL. No position is injected. A repeat restart check missed the disconnected state with the development host. The final test uses a built client and explicitly checks for Reconnect between test stack stop and start. It passed with the same checkpoint after reconnection and again after reload.

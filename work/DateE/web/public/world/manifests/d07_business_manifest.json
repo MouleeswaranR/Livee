@@ -1,0 +1,268 @@
+{
+  "schemaVersion": "1.0",
+  "districtId": "d07_business",
+  "districtName": "Business District",
+  "glb": "/models/districts/d07_business.glb",
+  "bytes": 9965132,
+  "triangles": 128616,
+  "anchors": [
+    {
+      "id": "D07_Tower_0.entrance",
+      "name": "D07_Tower_0_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -32.0,
+        15.35,
+        0.0
+      ],
+      "gltfPos": [
+        -32.0,
+        0.0,
+        -15.35
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Tower_1.entrance",
+      "name": "D07_Tower_1_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        0.0,
+        19.35,
+        0.0
+      ],
+      "gltfPos": [
+        0.0,
+        0.0,
+        -19.35
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Tower_2.entrance",
+      "name": "D07_Tower_2_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        32.0,
+        15.35,
+        0.0
+      ],
+      "gltfPos": [
+        32.0,
+        0.0,
+        -15.35
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Tower_3.entrance",
+      "name": "D07_Tower_3_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -28.0,
+        -24.65,
+        0.0
+      ],
+      "gltfPos": [
+        -28.0,
+        0.0,
+        24.65
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Tower_4.entrance",
+      "name": "D07_Tower_4_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        28.0,
+        -24.65,
+        0.0
+      ],
+      "gltfPos": [
+        28.0,
+        0.0,
+        24.65
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Tower_5.entrance",
+      "name": "D07_Tower_5_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        0.0,
+        -32.65,
+        0.0
+      ],
+      "gltfPos": [
+        0.0,
+        0.0,
+        32.65
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Bus_DRIVER",
+      "name": "D07_Bus_DRIVER",
+      "kind": "driver",
+      "blenderPos": [
+        -1.716,
+        -38.65,
+        1.15
+      ],
+      "gltfPos": [
+        -1.716,
+        1.15,
+        38.65
+      ],
+      "yawDeg": 90.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Bus_PASS_0",
+      "name": "D07_Bus_PASS_0",
+      "kind": "passenger",
+      "blenderPos": [
+        -3.45,
+        -38.0,
+        1.15
+      ],
+      "gltfPos": [
+        -3.45,
+        1.15,
+        38.0
+      ],
+      "yawDeg": 90.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Bus_PASS_1",
+      "name": "D07_Bus_PASS_1",
+      "kind": "passenger",
+      "blenderPos": [
+        -5.082,
+        -38.0,
+        1.15
+      ],
+      "gltfPos": [
+        -5.082,
+        1.15,
+        38.0
+      ],
+      "yawDeg": 90.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Bus_PASS_2",
+      "name": "D07_Bus_PASS_2",
+      "kind": "passenger",
+      "blenderPos": [
+        -6.714,
+        -38.0,
+        1.15
+      ],
+      "gltfPos": [
+        -6.714,
+        1.15,
+        38.0
+      ],
+      "yawDeg": 90.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Bus_PASS_3",
+      "name": "D07_Bus_PASS_3",
+      "kind": "passenger",
+      "blenderPos": [
+        -8.346,
+        -38.0,
+        1.15
+      ],
+      "gltfPos": [
+        -8.346,
+        1.15,
+        38.0
+      ],
+      "yawDeg": 90.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Bus_BOARD",
+      "name": "D07_Bus_BOARD",
+      "kind": "boarding",
+      "blenderPos": [
+        -3.96,
+        -40.075,
+        0.0
+      ],
+      "gltfPos": [
+        -3.96,
+        0.0,
+        40.075
+      ],
+      "yawDeg": 90.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Taxi_DRIVER",
+      "name": "D07_Taxi_DRIVER",
+      "kind": "driver",
+      "blenderPos": [
+        11.85,
+        -37.62,
+        0.68
+      ],
+      "gltfPos": [
+        11.85,
+        0.68,
+        37.62
+      ],
+      "yawDeg": -90.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Taxi_PASS_0",
+      "name": "D07_Taxi_PASS_0",
+      "kind": "passenger",
+      "blenderPos": [
+        11.85,
+        -38.38,
+        0.68
+      ],
+      "gltfPos": [
+        11.85,
+        0.68,
+        38.38
+      ],
+      "yawDeg": -90.0,
+      "meta": {}
+    },
+    {
+      "id": "D07_Taxi_BOARD",
+      "name": "D07_Taxi_BOARD",
+      "kind": "boarding",
+      "blenderPos": [
+        11.85,
+        -36.55,
+        0.0
+      ],
+      "gltfPos": [
+        11.85,
+        0.0,
+        36.55
+      ],
+      "yawDeg": -90.0,
+      "meta": {}
+    }
+  ],
+  "accessClassification": "public",
+  "assetVersion": "1.0.0",
+  "license": "Original procedural DateE asset (local workspace)"
+}

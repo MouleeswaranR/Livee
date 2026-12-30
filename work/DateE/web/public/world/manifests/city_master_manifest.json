@@ -1,0 +1,274 @@
+{
+  "schemaVersion": "1.0",
+  "cityId": "sunbeam",
+  "cityName": "Sunbeam City (DateE)",
+  "seed": 418,
+  "worldSizeMeters": 2000.0,
+  "chunkSizeMeters": 128.0,
+  "chunkGrid": [
+    16,
+    16
+  ],
+  "totalChunks": 256,
+  "coordinateConvention": {
+    "blender": "Z-up meters",
+    "gltf": "Y-up meters (x, z, -y)"
+  },
+  "districts": [
+    {
+      "id": "d01_central",
+      "name": "Central District",
+      "theme": "Mixed European / Japanese / Indian / Modern",
+      "center": [
+        0.0,
+        0.0
+      ],
+      "radius": 56.0,
+      "access": "public",
+      "loadMode": "always_near",
+      "highlights": [
+        "Sunbeam Welcome Plaza",
+        "Central Fountain",
+        "Flagship Bloom Café",
+        "8 Café Variants",
+        "Info Center",
+        "Metro Hub"
+      ]
+    },
+    {
+      "id": "d02_residential",
+      "name": "Residential District",
+      "theme": "Diverse Neighborhoods (200-unit blocks)",
+      "center": [
+        -112.0,
+        0.0
+      ],
+      "radius": 56.0,
+      "access": "mixed_public_private",
+      "loadMode": "chunk",
+      "highlights": [
+        "Sunset Terrace (200 units)",
+        "Meadow Court (200 units)",
+        "Townhouses",
+        "Machiya",
+        "Coastal Houses",
+        "Cottages & Villas"
+      ]
+    },
+    {
+      "id": "d03_entertainment",
+      "name": "Entertainment District",
+      "theme": "Vibrant Festival & Theme Park",
+      "center": [
+        112.0,
+        0.0
+      ],
+      "radius": 56.0,
+      "access": "public",
+      "loadMode": "chunk",
+      "highlights": [
+        "Ferris Wheel Landmark",
+        "Roller Coaster",
+        "Carousel",
+        "Cinema",
+        "Arcade",
+        "Concert Arena",
+        "Ice Rink"
+      ]
+    },
+    {
+      "id": "d04_nature",
+      "name": "Nature District",
+      "theme": "Forests, Bamboo, Waterfalls & Botanicals",
+      "center": [
+        112.0,
+        112.0
+      ],
+      "radius": 56.0,
+      "access": "public",
+      "loadMode": "chunk",
+      "highlights": [
+        "Bamboo Grove",
+        "Sakura Hills",
+        "Waterfall Lake",
+        "Botanical Conservatory",
+        "Treehouses",
+        "Forest Cabins"
+      ]
+    },
+    {
+      "id": "d05_coastal",
+      "name": "Coastal District",
+      "theme": "Beaches, Marina & Headlands",
+      "center": [
+        -112.0,
+        -112.0
+      ],
+      "radius": 56.0,
+      "access": "public",
+      "loadMode": "chunk",
+      "highlights": [
+        "Sunset Beach",
+        "Yacht Marina",
+        "Fishing Pier",
+        "Lighthouse",
+        "Abandoned Lighthouse",
+        "Underwater Restaurant"
+      ]
+    },
+    {
+      "id": "d06_educational",
+      "name": "Educational District",
+      "theme": "University Quad & Science Campus",
+      "center": [
+        224.0,
+        0.0
+      ],
+      "radius": 56.0,
+      "access": "public",
+      "loadMode": "chunk",
+      "highlights": [
+        "Virtual University",
+        "Central Library",
+        "Planetarium",
+        "Observatory",
+        "Science & History Museums"
+      ]
+    },
+    {
+      "id": "d07_business",
+      "name": "Business District",
+      "theme": "Modern Skyline & Resident Storefronts",
+      "center": [
+        112.0,
+        -112.0
+      ],
+      "radius": 56.0,
+      "access": "public",
+      "loadMode": "chunk",
+      "highlights": [
+        "Office Towers",
+        "Startup Incubator",
+        "Tech Park",
+        "Conference Center",
+        "Storefront Templates"
+      ]
+    },
+    {
+      "id": "d08_creative",
+      "name": "Creative District",
+      "theme": "Galleries, Studios & Craft Markets",
+      "center": [
+        0.0,
+        -112.0
+      ],
+      "radius": 56.0,
+      "access": "public",
+      "loadMode": "chunk",
+      "highlights": [
+        "Art Galleries",
+        "Sculpture Garden",
+        "Outdoor Stage",
+        "Music/Film/Photo Studios",
+        "Mural Alley"
+      ]
+    },
+    {
+      "id": "d09_romantic",
+      "name": "Romantic District",
+      "theme": "Rose Gardens, Lantern Lake & Wedding Island",
+      "center": [
+        224.0,
+        -112.0
+      ],
+      "radius": 56.0,
+      "access": "public_with_private_instances",
+      "loadMode": "chunk",
+      "highlights": [
+        "Wedding Island",
+        "Floating Lantern Lake",
+        "Rose Gardens",
+        "Cherry Blossom Avenue",
+        "Proposal Platforms"
+      ]
+    },
+    {
+      "id": "d10_adventure",
+      "name": "Adventure District",
+      "theme": "Alpine Peaks, Ski Village & Caves",
+      "center": [
+        -112.0,
+        112.0
+      ],
+      "radius": 56.0,
+      "access": "public",
+      "loadMode": "chunk",
+      "highlights": [
+        "Snow Peaks",
+        "Ski Village",
+        "Cable Car",
+        "Suspension Bridge",
+        "Balloon Launchpad",
+        "Northern Lights Camp"
+      ]
+    },
+    {
+      "id": "d11_community",
+      "name": "Community District",
+      "theme": "Civic Square, Inclusivity & Festivals",
+      "center": [
+        0.0,
+        112.0
+      ],
+      "radius": 56.0,
+      "access": "public",
+      "loadMode": "chunk",
+      "highlights": [
+        "Community Square",
+        "LGBTQ+ Inclusive Plaza",
+        "Amphitheater",
+        "City Hall",
+        "Pet Shelter",
+        "Festival Packs"
+      ]
+    },
+    {
+      "id": "d12_fantasy",
+      "name": "Fantasy District",
+      "theme": "Cloud Castle, Magical Forest and Space Station",
+      "center": [
+        224.0,
+        112.0
+      ],
+      "radius": 56.0,
+      "access": "public",
+      "loadMode": "chunk",
+      "highlights": [
+        "Floating Islands",
+        "Cloud Castle",
+        "Glowing Magical Forest",
+        "Underwater City",
+        "Space Station",
+        "Crystal Caves",
+        "Dream Island"
+      ]
+    }
+  ],
+  "roadNetworkKeys": [
+    "central_ring",
+    "grand_avenue_ew",
+    "heritage_boulevard_ns",
+    "coast_promenade",
+    "university_road",
+    "mountain_trail",
+    "metro_rail_line",
+    "cable_car_line",
+    "ferry_route"
+  ],
+  "overviewGlb": "/models/districts/master_city_overview.glb",
+  "overviewBytes": 7011764,
+  "triangles": 516474,
+  "license": "Original procedural DateE asset (local workspace)",
+  "optimizedMergeByMaterial": true,
+  "overviewFilter": "distant_silhouette_no_mullions_terrain_decimated_0.55"
+}

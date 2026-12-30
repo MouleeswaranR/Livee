@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
+    "types": ["node","vite/client","nakama-runtime"],
+    "noEmit": true, "strict": true, "skipLibCheck": true,
+    "jsx": "react-jsx", "allowImportingTsExtensions": true
+  },
+  "include": ["web", "shared", "server", "tests", "*.ts"]
+}

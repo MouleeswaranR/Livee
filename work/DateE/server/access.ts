@@ -1,0 +1,125 @@
+import {assertSession,auth,clock,deny,get,put,member,uid,people,key,gardenStore,list,lifeStore} from './store'
+import {revokeAllUserSocial} from './cafe'
+import {releaseUserHome} from './life'
+import {revokeAllRelationships} from './relationship'
+import {revokeAllUserMemories} from './memories'
+type NK=nkruntime.Nakama
+function contact(input:unknown){
+  if(typeof input!=='string')deny()
+  const value=input.trim().toLowerCase()
+  if(value.length>120||!(/^\+\d{8,15}$/.test(value)||/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)))deny()
+  return value
+}
+const index=(nk:NK,address:string)=>'contact-'+nk.sha256Hash(address)
+function bearer(ctx:nkruntime.Context){
+  const header=ctx.headers?.Authorization?.[0]||ctx.headers?.authorization?.[0]||''
+  return header.startsWith('Bearer ')?header.slice(7).trim():''
+}
+function rotate(nk:NK,id:string,token=''){
+  const old=nk.accountGetId(id).devices||[]
+  const device=nk.uuidv4()
+  nk.linkDevice(id,device)
+  for(const d of old)nk.unlinkDevice(id,d.id)
+  for(const p of nk.streamUserList({mode:0,subject:id},true,true)||[])nk.sessionDisconnect(p.sessionId)
+  if(token)nk.sessionLogout(id,token)
+  nk.sessionLogout(id)
+  return device
+}
+export const authDevice:nkruntime.BeforeHookFunction<nkruntime.AuthenticateDeviceRequest>=(_ctx,_logger,nk,data)=>{
+  const id=data.account?.id
+  if(!data.account||typeof id!=='string'||!id)return data
+  const rows=nk.sqlQuery('SELECT user_id::text AS user_id FROM user_device WHERE id = $1',[id])
+  const userId=rows[0]?.user_id
+  const epoch=typeof userId==='string'?String(get(nk,auth,'security-'+userId)?.value.epoch||''):''
+  // Strip any client-supplied vars.epoch and stamp the authoritative session epoch.
+  data.account.vars={epoch}
+  return data
+}
+export const operator:nkruntime.RpcFunction=(ctx,_logger,nk,payload)=>{
+  if(ctx.userId)deny()
+  const req=JSON.parse(payload)
+  if(req.action==='moderator'&&uid(req.id)&&member(nk,req.id)){
+    const id='moderator-'+req.id
+    if(req.revoke===true)nk.storageDelete([key(auth,id)])
+    else if(!get(nk,auth,id))nk.storageWrite([put(auth,id,{granted:true})])
+    return '{}'
+  }
+  if(req.action==='inbox'&&uid(req.ticket)){
+    const entry=get(nk,auth,'ticket-'+req.ticket)?.value
+    if(!entry||entry.used||entry.expires<=clock(ctx))deny()
+    return JSON.stringify({address:entry.address,code:entry.code})
+  }
+  deny()
+}
+
+export const access:nkruntime.RpcFunction=(ctx,_logger,nk,payload)=>{
+  const me=ctx.userId
+  if(!me)deny()
+  assertSession(ctx,nk)
+  const req=JSON.parse(payload),now=clock(ctx)
+  const adult=member(nk,me)
+  const secure=(id:string)=>get(nk,auth,id)
+  if(req.action==='request'){
+    const address=contact(req.address),ticket=nk.uuidv4()
+    const existing=secure(index(nk,address))?.value.id
+    const verify=req.purpose==='verify'
+    if(verify?!adult:!!adult)deny()
+    // Return the same response for unknown contacts. Only the operator can deliver a code.
+    if(verify?!existing:!!existing){
+      const id=verify?me:existing
+      const stamp=secure('security-'+id)?.value.epoch||''
+      nk.storageWrite([put(auth,'ticket-'+ticket,{id,address,verify,requester:me,stamp,
+        expires:now+600000,code:nk.uuidv4()})])
+    }
+    return JSON.stringify({ticket})
+  }
+  if(req.action==='confirm'||req.action==='restore'){
+    const backup=req.action==='restore'
+    if(!uid(req.code)||(!backup&&!uid(req.ticket)))deny()
+    const token=backup?'backup-'+nk.sha256Hash(req.code):'ticket-'+req.ticket
+    const msg=secure(token),v=msg?.value
+    if(!msg||!v||v.used||(!backup&&(v.requester!==me||v.code!==req.code||v.expires<=now))||!member(nk,v.id))deny()
+    const security=secure('security-'+v.id),data=security?.value||{}
+    const consume=put(auth,token,{used:true},msg.version)
+    if(v.verify){
+      if(v.id!==me||data.address||secure(index(nk,v.address))||v.stamp!==(data.epoch||''))deny()
+      nk.storageWrite([consume,put(auth,index(nk,v.address),{id:me}),put(auth,'security-'+me,{...data,address:v.address},security?.version)])
+      return JSON.stringify({verified:true})
+    }
+    if(adult||(backup?data.backup!==token:(v.stamp!==data.epoch&&!(v.stamp===''&&!data.epoch))||data.address!==v.address))deny()
+    nk.storageWrite([consume,put(auth,'security-'+v.id,{...data,backup:backup?'':data.backup||'',epoch:nk.uuidv4()},security?.version)])
+    return JSON.stringify({device:rotate(nk,v.id)})
+  }
+  if(!adult)deny()
+  const settings=secure('security-'+me),data=settings?.value||{}
+  if(req.action==='backup'){
+    const code=nk.uuidv4(),backup='backup-'+nk.sha256Hash(code)
+    nk.storageWrite([put(auth,backup,{id:me}),put(auth,'security-'+me,{...data,backup},settings?.version)])
+    if(data.backup)nk.storageDelete([key(auth,data.backup)])
+    return JSON.stringify({code})
+  }
+  if(req.action==='logout'){
+    if(!data.address&&!data.backup)deny()
+    nk.storageWrite([put(auth,'security-'+me,{...data,epoch:nk.uuidv4()},settings?.version)])
+    rotate(nk,me,bearer(ctx))
+    return '{}'
+  }
+  if(req.action==='delete'&&req.confirm==='DELETE'){
+    const removed=[key(people,me),key(gardenStore,'adult-'+me),key(auth,'moderator-'+me),key(auth,'security-'+me),key(lifeStore,me)]
+    if(data.address)removed.push(key(auth,index(nk,data.address)))
+    for(const row of list(nk,auth))if(row.value.id===me||row.value.requester===me)removed.push(key(auth,row.key))
+    for(const row of list(nk,gardenStore))if(row.value.from===me||row.value.to===me)removed.push(key(gardenStore,row.key))
+    const unique=removed.filter((r,i)=>removed.findIndex(x=>x.key===r.key&&x.collection===r.collection)===i)
+    revokeAllUserSocial(nk,me,now,true)
+    revokeAllRelationships(nk,me,now)
+    revokeAllUserMemories(nk,me,now,'account_deleted')
+    releaseUserHome(nk,me)
+    nk.storageDelete(unique)
+    const token=bearer(ctx)
+    if(token)nk.sessionLogout(me,token)
+    nk.sessionLogout(me)
+    nk.accountDeleteId(me,true)
+    return '{}'
+  }
+  deny()
+}

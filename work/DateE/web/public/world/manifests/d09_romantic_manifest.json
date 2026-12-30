@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "1.0",
+  "districtId": "d09_romantic",
+  "districtName": "Romantic District & Wedding Island",
+  "glb": "/models/districts/d09_romantic.glb",
+  "bytes": 1782228,
+  "triangles": 22188,
+  "anchors": [],
+  "accessClassification": "public_with_private_instances",
+  "assetVersion": "1.0.0",
+  "license": "Original procedural DateE asset (local workspace)"
+}

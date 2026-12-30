@@ -1,0 +1,326 @@
+import {Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react'
+import {Canvas,useFrame,useLoader,useThree} from '@react-three/fiber'
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {Plane,Vector3,DirectionalLight,ACESFilmicToneMapping,PCFSoftShadowMap,type Mesh} from 'three'
+import {MapPin,ArrowLeft,Compass} from 'lucide-react'
+import {districtAt,districts,floorAt,streetMove,type District} from '../shared/streets'
+import type {Point} from '../shared/scene'
+import {buildings} from '../shared/city'
+import {venues,footpath,type Venue} from '../shared/promenade'
+import {Pad} from './main'
+import {CityBlocks} from './Blocks'
+import {visitor} from './geometry'
+import {controls} from './controls'
+import {readAvatar,webGL} from './draft'
+import {useVisit,memberKey} from './session'
+import {useCentralBlocks} from './obstacles'
+import {bloomCutaway,bloomSign,stageModel,ModelFallback} from './BlenderPlaza'
+import {StreetLife} from './StreetLife'
+import {createHeading,placeBehindCamera,stepAngle} from './camera'
+import {ProceduralEnv,StreetAtmosphere,getContactShadowTexture} from './Atmosphere'
+import {CanopyLayer,RealisticSunsetSky} from './PetShelterRealism'
+
+const names=['Central Plaza','Residential','Entertainment','Nature','Coastal','Educational','Business','Creative','Wedding Island','Adventure','Community','Fantasy']
+const title=(d:District)=>names[districts.indexOf(d)]
+const dirs:Record<string,string>={w:'up',s:'down',a:'left',d:'right',arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right'}
+
+function Neighborhood({d,position,low,active}:{d:District;position:Point;low:boolean;active:boolean}){
+  if(d[0]==='d12_fantasy')return <group position={[d[1],0,d[2]]}>
+    <Fantasy active={active} low={low}/>
+    <CityBlocks index={11} detailed={active&&!low}/>
+    <StreetLife id={d[0]} low={low||!active}/>
+  </group>
+  return <LocalModel d={d} position={position} low={low} active={active}/>
+}
+
+function Fantasy({active,low}:{active:boolean;low:boolean}){
+  const files=useLoader(GLTFLoader,['floating_islands','magical_forest','space_station'].map(s=>'/models/experiences/fantasy_'+s+'.glb'))
+  const gl=useThree(s=>s.gl)
+  const models=useMemo(()=>files.map(f=>stageModel(f.scene,!low)),[files,low])
+  useEffect(()=>()=>{
+    for(const m of models)m.materials.forEach(mat=>mat.dispose())
+  },[models])
+  useEffect(()=>{
+    if(active)gl.domElement.dataset.model='d12_fantasy'
+  },[active,gl])
+  return <>
+    <primitive object={models[0].root}/>
+    {active&&!low&&<><CanopyLayer root={models[0].root}/><group position={[-36,0,0]}><CanopyLayer root={models[1].root}/></group></>}
+    <primitive object={models[1].root} position={[-36,0,0]}/>
+    <primitive object={models[2].root} position={[36,9,0]}/>
+  </>
+}
+
+function LocalModel({d,position,low,active}:{d:District;position:Point;low:boolean;active:boolean}){
+  const [id,x,z]=d
+  const file=useLoader(GLTFLoader,'/models/districts/'+id+'.glb')
+  const model=useMemo(()=>stageModel(file.scene,!low,id),[file,low,id])
+  // The original Blender pads extend beyond a compact block. Trim the
+  // instance's materials here so sand, water and roads cannot overlap a neighbour.
+  useMemo(()=>{
+    if(id==='d01_central')return
+    const bounds=[new Plane(new Vector3(1,0,0),50-x),new Plane(new Vector3(-1,0,0),50+x),
+      new Plane(new Vector3(0,0,1),50-z),new Plane(new Vector3(0,0,-1),50+z)]
+    for(const m of model.materials){
+      m.clippingPlanes=bounds
+      m.clipShadows=true
+    }
+  },[model,id,x,z])
+  const cut=useMemo(()=>bloomCutaway(model),[model])
+  const sign=useMemo(()=>id==='d01_central'?bloomSign():null,[id])
+  const wheel=useMemo(()=>model.root.getObjectByName('FW_WHEEL_PIVOT'),[model])
+  const gl=useThree(s=>s.gl)
+  const reduced=useVisit(s=>s.reduced)
+  useEffect(()=>{
+    if(active)gl.domElement.dataset.model=id
+  },[active,gl,id])
+  useEffect(()=>()=>model.materials.forEach(m=>m.dispose()),[model])
+  useFrame((_,dt)=>{
+    if(wheel&&!reduced)wheel.rotation.z+=Math.min(.08,dt)*.14
+    if(sign){
+      const inside=active&&floorAt(id,position.x,position.z)>0
+      cut(inside)
+      sign.visible=!inside
+    }
+  })
+  return <group position={[x,0,z]}>
+    <primitive object={model.root}/>
+    {sign&&<primitive object={sign}/>}
+    <CityBlocks index={districts.indexOf(d)} detailed={active&&!low}/>
+    <StreetLife id={id} low={low||!active}/>
+    {active&&<StreetAtmosphere id={id} low={low}/>}
+    {active&&!low&&<CanopyLayer root={model.root}/>}
+  </group>
+}
+
+function Resolution({economy,low}:{economy:boolean;low:boolean}){
+  const setDpr=useThree(s=>s.setDpr)
+  const gl=useThree(s=>s.gl)
+  useEffect(()=>{
+    setDpr(economy?.8:low?1:[1,1.5])
+    gl.domElement.dataset.adaptive=String(economy)
+  },[economy,low,setDpr,gl])
+  return null
+}
+
+function Journey({start,entry,low,onChange,goal,finish}:{start:District;entry:string;goal?:Venue;finish:(message:string)=>void;low:boolean;onChange:(d:District,link:string)=>void}){
+  const player=useMemo(()=>visitor(readAvatar()),[])
+  const offset=start[0]==='d12_fantasy'?(entry==='f_space'?36:entry==='f_forest'?-36:0):entry==='meadow'?26:start[3]
+  const pos=useRef({x:start[1]+offset,z:start[2]+start[4]})
+  const route=useRef<Point[]>([])
+  const [visible,show]=useState<readonly District[]>([start])
+  const checked=useRef({x:Infinity,z:Infinity})
+  const [district,setDistrict]=useState(start)
+  const blocks=useCentralBlocks()
+  const reduced=useVisit(s=>s.reduced)
+  const sun=useMemo(()=>new DirectionalLight('#ffcb8a',2.55),[])
+  useEffect(()=>{
+    route.current=goal?footpath(pos.current,goal.point,blocks):[]
+    if(goal&&!route.current.length)finish('No clear route here. Step back and retry.')
+  },[goal,blocks,finish])
+  const previous=useRef('')
+  const gait=useRef(0)
+  const camYaw=useRef(0)
+  const heading=useMemo(createHeading,[])
+  const zoom=useRef(0)
+  const sampling=useRef({frames:0,elapsed:0,slow:0})
+  const [economy,adapt]=useState(false)
+  useEffect(()=>{adapt(false);sampling.current={frames:0,elapsed:0,slow:0}},[low])
+  const avatarAoTex=useMemo(getContactShadowTexture,[])
+  const avatarAoRef=useRef<Mesh>(null)
+  useEffect(()=>{
+    const key=(e:KeyboardEvent)=>{
+      if(e.type==='keydown'&&(e.target instanceof HTMLSelectElement||e.ctrlKey||e.altKey||e.metaKey))return
+      const k=dirs[e.key.toLowerCase()]
+      if(!k)return
+      e.preventDefault()
+      if(e.type==='keydown')controls.keys.add(k)
+      else controls.keys.delete(k)
+      const r=Number(controls.keys.has('right'))-Number(controls.keys.has('left'))
+      const f=Number(controls.keys.has('up'))-Number(controls.keys.has('down'))
+      if(!route.current.length)player.body.rotation.y=heading(r,f,controls.yaw)
+    }
+    const stop=()=>controls.keys.clear()
+    const redraw=controls.redraw
+    controls.redraw=()=>{}
+    controls.yaw=0
+    window.addEventListener('keydown',key)
+    window.addEventListener('keyup',key)
+    window.addEventListener('blur',stop)
+    return ()=>{stop();controls.redraw=redraw;controls.yaw=0;window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',stop)}
+  },[])
+  useFrame(({camera,gl},dt)=>{
+    // Reduce fill cost only after sustained slow frames. Ignore initial GLB
+    // compilation, tab changes and isolated hitches. Keep the camera continuous.
+    if(!economy&&dt<1&&dt>0){
+      const sample=sampling.current
+      sample.frames++
+      sample.elapsed+=dt
+      if(sample.elapsed>=1){
+        sample.slow=sample.frames/sample.elapsed<18?sample.slow+1:0
+        sample.elapsed=0
+        sample.frames=0
+        if(sample.slow>=3)adapt(true)
+      }
+    }
+    const p=pos.current
+    const k=(name:string)=>Number(controls.keys.has(name))
+    const f=k('up')-k('down'),r=k('right')-k('left'),len=Math.hypot(f,r)
+    const beforeX=p.x,beforeZ=p.z
+    const yaw=heading(r,f,controls.yaw)
+    const d=districtAt(p)
+    if(d!==district||Math.hypot(checked.current.x-p.x,checked.current.z-p.z)>5){
+      checked.current={...p}
+      const nearby=districts.filter(v=>v===d||Math.hypot(v[1]-p.x,v[2]-p.z)<(low?86:103))
+      if(nearby.length!==visible.length||nearby.some((v,i)=>visible[i]!==v))show(nearby)
+    }
+    if(d!==district){
+      setDistrict(d)
+      // Preserve the live coordinates when a new neighborhood streams in.
+      history.replaceState(null,'','#walk/'+d[0])
+    }
+    const [id,cx,cz]=d
+    if(!goal)player.body.rotation.y=yaw
+    const target=route.current[0]
+    if(len){
+      if(goal){route.current=[];finish('')}
+      const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+      const step=Math.min(dt,.085)*4.6*player.speed
+      Object.assign(p,streetMove(d,p,dx*step,dz*step,blocks))
+      player.body.rotation.y=Math.atan2(-dx,-dz)
+    }
+    if(!len&&target&&goal){
+      const dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz)
+      const step=Math.min(dist,Math.min(.24,dt)*5.2)
+      if(dist>.001){
+        const next=streetMove(d,p,dx*step/dist,dz*step/dist,blocks)
+        if(Math.hypot(next.x-p.x,next.z-p.z)<step*.95){
+          route.current=[]
+          finish('Path blocked. Step back and retry.')
+        }else{
+          Object.assign(p,next)
+          player.body.rotation.y=controls.yaw=Math.atan2(-dx,-dz)
+          heading(0,0,controls.yaw)
+        }
+      }
+      if(dist<=step+.001&&route.current.length){
+        route.current.shift()
+        if(!route.current.length){
+          player.body.rotation.y=controls.yaw=goal.yaw
+          heading(0,0,controls.yaw)
+          finish(goal.name)
+        }
+      }
+    }
+    const x=p.x-cx,z=p.z-cz,y=Math.max(.024,floorAt(id,x,z))
+    const inside=id==='d01_central'&&y>.1
+    const travel=Math.hypot(p.x-beforeX,p.z-beforeZ)
+    gait.current+=Math.min(.65,travel*2.25)
+    const lift=player.animate(gait.current,travel>.0001&&!reduced)
+    player.body.position.set(p.x,y+.035+lift,p.z)
+    if(avatarAoRef.current)avatarAoRef.current.position.set(p.x,y+.016,p.z)
+    const targetYaw=player.body.rotation.y
+    camYaw.current=stepAngle(camYaw.current,targetYaw,Math.min(dt,.085),9,reduced)
+    let dist=inside?4.2:gl.domElement.clientWidth<550?8.8:6.6
+    // Pull the camera in before a building behind the avatar obscures the view.
+    const sx=Math.sin(camYaw.current),sz=Math.cos(camYaw.current)
+    for(let i=.5;i<dist;i+=.5){
+      const probe=streetMove(d,p,sx*i,sz*i,blocks,0,true)
+      if(Math.hypot(probe.x-p.x-sx*i,probe.z-p.z-sz*i)>.04){
+        dist=Math.max(.75,i-.55)
+        break
+      }
+    }
+    zoom.current=!zoom.current||dist<zoom.current||reduced?dist:zoom.current+(dist-zoom.current)*(1-Math.exp(-8*dt))
+    dist=zoom.current
+    placeBehindCamera(camera,p.x,y,p.z,camYaw.current,dist,Math.min(inside?3.1:3.9,2.28+dist*.36),3.8,inside?1.15:1.65)
+    sun.position.set(p.x-28,40,p.z+24)
+    sun.target.position.set(p.x,0,p.z)
+    const meta=gl.domElement.dataset
+    meta.yaw=String(targetYaw);meta.camYaw=String(camYaw.current)
+    if(len||target||!meta.x){meta.x=String(p.x);meta.z=String(p.z)}
+    const link=id==='d02_residential'&&Math.hypot(Math.abs(x)-26,z+3.85)<6?(x<0?'terrace':'meadow'):inside?'cafe':''
+    if(previous.current!==id+link){previous.current=id+link;onChange(d,link)}
+  })
+  return <>
+    <primitive object={sun} castShadow={!low&&!economy} shadow-mapSize={[1024,1024]} shadow-radius={2.8} shadow-normalBias={.026} shadow-bias={-.0002}
+      shadow-camera-left={-18} shadow-camera-right={18} shadow-camera-top={18} shadow-camera-bottom={-18}/>
+    <primitive object={sun.target}/>
+    <Resolution economy={economy} low={low}/>
+    <CityBlocks/>
+    <primitive object={player.body}/>
+    {!low&&<mesh ref={avatarAoRef} position={[pos.current.x,0.016,pos.current.z]} rotation={[-Math.PI/2,0,0]}>
+      <planeGeometry args={[1.35,1.35]}/>
+      <meshBasicMaterial map={avatarAoTex} transparent depthWrite={false} opacity={0.85}/>
+    </mesh>}
+    {visible.map(v=><ModelFallback key={v[0]} fallback={null}>
+      <Suspense fallback={null}><Neighborhood d={v} active={v===district} position={pos.current} low={low}/></Suspense>
+    </ModelFallback>)}
+  </>
+}
+
+export default function CityWalk({route}:{route:string}){
+  const [,id,entry]=route.split('/')
+  const start=districts.find(d=>d[0]===id)||districts[0]
+  const [current,setCurrent]=useState(start)
+  const [goal,setGoal]=useState<Venue>()
+  const [notice,tell]=useState('')
+  const finish=useCallback((message:string)=>{setGoal(undefined);tell(message)},[])
+  const [trip,newTrip]=useState(0)
+  const [link,setLink]=useState('')
+  const [available]=useState(webGL)
+  const [low,setLow]=useState(()=>window.innerWidth<700)
+  const drag=useRef<number|null>(null)
+  const dragBase=useRef(0)
+  const home=link==='terrace'||link==='meadow'?buildings[link]:null
+  if(!available)return <main className="fallback"><h2>Sunbeam City</h2><a href="#city">Visit buildings in text view</a></main>
+  return <main className="streets">
+    <div className="world" onPointerDown={e=>{drag.current=e.clientX;dragBase.current=Number(e.currentTarget.querySelector('canvas')?.dataset.yaw)||0;e.currentTarget.setPointerCapture(e.pointerId)}}
+      onLostPointerCapture={()=>drag.current=null}
+      onPointerMove={e=>{if(drag.current!==null){controls.yaw=dragBase.current-(e.clientX-drag.current)*.006}}}>
+      <Canvas dpr={low?1:[1,1.5]} shadows={{type:PCFSoftShadowMap}} camera={{near:.08,far:240,fov:50}}
+        gl={{localClippingEnabled:true,toneMapping:ACESFilmicToneMapping,toneMappingExposure:0.95,antialias:true,powerPreference:'high-performance'}}>
+        <color attach="background" args={['#f6c9a8']}/>
+        <fog attach="fog" args={['#f8d1b2',46,185]}/>
+        <hemisphereLight intensity={0.82} color="#ffefd8" groundColor="#70537d"/>
+        {!low&&<><RealisticSunsetSky/><ProceduralEnv/></>}
+
+        <Suspense fallback={null}><Journey key={trip} start={start} entry={entry} goal={goal} finish={finish} low={low} onChange={(d,l)=>{setCurrent(d);setLink(l)}}/></Suspense>
+      </Canvas>
+    </div>
+    <div className="street-bar">
+      <a className="walk-link" href="#city"><ArrowLeft size={16}/>City hub</a>
+      <label className="street-select"><MapPin size={17}/><select aria-label="Travel to district" value={current[0]} onChange={e=>{
+        const next='#walk/'+e.target.value
+        e.target.blur()
+        finish('')
+        if(next==='#'+route){setCurrent(start);newTrip(t=>t+1)}
+        location.hash=next
+      }}>
+        {districts.map(d=><option value={d[0]} key={d[0]}>{title(d)}</option>)}
+      </select></label>
+      <label className="street-select"><Compass size={17}/>
+        <select aria-label="Walk to a place" value={goal?.name||''} onChange={e=>{
+          tell('')
+          setGoal(venues.find(v=>v.name===e.target.value))
+          e.target.blur()
+        }}>
+          <option value="">Walk to&hellip;</option>
+          {districts.map(d=><optgroup key={d[0]} label={title(d)}>
+            {venues.filter(v=>v.district===d).map(v=><option key={v.name}>{v.name}</option>)}
+          </optgroup>)}
+        </select>
+      </label>
+      {goal&&<button onClick={()=>finish('')}>Stop walking</button>}
+      {notice&&<span role="status" className="street-select">{notice}</span>}
+      <button onClick={()=>setLow(!low)} aria-pressed={low}>Low graphics</button>
+    </div>
+    <Pad/>
+    <div className="street-actions">
+      {home&&<a className="walk-link" href={localStorage.getItem(memberKey)?'#home':home.id==='meadow'?'#apartment/meadow':'#apartment'}>{home.name} · {home.capacity} homes</a>}
+      {link==='cafe'&&<a className="walk-link" href="#matches">Meet at Bloom Café</a>}
+      <button aria-label="Reset camera" onClick={()=>{controls.yaw=controls.yaw===0?2*Math.PI:0}}><Compass/></button>
+    </div>
+    <div className="street-help">WASD to walk · Drag to look around</div>
+  </main>
+}

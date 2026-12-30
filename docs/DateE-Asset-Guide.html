@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunbeam City • DateE asset guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbf7ef;color:#183d43;font:16px/1.5 "Segoe UI",sans-serif;--green:#12695f;--red:#a3432f}main,header>div{width:min(1210px,92%);margin:auto}
+header{background:#173f46;color:#fff6dd;border-bottom:5px solid #eda467}header>div{display:flex;justify-content:space-between;align-items:center;gap:25px;padding:35px 0}h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.08;letter-spacing:-.04em;margin:0}h1{font-size:clamp(40px,5vw,69px);margin:10px 0}header p{margin:8px 0;color:#d5ebe3}svg{width:30%;max-width:326px}small{display:block;color:var(--green);font-size:12px;letter-spacing:.13em;font-weight:800;text-transform:uppercase}header small{color:#ffc585}
+#placebox{display:grid;grid-template-columns:245px auto;gap:24px;background:#f7e7cb;padding:20px 24px;border-radius:14px;margin:24px 0 18px}label{display:block;font-weight:700}#place{width:100%;margin-top:7px}
+select,input,button{font:inherit;border:1px solid #b2c3bc;padding:10px 12px;color:inherit;border-radius:8px;background:#fffefa;min-width:0}button{cursor:pointer}button:hover,button:focus-visible{background:#e0ede5}#hint{border-left:1px solid #d7bf99;padding-left:24px;align-self:center}#hint b{display:block;font-weight:600;font-size:18px}#hint a{display:inline-block;margin:5px 18px 0 0;font-size:15px}a{color:var(--green);font-weight:650;text-underline-offset:4px}a:hover{color:var(--red)}
+nav{display:flex;gap:10px;flex-wrap:wrap}input{flex:1;min-width:min(100%,270px)}nav select{max-width:100%}#count{margin:14px 0 0;color:#486869;font-size:15px}section{margin:25px 0 36px}h2{font-size:32px;margin-bottom:16px}h2 span{font:700 15px "Segoe UI",sans-serif;color:var(--red);letter-spacing:0;margin-right:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}article{background:#fffefa;border:1px solid #e0dcd0;padding:19px 21px;border-radius:12px;display:flex;flex-direction:column}article>div{display:flex;align-items:center;justify-content:space-between;gap:6px}article small{font-size:11px;letter-spacing:.09em}em{font-size:12px;font-style:normal;font-weight:650;background:#f4e8da;color:#8c452d;padding:3px 9px;border-radius:6px}em.CC0{background:#def1e4;color:#1e6447}em.Tool{background:#e2edf6;color:#365877}h3{margin:13px 0 5px;font-size:21px;line-height:1.25;letter-spacing:-.02em}h3 a{color:inherit;text-decoration:none}h3 a:after{content:' ↗';color:#ae502e;font-weight:400}article p{font-size:15px;color:#405d5c;margin:3px 0 15px}article button{border:0;border-top:1px solid #ece4d5;padding:12px 0 0;border-radius:0;text-align:left;font-size:14px;color:#45686b;margin-top:auto}article button:before{content:'⧉  ';color:var(--red)}footer{padding:25px 0 40px;border-top:2px solid #dbceba}footer p{max-width:94ch}footer a{display:inline-block;margin-right:16px}#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#173f46;color:#fff8e6;padding:10px 24px;border-radius:20px;pointer-events:none}#toast:empty{display:none}
+@media(max-width:950px){.grid{grid-template-columns:repeat(2,1fr)}#placebox{grid-template-columns:200px auto}nav select{flex:1}}
+@media(max-width:650px){svg{display:none}.grid,#placebox{grid-template-columns:1fr}#placebox{gap:14px;padding:17px}#hint{border:0;padding:0}nav select{flex:1 0 100%}header>div{padding:23px 0}nav button{width:100%}h2{font-size:26px}}
+@media print{nav,svg,#toast{display:none}body,header,header p{background:white;color:black}article{break-inside:avoid}.grid{display:block}section{margin:0}}
+</style>
+<header><div><div><small>DateE &nbsp; / &nbsp; Sunbeam City &nbsp; + &nbsp; Desktop edition</small><h1>City detail guide</h1><p>62 resources from 21 sites for building a warmer, more realistic 3D city.</p></div>
+<svg viewBox="0 0 330 148" aria-hidden="true"><circle cx="203" cy="65" r="62" fill="#ffbd6b"/><path d="M2 136L90 43l41 42 36-26 38 35 42-66 79 108" fill="#52877b"/><path d="M10 139Q77 91 155 122T326 110V144H10" fill="#a9bd6b"/>
+<g id="tree"><path d="M0 0V-38" stroke="#703b33" stroke-width="6"/><path d="M-20 -10L-12 -27H-17L-8 -44H-12L0 -69 13 -44H8L18 -27H12L21 -10Z" fill="#246453"/><path d="M0 -69L0 -10H-20L-12 -27H-17L-8 -44H-12Z" fill="#7ea769"/></g><use href="#tree" x="40" y="133"/><use href="#tree" x="302" y="137"/>
+<path fill="#ffd7a0" d="M53 139V83H124V139M213 139V75H286V139"/><path fill="#e87c55" d="M44 86l42-32 43 32M209 76l38-28 49 28"/>
+<defs><g id="window" fill="#32726b" stroke="#fffbde" stroke-width="3"><rect width="19" height="26"/><path d="M9 0V26M0 13H19"/></g></defs><use href="#window" x="68" y="97"/><use href="#window" x="252" y="92"/><rect x="103" y="64" width="135" height="76" fill="#fff1c9"/><path d="M89 68l23-36h115l25 36Z" fill="#cc5340"/><path d="M134 68l36-39 36 39" fill="#ffdf9d" stroke="#9d472c" stroke-width="4"/><path d="M170 61C146 46 167 42 170 50C174 42 195 46 170 61" fill="#d4554c"/>
+<use href="#window" x="119" y="90"/><use href="#window" x="201" y="90"/><rect x="155" y="84" width="30" height="55" fill="#226055"/><use href="#window" x="160" y="91"/><path d="M108 83H232" stroke="#ffa849" stroke-width="14" stroke-dasharray="11 8"/><use href="#tree" x="93" y="137"/><path d="M14 141h305" stroke="#ffeac5" stroke-width="4" stroke-linecap="round"/></svg></div></header>
+<main><div id="placebox"><label>Find ideas for a place<select id="place"></select></label><div id="hint"></div></div>
+<nav><input type="search" id="query" aria-label="Search by site or component" placeholder="Search for trees, roads, lighting, a site…"><select aria-label="Component" id="category"><option value="">All components</option></select><select id="type" aria-label="Resource type"><option value="">All resource types</option><option value="CC0">CC0 assets</option><option value="Kit">Marketplace kits</option><option value="Library">Search libraries</option><option value="Tool">Tools &amp; tutorials</option><option value="Reference">Design references</option></select><button id="reset">Clear filters</button></nav><div id="count" aria-live="polite"></div><div id="results"></div>
+<footer><p>* Found in search results. Direct access could not be confirmed. If a listing moves, copy the search terms to look for alternatives.</p><h2>Before importing a model</h2><p>Prefer <b>GLB or glTF</b> for Three.js. Use Blender to edit BLEND or FBX files. Compare a model against the avatar at street level and check its textures, triangle count, collision shape and distant versions. Start with 1K or 2K textures and increase resolution only where it visibly helps.</p>
+<p><b>Check usage rights.</b> CC0 refers to the listed assets. Some full bundles, source files and tools cost extra. For every item, save its creator, source, license and any required credits. Check commercial use and distribution inside a game, especially if files can be extracted. Reference photos are for design study. External pages need internet access.</p>
+<a href="https://polyhaven.com/license">Poly Haven</a><a href="https://docs.ambientcg.com/license/">ambientCG</a><a href="https://www.fab.com/eula">Fab</a><a href="https://www.blendkit.com/docs/licenses/">Blendkit</a><a href="https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html">Adobe Mixamo</a></footer></main><div id="toast" role="status"></div>
+<script>
+const assets=[
+ {
+  "gr": "Architecture & façades",
+  "kind": "Kit",
+  "site": "Fab",
+  "title": "Mediterranean façades",
+  "link": "https://www.fab.com/listings/5db70233-a8c3-446f-9161-35020ba5b382?lang=en",
+  "desc": "Balconies, iron railings, shutters, striped awnings and wall lights. Start here for the Pet Shelter look.",
+  "query": "modular Mediterranean storefront balcony GLB",
+  "indexed": true
+ },
+ {
+  "gr": "Architecture & façades",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Clay roof tiles",
+  "link": "https://polyhaven.com/a/clay_roof_tiles_02",
+  "desc": "Use on pitched roofs. Model the silhouette and ridge caps separately so roofs hold up at street level.",
+  "query": "terracotta clay roof tiles PBR"
+ },
+ {
+  "gr": "Architecture & façades",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Plaster walls",
+  "link": "https://polyhaven.com/a/plastered_wall",
+  "desc": "Tint warm ivory for the Pet Shelter. Reduce bump strength for a softer finish.",
+  "query": "warm stucco facade plaster"
+ },
+ {
+  "gr": "Architecture & façades",
+  "kind": "CC0",
+  "site": "ambientCG",
+  "title": "Brickwork",
+  "link": "https://ambientcg.com/view?id=Bricks082A",
+  "desc": "Break up blank office walls with masonry below the windows.",
+  "query": "red brick masonry seamless"
+ },
+ {
+  "gr": "Architecture & façades",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Timber shutters",
+  "link": "https://polyhaven.com/a/wood_shutter",
+  "desc": "Use the wood grain on shutters, kiosks and garden doors.",
+  "query": "painted wood shutters"
+ },
+ {
+  "gr": "Architecture & façades",
+  "kind": "Library",
+  "site": "CGTrader",
+  "title": "Building exteriors",
+  "link": "https://www.cgtrader.com/3d-models/exterior",
+  "desc": "Look for repeatable apartment floors and detailed corner entrances. Keep the two 200-home blocks modular.",
+  "query": "game ready apartment facade modular floors FBX"
+ },
+ {
+  "gr": "Architecture & façades",
+  "kind": "Library",
+  "site": "Sketchfab",
+  "title": "Downloadable models",
+  "link": "https://sketchfab.com/features/free-3d-models",
+  "desc": "Rotate models to inspect entrances, rooflines and back walls before choosing one. Check the specific license.",
+  "query": "downloadable stylized European building glTF",
+  "indexed": true
+ },
+ {
+  "gr": "Architecture & façades",
+  "kind": "Library",
+  "site": "Blendkit",
+  "title": "Blender asset library",
+  "link": "https://www.blendkit.com/",
+  "desc": "Formerly BlenderKit. Search for small parts like brass handles, recessed window frames and shop doors.",
+  "query": "arched window door frame brass handle"
+ },
+ {
+  "gr": "Trees, gardens & terrain",
+  "kind": "CC0",
+  "site": "Quaternius",
+  "title": "Stylized Nature MegaKit",
+  "link": "https://quaternius.com/packs/stylizednaturemegakit.html",
+  "desc": "A good starting point for the warm illustrated style. Combine flowers, bushes and uneven tree canopies in small groups.",
+  "query": "stylized nature flowers bushes trees rocks"
+ },
+ {
+  "gr": "Trees, gardens & terrain",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Pine tree",
+  "link": "https://polyhaven.com/a/pine_tree_01",
+  "desc": "Use as a close-up evergreen near Pine Lodge. Check triangle count before scattering copies.",
+  "query": "pine forest tree bark needles"
+ },
+ {
+  "gr": "Trees, gardens & terrain",
+  "kind": "Tool",
+  "site": "Blender Extensions",
+  "title": "Sapling Tree Gen",
+  "link": "https://extensions.blender.org/add-ons/sapling-tree-gen/",
+  "desc": "Generate different trunk and branch shapes in Blender. Simplify distant trees before export.",
+  "query": "procedural branching broadleaf trees",
+  "indexed": true
+ },
+ {
+  "gr": "Trees, gardens & terrain",
+  "kind": "Library",
+  "site": "polygoniq",
+  "title": "botaniq",
+  "link": "https://polygoniq.com/software/botaniq/",
+  "desc": "Detailed foliage for Blender. Verify game redistribution rights and polygon counts before using a plant in DateE.",
+  "query": "flowering tree hedge ground cover garden"
+ },
+ {
+  "gr": "Trees, gardens & terrain",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Grass Bermuda 01",
+  "link": "https://polyhaven.com/a/grass_bermuda_01",
+  "desc": "Already used in DateE. Keep the taller tufts at the edges of paths and away from walking lanes.",
+  "query": "bermuda grass alpha cards"
+ },
+ {
+  "gr": "Trees, gardens & terrain",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Leaves on forest ground",
+  "link": "https://polyhaven.com/a/leaves_forest_ground",
+  "desc": "Blend under forest canopies and beside cabins to avoid a flat green floor.",
+  "query": "forest floor fallen leaves"
+ },
+ {
+  "gr": "Trees, gardens & terrain",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Potted plant",
+  "link": "https://polyhaven.com/a/potted_plant_01",
+  "desc": "Add pots in pairs around apartment entrances and shop windows.",
+  "query": "terracotta planter potted plant"
+ },
+ {
+  "gr": "Trees, gardens & terrain",
+  "kind": "CC0",
+  "site": "ambientCG",
+  "title": "Snow surface",
+  "link": "https://ambientcg.com/view?id=Snow003",
+  "desc": "Use on Alpine Peaks. Mix clean snow with compacted tracks by chalet entrances.",
+  "query": "snow ground footsteps"
+ },
+ {
+  "gr": "Roads, sidewalks & street furniture",
+  "kind": "Kit",
+  "site": "Fab",
+  "title": "Modular roads and sidewalks",
+  "link": "https://www.fab.com/bundles/4e009d54-6ac1-4143-b191-febd6b947569",
+  "desc": "Compare corners, curb ramps, crosswalks and junctions with the existing street grid. Match the scale before importing.",
+  "query": "modular road sidewalk curb intersection"
+ },
+ {
+  "gr": "Roads, sidewalks & street furniture",
+  "kind": "CC0",
+  "site": "ambientCG",
+  "title": "Asphalt",
+  "link": "https://ambientcg.com/view?id=Asphalt010",
+  "desc": "Start with dry asphalt and adjust roughness for rainy streets.",
+  "query": "road asphalt seamless"
+ },
+ {
+  "gr": "Roads, sidewalks & street furniture",
+  "kind": "CC0",
+  "site": "ambientCG",
+  "title": "Road paint",
+  "link": "https://ambientcg.com/view?id=RoadLines010",
+  "desc": "Add lane markings to the larger streets. Keep pedestrian crossings easy to read.",
+  "query": "road line marking paint decal"
+ },
+ {
+  "gr": "Roads, sidewalks & street furniture",
+  "kind": "CC0",
+  "site": "ambientCG",
+  "title": "Surface damage",
+  "link": "https://ambientcg.com/view?id=AsphaltDamageSet001",
+  "desc": "Add sparse cracks and patches around drain covers. Keep the city well maintained.",
+  "query": "asphalt cracks potholes decals"
+ },
+ {
+  "gr": "Roads, sidewalks & street furniture",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Pavement 05",
+  "link": "https://polyhaven.com/a/pavement_05",
+  "desc": "Already in DateE. Keep the stone size consistent between adjoining sidewalks.",
+  "query": "paving stones sidewalk"
+ },
+ {
+  "gr": "Roads, sidewalks & street furniture",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Painted bench",
+  "link": "https://polyhaven.com/a/painted_wooden_bench",
+  "desc": "Use for park seating. Match the collision footprint and sitting point to its actual dimensions.",
+  "query": "park bench wood seat"
+ },
+ {
+  "gr": "Roads, sidewalks & street furniture",
+  "kind": "Library",
+  "site": "Poly Pizza",
+  "title": "Street lamp",
+  "link": "https://poly.pizza/m/0lxF8Dl1jU",
+  "desc": "A simple prop for distant streets. Give lamps near the camera more detailed glass and brackets.",
+  "query": "street lantern lamp post"
+ },
+ {
+  "gr": "Roads, sidewalks & street furniture",
+  "kind": "Kit",
+  "site": "Fab",
+  "title": "Street fixtures",
+  "link": "https://www.fab.com/listings/c4f4e0fe-9006-4106-8e57-b668dbfc07f6",
+  "desc": "Look for matching street signs and sidewalk props. Keep a clear path for pedestrians.",
+  "query": "street furniture bollard trash bin signage"
+ },
+ {
+  "gr": "Interiors, cafés & shops",
+  "kind": "Kit",
+  "site": "Fab",
+  "title": "House interiors",
+  "link": "https://www.fab.com/listings/1b7635d0-d21a-44d6-9b29-a8ad4cc17d48?lang=en",
+  "desc": "Furnish the hall, bedroom and kitchen. Check the restroom fixtures separately. Load each home on entry.",
+  "query": "modular kitchen bathroom sink sofa bedroom furniture"
+ },
+ {
+  "gr": "Interiors, cafés & shops",
+  "kind": "Kit",
+  "site": "Fab",
+  "title": "Cozy café",
+  "link": "https://www.fab.com/listings/fe876d47-7836-4dff-aa42-3d8b361f4dd6",
+  "desc": "Espresso machines, counters, tables and chairs for Bloom Café. Test where the avatars sit.",
+  "query": "coffee shop interior counter espresso chair"
+ },
+ {
+  "gr": "Interiors, cafés & shops",
+  "kind": "Kit",
+  "site": "Fab",
+  "title": "Bakery display",
+  "link": "https://www.fab.com/listings/4f92cf03-f697-4c83-943a-9c21393af602?lang=en",
+  "desc": "Group pastries and display props at window height to make the bakery feel open.",
+  "query": "patisserie bakery display props GLB",
+  "indexed": true
+ },
+ {
+  "gr": "Interiors, cafés & shops",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Croissant",
+  "link": "https://polyhaven.com/a/croissant",
+  "desc": "A foreground detail for a café table. Reduce the mesh before filling a display case.",
+  "query": "breakfast bakery food pastry"
+ },
+ {
+  "gr": "Interiors, cafés & shops",
+  "kind": "Kit",
+  "site": "Fab",
+  "title": "Bookcases",
+  "link": "https://www.fab.com/listings/f16f107a-6694-4286-bdc2-bd003a4ff48b",
+  "desc": "Build shelf sections for the Library and Bookstore Café. Vary the color and spacing of the books.",
+  "query": "book shelf library game ready"
+ },
+ {
+  "gr": "Interiors, cafés & shops",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Wood flooring",
+  "link": "https://polyhaven.com/a/wood_floor",
+  "desc": "Use warm planks in the hall and bedroom. Match the plank scale to the door width.",
+  "query": "wood floor planks"
+ },
+ {
+  "gr": "Interiors, cafés & shops",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Rough linen",
+  "link": "https://polyhaven.com/a/rough_linen",
+  "desc": "Add fabric detail to sofas, curtains and café seat cushions.",
+  "query": "linen upholstery fabric"
+ },
+ {
+  "gr": "Interiors, cafés & shops",
+  "kind": "Tool",
+  "site": "Google Fonts",
+  "title": "Shop lettering",
+  "link": "https://fonts.google.com/",
+  "desc": "Choose legible fonts for menus, awning lettering, addresses and public directions. Save the font license.",
+  "query": "serif display shop sign menu lettering"
+ },
+ {
+  "gr": "Water, coast & landmarks",
+  "kind": "Tool",
+  "site": "Three.js",
+  "title": "Water examples",
+  "link": "https://threejs.org/examples/?q=water",
+  "desc": "Compare ocean and ripple effects. Use quieter waves at Lake Bridge than at Sunset Beach.",
+  "query": "water shader ocean lake reflection"
+ },
+ {
+  "gr": "Water, coast & landmarks",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Beach sand and stones",
+  "link": "https://polyhaven.com/a/coast_sand_rocks_02",
+  "desc": "Blend between the beach and the rocky shore at the lighthouse.",
+  "query": "sand wet rocks beach shoreline"
+ },
+ {
+  "gr": "Water, coast & landmarks",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Coastal rocks",
+  "link": "https://polyhaven.com/a/coast_land_rocks_02",
+  "desc": "Cluster a few boulders beneath the lighthouse and near the waterfall.",
+  "query": "coastal boulder rock cliff"
+ },
+ {
+  "gr": "Water, coast & landmarks",
+  "kind": "Kit",
+  "site": "Fab",
+  "title": "Wooden docks",
+  "link": "https://www.fab.com/listings/1bf09f6b-1878-4502-bcf4-fd72b7426c20?lang=en",
+  "desc": "Combine pier sections for the Marina. Check gaps and collision along the edges.",
+  "query": "modular dock wooden pier ropes"
+ },
+ {
+  "gr": "Water, coast & landmarks",
+  "kind": "Kit",
+  "site": "Fab",
+  "title": "Floral wedding arch",
+  "link": "https://www.fab.com/listings/e3e2efe0-7428-4f43-a27e-e232a3f2aff3",
+  "desc": "Compare floral arrangements for the pavilion and the entrance to Island Bridge.",
+  "query": "wedding arch jasmine flowers",
+  "indexed": true
+ },
+ {
+  "gr": "Water, coast & landmarks",
+  "kind": "Kit",
+  "site": "Fab",
+  "title": "Amusement park",
+  "link": "https://www.fab.com/listings/784db808-0442-4a03-b3bf-ec02a82106dd",
+  "desc": "Look at the opening-night version for carousel lights, ticket booths and the Ferris wheel platform.",
+  "query": "fairground carousel ferris wheel lights",
+  "indexed": true
+ },
+ {
+  "gr": "Water, coast & landmarks",
+  "kind": "Kit",
+  "site": "Fab",
+  "title": "Fantasy castle",
+  "link": "https://www.fab.com/listings/7baa9a72-9c9b-47dd-b640-52249d420143",
+  "desc": "Mix tower, gate and wall modules for the Cloud Castle skyline.",
+  "query": "stylized castle modular towers"
+ },
+ {
+  "gr": "Water, coast & landmarks",
+  "kind": "CC0",
+  "site": "Quaternius",
+  "title": "Modular Sci-Fi MegaKit",
+  "link": "https://quaternius.com/packs/modularscifimegakit.html",
+  "desc": "Use panels, platforms and door sections in the Space Station and museum.",
+  "query": "sci fi space station corridor"
+ },
+ {
+  "gr": "Residents, pets & transport",
+  "kind": "CC0",
+  "site": "Quaternius",
+  "title": "Universal Base Characters",
+  "link": "https://quaternius.com/packs/universalbasecharacters.html",
+  "desc": "Use adult proportions for residents. Test hair, outfits and accessories against the same skeleton.",
+  "query": "adult character rig hairstyles"
+ },
+ {
+  "gr": "Residents, pets & transport",
+  "kind": "CC0",
+  "site": "Quaternius",
+  "title": "Universal Animation Library",
+  "link": "https://quaternius.com/packs/universalanimationlibrary.html",
+  "desc": "Try matched walk, idle and turning clips. Align foot speed with avatar movement.",
+  "query": "humanoid walk turn locomotion"
+ },
+ {
+  "gr": "Residents, pets & transport",
+  "kind": "Tool",
+  "site": "Adobe Mixamo",
+  "title": "Character motion",
+  "link": "https://www.mixamo.com/",
+  "desc": "Requires an Adobe ID. Try sitting, waving and idle gestures on a humanoid rig. Check the retargeted feet and hands.",
+  "query": "sitting talking waving idle animation"
+ },
+ {
+  "gr": "Residents, pets & transport",
+  "kind": "Kit",
+  "site": "Fab",
+  "title": "Animated pets",
+  "link": "https://www.fab.com/listings/c85135d8-cfd4-4ce9-98a7-bf139b6c4203?lang=en",
+  "desc": "Dogs and a cat for the shelter. The seller discloses AI-assisted base meshes. Test the walk cycle and rest pose.",
+  "query": "rigged dog cat pet GLB",
+  "indexed": true
+ },
+ {
+  "gr": "Residents, pets & transport",
+  "kind": "CC0",
+  "site": "Quaternius",
+  "title": "Public transport",
+  "link": "https://quaternius.com/packs/publictransport.html",
+  "desc": "Simple vehicles for the background. Match bus doors and stop locations to the sidewalk.",
+  "query": "train bus ambulance"
+ },
+ {
+  "gr": "Residents, pets & transport",
+  "kind": "CC0",
+  "site": "Quaternius",
+  "title": "Cars",
+  "link": "https://quaternius.com/packs/cars.html",
+  "desc": "Use as lightweight starting models. Vary paint and parked positions along the streets.",
+  "query": "low poly city car taxi"
+ },
+ {
+  "gr": "Light, atmosphere & surface detail",
+  "kind": "CC0",
+  "site": "Poly Haven",
+  "title": "Evening sky",
+  "link": "https://polyhaven.com/a/evening_road_01_puresky",
+  "desc": "Try a warm sunset environment first. Match the sun direction to the shadows on the Pet Shelter.",
+  "query": "sunset HDRI pure sky"
+ },
+ {
+  "gr": "Light, atmosphere & surface detail",
+  "kind": "Tool",
+  "site": "Three.js",
+  "title": "Daylight sky",
+  "link": "https://threejs.org/docs/pages/Sky.html",
+  "desc": "Study sun position and haze for a continuous daylight cycle.",
+  "query": "sky atmosphere scattering"
+ },
+ {
+  "gr": "Light, atmosphere & surface detail",
+  "kind": "Tool",
+  "site": "Three.js",
+  "title": "Particle effects",
+  "link": "https://threejs.org/examples/?q=particles",
+  "desc": "Starting point for snow, rain, pollen, fountain droplets and drifting petals.",
+  "query": "particles snow rain petals"
+ },
+ {
+  "gr": "Light, atmosphere & surface detail",
+  "kind": "Tool",
+  "site": "Three.js",
+  "title": "Glass and reflections",
+  "link": "https://threejs.org/docs/pages/MeshPhysicalMaterial.html",
+  "desc": "Try transmission on nearby shop glass and clearcoat on vehicles. Profile the cost before using it citywide.",
+  "query": "glass transmission clearcoat"
+ },
+ {
+  "gr": "Light, atmosphere & surface detail",
+  "kind": "Tool",
+  "site": "Three.js",
+  "title": "Ambient occlusion",
+  "link": "https://threejs.org/examples/webgpu_postprocessing_ao.html",
+  "desc": "Study contact shading under benches and roof eaves. This example uses WebGPU. Check compatibility with the current renderer.",
+  "query": "ambient occlusion contact shadows"
+ },
+ {
+  "gr": "Light, atmosphere & surface detail",
+  "kind": "Tool",
+  "site": "Three.js",
+  "title": "Post-processing",
+  "link": "https://threejs.org/manual/pages/how-to-use-post-processing.html",
+  "desc": "Give bright lanterns a subtle glow while preserving sign contrast.",
+  "query": "bloom glow tone mapping"
+ },
+ {
+  "gr": "Light, atmosphere & surface detail",
+  "kind": "CC0",
+  "site": "cgbookcase",
+  "title": "Material library",
+  "link": "https://www.cgbookcase.com/textures",
+  "desc": "Compare tile, stone, wood and other surfaces. Adjust texture scale before changing lighting.",
+  "query": "PBR materials concrete marble tiles"
+ },
+ {
+  "gr": "Light, atmosphere & surface detail",
+  "kind": "CC0",
+  "site": "ShareTextures",
+  "title": "Surface decal",
+  "link": "https://www.sharetextures.com/textures/other/decal_2",
+  "desc": "Use a few marks near the ground and beneath windows for subtle surface wear.",
+  "query": "decal surface imperfection stain",
+  "indexed": true
+ },
+ {
+  "gr": "Light, atmosphere & surface detail",
+  "kind": "Library",
+  "site": "Freesound",
+  "title": "Environmental audio",
+  "link": "https://freesound.org/help/faq/",
+  "desc": "Optional sound effects only. Search for birds, fountains or footsteps with a suitable license. Keep avatar conversations text-only.",
+  "query": "footsteps cobblestone fountain birds CC0"
+ },
+ {
+  "gr": "Reference & production tools",
+  "kind": "Reference",
+  "site": "ArchDaily",
+  "title": "Café architecture",
+  "link": "https://www.archdaily.com/956257/sigma-coffee-atelier-waterside",
+  "desc": "Study entrance proportions, window depth, materials and lighting. Use photographs for reference only.",
+  "query": "cafe architecture section facade"
+ },
+ {
+  "gr": "Reference & production tools",
+  "kind": "Reference",
+  "site": "Landezine",
+  "title": "Public space design",
+  "link": "https://landezine.com/aspect-studios-landscape-architecture-01/",
+  "desc": "Study how a pocket park meets a busy plaza. Look at planter heights and seating edges.",
+  "query": "streetscape pocket park plaza"
+ },
+ {
+  "gr": "Reference & production tools",
+  "kind": "Library",
+  "site": "3Dassets.one",
+  "title": "Search several libraries",
+  "link": "https://3dassets.one/",
+  "desc": "Find alternatives for a particular surface or prop. Follow each result to the original creator for terms.",
+  "query": "wood stone curb bark texture"
+ },
+ {
+  "gr": "Reference & production tools",
+  "kind": "Tool",
+  "site": "cgbookcase",
+  "title": "Material setup in Blender",
+  "link": "https://www.cgbookcase.com/learn/how-to-use-pbr-textures-in-blender",
+  "desc": "Check how color, normal and roughness textures connect to a material.",
+  "query": "Blender PBR material setup"
+ },
+ {
+  "gr": "Reference & production tools",
+  "kind": "Tool",
+  "site": "glTF Report",
+  "title": "Inspect a GLB",
+  "link": "https://gltf.report/",
+  "desc": "Check exported meshes, textures and large files before adding an asset to the scene. Use only permitted files with online tools.",
+  "query": "GLB inspection"
+ },
+ {
+  "gr": "Reference & production tools",
+  "kind": "Tool",
+  "site": "glTF Transform",
+  "title": "Optimize exported assets",
+  "link": "https://gltf-transform.dev/",
+  "desc": "Resize textures and simplify or compress assets locally. Compare with the original at walking height.",
+  "query": "GLB optimization texture resize"
+ },
+ {
+  "gr": "Reference & production tools",
+  "kind": "Tool",
+  "site": "Three.js",
+  "title": "Distance-based detail",
+  "link": "https://threejs.org/docs/pages/LOD.html",
+  "desc": "Use detailed models up close and cheaper versions down the street to balance visual quality and frame rate.",
+  "query": "LOD levels of detail"
+ }
+], places=[["Bloom Café","Bakery","Bookstore Café","Japanese Café","Indian Garden","Sunbeam Mall","Flower Shop","Sunset Rooftop","Boutique"],["Sunset Terrace","Meadow Court","Garden Villa","Rose House","Maple House","Coastal House","Cottage","Sky House"],["Cinema & Arcade","Concert Arena","Ferris Wheel","Carousel"],["Forest Cabin","Lake Bridge","Waterfall"],["Beach Café","Lighthouse","Marina"],["University","Library","Science Museum","Planetarium"],["Meridian","Sunbeam Tower","Horizon","Exchange","Atelier","Market Hall"],["Art Gallery","Music Studio","Open Stage"],["Wedding Pavilion","Island Bridge"],["Pine Lodge","Ski Chalet","Snow Cabin"],["Pet Shelter","City Hall","Post Office","Festival Square"],["Cloud Castle","Magical Forest","Space Station"]], picks=[["European coffee shop espresso machine bistro chairs striped awning",[25,0,55,46,49]],["French bakery pastry display bread baskets chalkboard",[26,27,0,31]],["cozy bookstore café oak shelving reading lamps",[28,25,29,46]],["Japanese kissaten wood lattice noren lantern tea set",[7,6,25,29]],["Indian courtyard café jali screen brass planter marigold",[7,11,14,25]],["shopping mall atrium shopfront escalator glass skylight",[5,7,49,31]],["flower shop buckets cut flowers trellis planter",[8,11,14,0]],["rooftop terrace pergola string lights sunset",[46,0,14,51]],["fashion boutique hanging clothes rack mirror mannequin",[7,6,49,31]],["Mediterranean apartment modular floors balconies mailboxes",[0,5,24,1,61]],["residential courtyard apartment bay windows green shutters",[0,5,24,4,61]],["garden villa stucco arch vine pergola",[2,14,11,5]],["cottage rose trellis picket fence front porch",[0,8,1,7]],["maple tree suburban house shingle roof",[10,11,1,5]],["coastal clapboard beach house white veranda",[5,4,33,46]],["storybook cottage timber beams stone chimney",[1,4,8,52]],["modern townhouse glass sunroom rooftop garden",[5,49,11,24]],["cinema marquee neon ticket booth arcade cabinets",[37,31,51,6]],["outdoor concert stage speakers truss lighting",[6,7,51,49]],["animated ferris wheel gondolas fairground bulbs",[37,51,6]],["carousel painted horses striped canopy",[37,0,51]],["timber log cabin pine woodland forest trail",[9,13,4,8]],["timber footbridge railings pond water ripples",[35,32,13,8]],["waterfall rocks mist spray particles",[32,34,48,8]],["beach café parasols rattan bistro tables",[25,33,46,35]],["coastal lighthouse lantern room breakwater",[6,34,32,51]],["wooden marina pier mooring ropes sailboat",[35,32,33,6]],["neoclassical university campus columns quadrangle",[5,56,8,52]],["library reading room bookcase desk lamp",[28,29,7,50]],["science museum exhibit plinth interactive display",[39,7,49,6]],["planetarium observatory dome telescope star projector",[39,6,51,7]],["office tower curtain wall modular facade",[5,49,61]],["glass skyscraper mullions rooftop HVAC",[5,49,61,47]],["office lobby stone reception desk elevator",[5,7,52,49]],["stock exchange classical stone arch plaza",[5,56,52]],["design studio industrial loft factory windows",[3,7,49]],["covered market fruit stalls vendor awnings",[0,26,7,31]],["contemporary art gallery track lighting frame",[7,6,50,52]],["recording studio acoustic panel mixer microphone",[7,6,30]],["outdoor stage truss spotlights speakers",[6,7,51,56]],["garden wedding pavilion floral arch ceremony seats",[36,11,46,30]],["footbridge rose garland fairy lights",[35,36,32,51]],["mountain lodge snow pine tree stone fireplace",[9,15,7,52]],["alpine ski chalet timber balcony ski rack",[15,0,9,48]],["snowy log cabin icicles wood pile",[9,15,48,4]],["pet adoption shelter paw sign cat bed dog bowls",[43,0,1,2,14]],["town hall clock tower columns civic steps",[5,56,31,52]],["vintage post office mailbox parcel counter",[0,7,31,3]],["town square fountain festoon lights market stalls",[56,20,21,51,23]],["storybook fantasy castle turret arch gate",[38,8,47]],["enchanted woodland mushrooms firefly particles",[8,13,48,51]],["sci fi station airlock solar panels corridor",[39,49,51]]]
+const el=id=>document.getElementById(id),groups=[...new Set(assets.map(a=>a.gr))],districts=['Central Plaza','Residential','Entertainment','Nature Park','Sunset Beach','Education','Business','Creative','Wedding Island','Alpine Peaks','Community','Fantasy']
+const options={CC0:'CC0',Kit:'Marketplace',Tool:'Tool / guide',Library:'Library',Reference:'Reference'}
+const link=(a,title)=>'<a href="'+a.link+'" target="_blank" rel="noopener noreferrer">'+title+'</a>'
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+const show=()=>{
+ let terms=norm(el('query').value.trim()).split(/\s+/),n=0
+ el('results').innerHTML=groups.map((group,i)=>{
+ if(el('category').value&&el('category').value!==group)return ''
+ const cards=assets.filter(a=>a.gr===group&&(!el('type').value||el('type').value===a.kind)&&terms.every(t=>norm([a.site,a.title,a.desc,a.query,a.gr].join(' ')).includes(t)))
+ n+=cards.length
+ return cards.length?'<section><h2><span>'+String(i+1).padStart(2,'0')+'</span>'+group+'</h2><div class="grid">'+cards.map(a=>'<article><div><small>'+a.site+'</small><em class="'+a.kind+'">'+options[a.kind]+(a.indexed?' *':'')+'</em></div><h3>'+link(a,a.title)+'</h3><p>'+a.desc+'</p><button title="Copy search terms">'+a.query+'</button></article>').join('')+'</div></section>':''
+ }).join('')
+ el('count').textContent=n?n+' of '+assets.length+' resources. Open a title to visit the source, or click the search terms below it to copy them.':'No matches. Try one word or clear the filters.'
+}
+groups.forEach(g=>el('category').add(new Option(g,g)))
+let idx=0
+places.forEach((list,i)=>{const group=document.createElement('optgroup');group.label=districts[i];list.forEach(name=>group.append(new Option(name,String(idx++))));el('place').append(group)})
+const choose=()=>{const [words,indices]=picks[+el('place').value];el('hint').innerHTML='<b>'+words+'</b>'+indices.map(i=>link(assets[i],assets[i].title+' ↗')).join('')}
+el('place').value=String(places.flat().indexOf('Pet Shelter'));choose()
+el('place').onchange=choose
+for(const id of ['query','category','type'])el(id).oninput=show
+el('reset').onclick=()=>{for(const id of ['query','category','type'])el(id).value='';show()}
+let timer
+el('results').onclick=async e=>{if(e.target.tagName!=='BUTTON')return
+try{await navigator.clipboard.writeText(e.target.textContent);el('toast').textContent='Search terms copied';clearTimeout(timer);timer=setTimeout(()=>el('toast').textContent='',1600)}catch{window.prompt('Copy these search terms',e.target.textContent)}}
+show()
+</script></html>

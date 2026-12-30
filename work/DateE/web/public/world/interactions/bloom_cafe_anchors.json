@@ -1,0 +1,580 @@
+{
+  "venue": "bloom",
+  "anchors": [
+    {
+      "id": "D01_Bakery_Euro.entrance",
+      "name": "D01_Bakery_Euro_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -15.678,
+        10.73,
+        0.0
+      ],
+      "gltfPos": [
+        -15.6784,
+        0.0,
+        -10.7302
+      ],
+      "yawDeg": -12.6,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bookstore_Cafe.entrance",
+      "name": "D01_Bookstore_Cafe_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        17.422,
+        9.933,
+        0.0
+      ],
+      "gltfPos": [
+        17.422,
+        0.0,
+        -9.9332
+      ],
+      "yawDeg": 10.3,
+      "meta": {}
+    },
+    {
+      "id": "D01_Japanese_Cafe.entrance",
+      "name": "D01_Japanese_Cafe_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -27.361,
+        3.354,
+        0.0
+      ],
+      "gltfPos": [
+        -27.3612,
+        0.0,
+        -3.3536
+      ],
+      "yawDeg": -83.1,
+      "meta": {}
+    },
+    {
+      "id": "D01_IndianGarden_Cafe.entrance",
+      "name": "D01_IndianGarden_Cafe_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        28.883,
+        3.068,
+        0.0
+      ],
+      "gltfPos": [
+        28.8827,
+        0.0,
+        -3.0685
+      ],
+      "yawDeg": 85.4,
+      "meta": {}
+    },
+    {
+      "id": "D01_Modern_Mall.entrance",
+      "name": "D01_Modern_Mall_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -35.041,
+        -15.152,
+        0.0
+      ],
+      "gltfPos": [
+        -35.0411,
+        0.0,
+        15.1524
+      ],
+      "yawDeg": -79.2,
+      "meta": {}
+    },
+    {
+      "id": "D01_FlowerShop.entrance",
+      "name": "D01_FlowerShop_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        26.66,
+        -15.514,
+        0.0
+      ],
+      "gltfPos": [
+        26.6602,
+        0.0,
+        15.5142
+      ],
+      "yawDeg": 72.0,
+      "meta": {}
+    },
+    {
+      "id": "D01_Rooftop_Sunset.entrance",
+      "name": "D01_Rooftop_Sunset_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -16.514,
+        22.876,
+        0.0
+      ],
+      "gltfPos": [
+        -16.5141,
+        0.0,
+        -22.8757
+      ],
+      "yawDeg": -5.7,
+      "meta": {}
+    },
+    {
+      "id": "D01_Boutique_North.entrance",
+      "name": "D01_Boutique_North_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        4.27,
+        23.107,
+        0.0
+      ],
+      "gltfPos": [
+        4.2699,
+        0.0,
+        -23.1067
+      ],
+      "yawDeg": 2.9,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bench_East.seat.0",
+      "name": "D01_Bench_East_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        7.147,
+        -2.819,
+        0.48
+      ],
+      "gltfPos": [
+        7.1467,
+        0.48,
+        2.8191
+      ],
+      "yawDeg": -12.6,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bench_East.chat.0",
+      "name": "D01_Bench_East_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        7.147,
+        -2.819,
+        1.82
+      ],
+      "gltfPos": [
+        7.1467,
+        1.82,
+        2.8191
+      ],
+      "yawDeg": -12.6,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bench_East.seat.1",
+      "name": "D01_Bench_East_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        8.045,
+        -3.02,
+        0.48
+      ],
+      "gltfPos": [
+        8.0445,
+        0.48,
+        3.0199
+      ],
+      "yawDeg": -12.6,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bench_East.chat.1",
+      "name": "D01_Bench_East_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        8.045,
+        -3.02,
+        1.82
+      ],
+      "gltfPos": [
+        8.0445,
+        1.82,
+        3.0199
+      ],
+      "yawDeg": -12.6,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bench_West.seat.0",
+      "name": "D01_Bench_West_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        -9.206,
+        -2.718,
+        0.48
+      ],
+      "gltfPos": [
+        -9.2055,
+        0.48,
+        2.7181
+      ],
+      "yawDeg": 25.8,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bench_West.chat.0",
+      "name": "D01_Bench_West_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -9.206,
+        -2.718,
+        1.82
+      ],
+      "gltfPos": [
+        -9.2055,
+        1.82,
+        2.7181
+      ],
+      "yawDeg": 25.8,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bench_West.seat.1",
+      "name": "D01_Bench_West_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        -8.377,
+        -2.318,
+        0.48
+      ],
+      "gltfPos": [
+        -8.3771,
+        0.48,
+        2.3179
+      ],
+      "yawDeg": 25.8,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bench_West.chat.1",
+      "name": "D01_Bench_West_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -8.377,
+        -2.318,
+        1.82
+      ],
+      "gltfPos": [
+        -8.3771,
+        1.82,
+        2.3179
+      ],
+      "yawDeg": 25.8,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bench_FountainN.seat.0",
+      "name": "D01_Bench_FountainN_SEAT_0",
+      "kind": "seat",
+      "blenderPos": [
+        -6.26,
+        5.18,
+        0.48
+      ],
+      "gltfPos": [
+        -6.26,
+        0.48,
+        -5.18
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bench_FountainN.chat.0",
+      "name": "D01_Bench_FountainN_CHAT_0",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -6.26,
+        5.18,
+        1.82
+      ],
+      "gltfPos": [
+        -6.26,
+        1.82,
+        -5.18
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bench_FountainN.seat.1",
+      "name": "D01_Bench_FountainN_SEAT_1",
+      "kind": "seat",
+      "blenderPos": [
+        -5.34,
+        5.18,
+        0.48
+      ],
+      "gltfPos": [
+        -5.34,
+        0.48,
+        -5.18
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D01_Bench_FountainN.chat.1",
+      "name": "D01_Bench_FountainN_CHAT_1",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -5.34,
+        5.18,
+        1.82
+      ],
+      "gltfPos": [
+        -5.34,
+        1.82,
+        -5.18
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "bloom.door",
+      "name": "bloom.door",
+      "kind": "entrance",
+      "blenderPos": [
+        2.0,
+        3.5,
+        0.0
+      ],
+      "gltfPos": [
+        2.0,
+        0.0,
+        -3.5
+      ],
+      "yawDeg": 0.0,
+      "meta": {
+        "datee_venue": "bloom"
+      }
+    },
+    {
+      "id": "bloom.exit",
+      "name": "bloom.exit",
+      "kind": "exit",
+      "blenderPos": [
+        2.0,
+        5.0,
+        0.14
+      ],
+      "gltfPos": [
+        2.0,
+        0.14,
+        -5.0
+      ],
+      "yawDeg": -180.0,
+      "meta": {
+        "datee_venue": "bloom"
+      }
+    },
+    {
+      "id": "bloom.window.0",
+      "name": "bloom.window.0",
+      "kind": "seat",
+      "blenderPos": [
+        -1.55,
+        6.0,
+        0.52
+      ],
+      "gltfPos": [
+        -1.55,
+        0.52,
+        -6.0
+      ],
+      "yawDeg": -90.0,
+      "meta": {
+        "datee_private_table": "bloom_table_w0"
+      }
+    },
+    {
+      "id": "bloom.window.1",
+      "name": "bloom.window.1",
+      "kind": "seat",
+      "blenderPos": [
+        0.15,
+        6.0,
+        0.52
+      ],
+      "gltfPos": [
+        0.15,
+        0.52,
+        -6.0
+      ],
+      "yawDeg": 90.0,
+      "meta": {
+        "datee_private_table": "bloom_table_w0"
+      }
+    },
+    {
+      "id": "bloom.window.0.approach",
+      "name": "bloom.window.0.approach",
+      "kind": "approach",
+      "blenderPos": [
+        -1.9,
+        5.15,
+        0.14
+      ],
+      "gltfPos": [
+        -1.9,
+        0.14,
+        -5.15
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "bloom.window.1.approach",
+      "name": "bloom.window.1.approach",
+      "kind": "approach",
+      "blenderPos": [
+        0.5,
+        5.15,
+        0.14
+      ],
+      "gltfPos": [
+        0.5,
+        0.14,
+        -5.15
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "bloom.window.table",
+      "name": "bloom.window.table",
+      "kind": "table_interact",
+      "blenderPos": [
+        -0.7,
+        6.0,
+        0.9
+      ],
+      "gltfPos": [
+        -0.7,
+        0.9,
+        -6.0
+      ],
+      "yawDeg": 0.0,
+      "meta": {
+        "datee_private_table": "bloom_table_w0"
+      }
+    },
+    {
+      "id": "bloom.window.0.chat",
+      "name": "bloom.window.0.chat",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        -1.55,
+        6.0,
+        1.92
+      ],
+      "gltfPos": [
+        -1.55,
+        1.92,
+        -6.0
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "bloom.window.1.chat",
+      "name": "bloom.window.1.chat",
+      "kind": "chat_bubble",
+      "blenderPos": [
+        0.15,
+        6.0,
+        1.92
+      ],
+      "gltfPos": [
+        0.15,
+        1.92,
+        -6.0
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "bloom.cam.window_pair",
+      "name": "bloom.cam.window_pair",
+      "kind": "camera",
+      "blenderPos": [
+        -0.7,
+        3.5,
+        1.85
+      ],
+      "gltfPos": [
+        -0.7,
+        1.85,
+        -3.5
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "bloom.nook.0",
+      "name": "bloom.nook.0",
+      "kind": "seat",
+      "blenderPos": [
+        -1.95,
+        9.3,
+        0.52
+      ],
+      "gltfPos": [
+        -1.95,
+        0.52,
+        -9.3
+      ],
+      "yawDeg": -180.0,
+      "meta": {
+        "datee_private_table": "bloom_table_n0"
+      }
+    },
+    {
+      "id": "bloom.nook.1",
+      "name": "bloom.nook.1",
+      "kind": "seat",
+      "blenderPos": [
+        -1.05,
+        9.3,
+        0.52
+      ],
+      "gltfPos": [
+        -1.05,
+        0.52,
+        -9.3
+      ],
+      "yawDeg": -180.0,
+      "meta": {
+        "datee_private_table": "bloom_table_n0"
+      }
+    },
+    {
+      "id": "south.walk",
+      "name": "south.walk",
+      "kind": "spawn",
+      "blenderPos": [
+        0.0,
+        -5.4,
+        0.0
+      ],
+      "gltfPos": [
+        0.0,
+        0.0,
+        5.4
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    }
+  ]
+}

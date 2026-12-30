@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "1.0",
+  "districtId": "d10_adventure",
+  "districtName": "Adventure District",
+  "glb": "/models/districts/d10_adventure.glb",
+  "bytes": 1122532,
+  "triangles": 15128,
+  "anchors": [
+    {
+      "id": "D10_SkiCabin_0.entrance",
+      "name": "D10_SkiCabin_0_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -24.0,
+        -13.15,
+        0.0
+      ],
+      "gltfPos": [
+        -24.0,
+        0.0,
+        13.15
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D10_SkiCabin_1.entrance",
+      "name": "D10_SkiCabin_1_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        0.0,
+        -13.15,
+        0.0
+      ],
+      "gltfPos": [
+        0.0,
+        0.0,
+        13.15
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D10_SkiCabin_2.entrance",
+      "name": "D10_SkiCabin_2_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        24.0,
+        -13.15,
+        0.0
+      ],
+      "gltfPos": [
+        24.0,
+        0.0,
+        13.15
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D10_CableCar_PASS_0",
+      "name": "D10_CableCar_PASS_0",
+      "kind": "passenger",
+      "blenderPos": [
+        -10.6,
+        8.0,
+        12.65
+      ],
+      "gltfPos": [
+        -10.6,
+        12.65,
+        -8.0
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D10_CableCar_PASS_1",
+      "name": "D10_CableCar_PASS_1",
+      "kind": "passenger",
+      "blenderPos": [
+        -9.4,
+        8.0,
+        12.65
+      ],
+      "gltfPos": [
+        -9.4,
+        12.65,
+        -8.0
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D10_Balloon_PASS_0",
+      "name": "D10_Balloon_PASS_0",
+      "kind": "passenger",
+      "blenderPos": [
+        25.62,
+        2.0,
+        10.35
+      ],
+      "gltfPos": [
+        25.62,
+        10.35,
+        -2.0
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    },
+    {
+      "id": "D10_Balloon_PASS_1",
+      "name": "D10_Balloon_PASS_1",
+      "kind": "passenger",
+      "blenderPos": [
+        26.38,
+        2.0,
+        10.35
+      ],
+      "gltfPos": [
+        26.38,
+        10.35,
+        -2.0
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    }
+  ],
+  "accessClassification": "public",
+  "assetVersion": "1.0.0",
+  "license": "Original procedural DateE asset (local workspace)"
+}

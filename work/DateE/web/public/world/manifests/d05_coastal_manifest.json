@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "1.0",
+  "districtId": "d05_coastal",
+  "districtName": "Coastal District",
+  "glb": "/models/districts/d05_coastal.glb",
+  "bytes": 616340,
+  "triangles": 7488,
+  "anchors": [
+    {
+      "id": "D05_Yacht_1_BOARD",
+      "name": "D05_Yacht_1_BOARD",
+      "kind": "boarding",
+      "blenderPos": [
+        11.415,
+        -36.574,
+        1.08
+      ],
+      "gltfPos": [
+        11.415,
+        1.08,
+        36.5742
+      ],
+      "yawDeg": 17.2,
+      "meta": {}
+    },
+    {
+      "id": "D05_Yacht_1_PASS_0",
+      "name": "D05_Yacht_1_PASS_0",
+      "kind": "passenger",
+      "blenderPos": [
+        9.741,
+        -33.022,
+        1.08
+      ],
+      "gltfPos": [
+        9.7405,
+        1.08,
+        33.0223
+      ],
+      "yawDeg": 17.2,
+      "meta": {}
+    },
+    {
+      "id": "D05_Yacht_1_PASS_1",
+      "name": "D05_Yacht_1_PASS_1",
+      "kind": "passenger",
+      "blenderPos": [
+        10.791,
+        -32.697,
+        1.08
+      ],
+      "gltfPos": [
+        10.7914,
+        1.08,
+        32.6973
+      ],
+      "yawDeg": 17.2,
+      "meta": {}
+    },
+    {
+      "id": "D05_Sailboat_1_BOARD",
+      "name": "D05_Sailboat_1_BOARD",
+      "kind": "boarding",
+      "blenderPos": [
+        -27.014,
+        -36.398,
+        1.08
+      ],
+      "gltfPos": [
+        -27.014,
+        1.08,
+        36.3984
+      ],
+      "yawDeg": -22.9,
+      "meta": {}
+    },
+    {
+      "id": "D05_Sailboat_1_PASS_0",
+      "name": "D05_Sailboat_1_PASS_0",
+      "kind": "passenger",
+      "blenderPos": [
+        -26.857,
+        -34.615,
+        1.08
+      ],
+      "gltfPos": [
+        -26.8571,
+        1.08,
+        34.6148
+      ],
+      "yawDeg": -22.9,
+      "meta": {}
+    },
+    {
+      "id": "D05_Sailboat_1_PASS_1",
+      "name": "D05_Sailboat_1_PASS_1",
+      "kind": "passenger",
+      "blenderPos": [
+        -25.844,
+        -35.043,
+        1.08
+      ],
+      "gltfPos": [
+        -25.8439,
+        1.08,
+        35.0431
+      ],
+      "yawDeg": -22.9,
+      "meta": {}
+    },
+    {
+      "id": "D05_BeachCafe.entrance",
+      "name": "D05_BeachCafe_ENT",
+      "kind": "entrance",
+      "blenderPos": [
+        -12.0,
+        16.85,
+        0.5
+      ],
+      "gltfPos": [
+        -12.0,
+        0.5,
+        -16.85
+      ],
+      "yawDeg": 0.0,
+      "meta": {}
+    }
+  ],
+  "accessClassification": "public",
+  "assetVersion": "1.0.0",
+  "license": "Original procedural DateE asset (local workspace)"
+}

@@ -1,0 +1,63 @@
+@import 'tailwindcss';
+@source not './public';
+@source not './assets';
+:root{font-family:'Nunito Sans Variable',sans-serif;color:#372939;font-weight:750;--glass:#fffbf3f5;--accent:#db414e;--pad:clamp(18px,3vw,44px)}
+body{margin:0;overflow:hidden}
+main,.world,.shade{position:absolute;inset:0}
+main{background:linear-gradient(#f4949e,#ffd0ac 17%,#ffe5bc 37%);isolation:isolate;user-select:none}
+.world{touch-action:none;cursor:grab}
+.world:active{cursor:grabbing}
+header,.location,.hints,.actions,.pad,output{position:absolute}
+header{left:var(--pad);right:var(--pad);top:max(24px,env(safe-area-inset-top));pointer-events:none}
+nav,.brand{pointer-events:auto}
+button,.status,.brand,.hints,output{background:var(--glass);border-radius:32px;box-shadow:0 4px 16px #55262f24,0 1px 3px #55262f15;display:flex;align-items:center;justify-content:center}
+button{height:48px;min-width:48px;cursor:pointer;gap:8px;touch-action:none}
+button:hover{filter:brightness(1.06);color:#c73444}
+button:disabled{opacity:.68;cursor:default}
+button:focus-visible,input:focus-visible{outline:4px solid #175a61;outline-offset:3px}
+button svg{width:22px}
+.brand,h1,h2{font-family:'Fraunces Variable',Georgia,serif;font-weight:750;letter-spacing:-.045em}
+.brand{font-size:29px;gap:9px;padding:8px 19px 8px 9px}
+.brand span{color:white;background:linear-gradient(145deg,#ff8178,#ec414f);border-radius:50% 50% 48% 34%;width:40px;height:40px;display:grid;place-items:center;transform:rotate(-9deg)}
+.brand svg{transform:rotate(9deg)}
+.status{font-size:14px;height:42px;padding:0 17px;gap:9px;margin-right:5px}
+.status i{border-radius:50%;width:9px;height:9px;background:#41a779;box-shadow:0 0 0 4px #d5eedb}
+.shade{background:linear-gradient(transparent 70%,#26101e75);pointer-events:none;z-index:-1}
+.world{z-index:-2}
+.location,.actions,.hints{bottom:max(34px,env(safe-area-inset-bottom))}
+.location{left:var(--pad);color:#fffaf0;text-shadow:0 2px 6px #31192f7d;pointer-events:none}
+.location div{font-size:13px;text-transform:uppercase;letter-spacing:.135em;color:#fff6d2;font-weight:900}
+h1{font-size:clamp(27px,2.65vw,44px);line-height:1.3}
+h1 svg{width:.8em;height:.8em}
+.hints{left:50%;transform:translateX(-50%);background:#382534db;color:white;gap:11px;font-size:14px;padding:12px 19px;white-space:nowrap}
+kbd{background:#ffffff1a;border:1px solid #ffffff77;border-bottom-width:2px;border-radius:6px;line-height:24px;width:25px;text-align:center;font-family:inherit;font-size:13px}
+.hints span{height:21px;width:1px;background:#ffffff55;margin:0 5px}
+.actions{right:var(--pad)}
+.save,.reset{padding:0 21px;font-weight:850}
+.save,.save:hover{background:#cf3549;color:white;box-shadow:0 3px 0 #9c2639,0 6px 16px #72213244}
+output{left:50%;top:15%;transform:translateX(-50%);padding:12px 20px;text-align:center}
+output:empty,.pad{display:none}
+dialog,.fallback{color:#382534;background:#fffbf3;border-radius:25px;padding:28px;width:min(400px,92vw);margin:auto;box-shadow:0 15px 60px #50203444}
+dialog::backdrop{background:#39223970;backdrop-filter:blur(5px)}
+h2{font-size:29px}
+dialog p,.fallback p{margin-top:16px;font-weight:650;line-height:1.6}
+label{padding:24px 0}
+input{width:23px;height:23px;accent-color:var(--accent)}
+.reset{background:#ffe3d8;width:100%}
+.fallback{position:absolute;inset:0;height:fit-content}
+@media(max-width:960px),(pointer:coarse){
+  .hints{display:none}
+  .pad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);bottom:22px;left:var(--pad);gap:1px}
+  .pad button{min-width:0;height:46px;background:#fffaf0df}
+  .up{grid-column:2}.left{grid-area:2/1;transform:rotate(-90deg)}.right{grid-area:2/3;transform:rotate(90deg)}.down{grid-area:3/2;transform:rotate(180deg)}
+  .location{bottom:auto;top:92px}
+  .shade{background:linear-gradient(#36182d50,transparent 32%,transparent 66%,#36182d45)}
+  .actions{bottom:24px;flex-direction:column;align-items:flex-end}
+  .brand{font-size:23px;padding:6px 13px 6px 6px;gap:6px}.brand span{width:34px;height:34px}
+  .status{font-size:12px;padding:0 12px;height:37px;margin:0}
+  nav{gap:6px}nav button{min-width:43px;height:43px}
+  .save{padding:0 16px;font-size:14px}
+  output{top:27%;width:max-content;max-width:90vw}
+}
+@media(max-width:370px){:root{--pad:9px}.brand{font-size:20px}.status{padding:0 9px}nav{gap:4px}}
+@media(max-height:530px){header{top:10px}.location{top:65px}.location div{display:none}.pad,.actions{bottom:10px}}

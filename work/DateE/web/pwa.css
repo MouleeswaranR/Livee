@@ -1,0 +1,15 @@
+.pwa-bar{position:fixed;left:16px;right:176px;bottom:16px;z-index:20;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-start;pointer-events:none}
+.pwa-card{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 16px;border-radius:18px;background:#3f2039;color:#fff7ec;border:1px solid #6b3b60;box-shadow:0 10px 30px #31122a4d;font-size:13.5px;font-weight:700;max-width:520px}
+.pwa-card.offline{background:#6b303c;border-color:#9b4e5c}
+.pwa-card.update{background:#215457;border-color:#3a7c80}
+.pwa-card button{min-height:36px;height:auto;padding:7px 14px;border-radius:99px;font-size:13px;font-weight:800;background:#fff1de;color:#4a2035}
+.pwa-card button.ghost-btn{background:#ffffff29;color:#fff7ec}
+.reminder-box{display:grid;gap:10px;padding:16px;border-radius:16px;background:#fff2de;border:1px solid #e7c9a6;margin:12px 0}
+.reminder-box strong{font-size:15px}
+.reminder-box p{margin:0;font-size:14px}
+body:has(.pwa-bar) .guest .page{padding-bottom:170px}
+@media(max-width:640px){
+  .pwa-bar{left:10px;right:10px;bottom:64px}
+  .pwa-card{width:100%;max-width:none;font-size:13px;padding:11px 14px}
+  body:has(.pwa-bar) .guest .page{padding-bottom:220px}
+}

@@ -1,0 +1,45 @@
+.cafe-hub{display:grid;gap:22px}
+.cafe-prefs{display:grid;grid-template-columns:minmax(210px,1.2fr) auto auto;gap:14px 20px;align-items:end;padding:18px;border-radius:18px;background:#fff4e6}
+.cafe-prefs .check{margin:0 0 10px}
+.rec-card{border-top:1px solid #ead5cc;padding:20px 0 0;margin-top:18px;display:grid;gap:10px}
+.rec-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:99px;font-size:13px;font-weight:800;background:#fae7de;color:#7a293f}
+.pill.good{background:#def3e9;color:#1b5f4a}
+.pill.score{background:#43243d;color:#fff4e4}
+.reasons{margin:0;padding-left:18px;font-size:14px;color:#5e4450}
+.cafe-notice{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.cafe-notice li{padding:10px 14px;border-radius:12px;background:#fff2de;font-size:14px;display:flex;justify-content:space-between;gap:12px}
+.cafe-notice li.quiet{background:#f5ece7;color:#624f59}
+.cafe-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.9fr);gap:22px;align-items:start}
+.cafe-stage{position:relative;border-radius:26px;overflow:hidden;background:#ffd8ba;height:clamp(380px,65vh,620px);box-shadow:0 16px 48px #5d21361c}
+.cafe-stage:has(.fallback-room){height:auto;min-height:210px;display:flex;flex-direction:column-reverse}
+.cafe-stage:has(.fallback-room) .cafe-hud{position:relative;top:0;left:0;right:0;padding:16px 18px 0}
+.cafe-stage .fallback-room{padding:16px 20px 24px;display:grid;gap:10px}
+.cafe-stage .fallback-room h2{margin:0;font:720 26px/1.15 'Fraunces Variable',serif}
+.cafe-stage .fallback-room p{margin:0;font-size:15px}
+.cafe-hud{position:absolute;top:14px;left:14px;right:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;pointer-events:none}
+.cafe-hud>div{pointer-events:auto;background:#3a1f36e0;color:#fff8ee;padding:7px 13px;border-radius:99px;font-size:13px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.cafe-bubble{width:max-content;min-width:86px;max-width:190px;padding:7px 12px;border-radius:14px;background:#fffaf1f5;color:#3d2238;box-shadow:0 4px 16px #3a1a3233;font-size:12px;line-height:1.35;font-weight:700;text-align:center;border:1px solid #f0c9b4;pointer-events:none;white-space:normal;overflow-wrap:break-word}
+.cafe-bubble.partner{background:#ffeede}
+.cafe-bubble small{display:block;font-size:11px;color:#8e344d;margin-bottom:2px;font-weight:800}
+.cafe-panel{background:#fffcf6f0;border:1px solid #fff;border-radius:26px;padding:20px;display:grid;gap:14px;box-shadow:0 12px 42px #6c25300d}
+.cafe-panel h1{font-size:clamp(24px,2.3vw,32px);margin:0;line-height:1.1}
+.cafe-controls{display:flex;flex-wrap:wrap;gap:8px}
+.cafe-controls button,.cafe-starters button{height:auto;min-height:36px;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:750;background:#f8e6dc;color:#74283d}
+.cafe-controls button[aria-pressed=true]{background:#43243d;color:#fff5e6}
+.cafe-log{max-height:260px;min-height:130px;overflow:auto;display:grid;gap:8px;align-content:start;padding:12px;border-radius:16px;background:#fff5e9;border:1px solid #ecd6c8}
+.cafe-msg{max-width:86%;padding:8px 12px;border-radius:14px;background:#fff;border:1px solid #ead4c7;font-size:14px;overflow-wrap:anywhere}
+.cafe-msg.mine{justify-self:end;background:#43243d;color:#fff7ec;border-color:#43243d}
+.cafe-msg time{display:block;font-size:11px;opacity:.7;margin-top:3px}
+.cafe-starters{display:flex;flex-wrap:wrap;gap:6px}
+.cafe-starters button{background:#fff0d8;color:#623542;font-size:12px;min-height:30px;text-align:left}
+.cafe-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.cafe-form input{width:100%;min-width:0;height:44px;border-radius:12px;border:1px solid #d9c7bd;padding:0 12px;font-size:15px;background:#fffdfa}
+.cafe-form button{width:46px;height:44px;padding:0;display:inline-grid;place-items:center;border-radius:12px;background:#c43150;color:#fff;font-weight:800}
+.cafe-toast{padding:10px 14px;border-radius:12px;background:#fff1d2;color:#5b3b34;font-size:13px;font-weight:750}
+@media(max-width:960px){
+  .cafe-prefs{grid-template-columns:1fr}
+  .cafe-grid{grid-template-columns:1fr}
+  .cafe-stage{height:360px}
+}
+@media(prefers-reduced-motion:reduce){.cafe-stage,.cafe-bubble{transition:none}}

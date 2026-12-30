@@ -1,0 +1,657 @@
+{
+  "schemaVersion": "1.0",
+  "buildings": [
+    {
+      "id": "cafe_modern",
+      "kind": "cafe_variant",
+      "glb": "/models/buildings/cafe_modern.glb",
+      "bytes": 283076,
+      "tris": 3572
+    },
+    {
+      "id": "cafe_japanese",
+      "kind": "cafe_variant",
+      "glb": "/models/buildings/cafe_japanese.glb",
+      "bytes": 250904,
+      "tris": 3118
+    },
+    {
+      "id": "cafe_european",
+      "kind": "cafe_variant",
+      "glb": "/models/buildings/cafe_european.glb",
+      "bytes": 410104,
+      "tris": 5080
+    },
+    {
+      "id": "cafe_indian",
+      "kind": "cafe_variant",
+      "glb": "/models/buildings/cafe_indian.glb",
+      "bytes": 406488,
+      "tris": 5024
+    },
+    {
+      "id": "cafe_bookstore",
+      "kind": "cafe_variant",
+      "glb": "/models/buildings/cafe_bookstore.glb",
+      "bytes": 336924,
+      "tris": 4100
+    },
+    {
+      "id": "cafe_waterfront",
+      "kind": "cafe_variant",
+      "glb": "/models/buildings/cafe_waterfront.glb",
+      "bytes": 317144,
+      "tris": 3896
+    },
+    {
+      "id": "cafe_rooftop",
+      "kind": "cafe_variant",
+      "glb": "/models/buildings/cafe_rooftop.glb",
+      "bytes": 456672,
+      "tris": 5912
+    },
+    {
+      "id": "cafe_forest",
+      "kind": "cafe_variant",
+      "glb": "/models/buildings/cafe_forest.glb",
+      "bytes": 335324,
+      "tris": 4076
+    },
+    {
+      "id": "apt_sunset_terrace_200",
+      "kind": "residential",
+      "style": "european",
+      "floors": 10,
+      "capacityUnits": 200,
+      "glb": "/models/buildings/apt_sunset_terrace_200.glb",
+      "bytes": 2719192,
+      "tris": 35584
+    },
+    {
+      "id": "apt_meadow_court_200",
+      "kind": "residential",
+      "style": "modern",
+      "floors": 10,
+      "capacityUnits": 200,
+      "glb": "/models/buildings/apt_meadow_court_200.glb",
+      "bytes": 2089952,
+      "tris": 27680
+    },
+    {
+      "id": "house_starter",
+      "kind": "residential",
+      "style": "european_rose",
+      "floors": 2,
+      "capacityUnits": 1,
+      "glb": "/models/buildings/house_starter.glb",
+      "bytes": 320220,
+      "tris": 3976
+    },
+    {
+      "id": "house_townhouse_euro",
+      "kind": "residential",
+      "style": "european",
+      "floors": 3,
+      "capacityUnits": 1,
+      "glb": "/models/buildings/house_townhouse_euro.glb",
+      "bytes": 441012,
+      "tris": 5584
+    },
+    {
+      "id": "house_japanese_machiya",
+      "kind": "residential",
+      "style": "japanese",
+      "floors": 2,
+      "capacityUnits": 1,
+      "glb": "/models/buildings/house_japanese_machiya.glb",
+      "bytes": 294720,
+      "tris": 3746
+    },
+    {
+      "id": "house_indian_coastal",
+      "kind": "residential",
+      "style": "indian_coastal",
+      "floors": 2,
+      "capacityUnits": 1,
+      "glb": "/models/buildings/house_indian_coastal.glb",
+      "bytes": 314780,
+      "tris": 3900
+    },
+    {
+      "id": "house_cottage",
+      "kind": "residential",
+      "style": "cottage",
+      "floors": 1,
+      "capacityUnits": 1,
+      "glb": "/models/buildings/house_cottage.glb",
+      "bytes": 149064,
+      "tris": 1796
+    },
+    {
+      "id": "house_luxury_villa",
+      "kind": "residential",
+      "style": "villa",
+      "floors": 2,
+      "capacityUnits": 1,
+      "glb": "/models/buildings/house_luxury_villa.glb",
+      "bytes": 441848,
+      "tris": 5752
+    },
+    {
+      "id": "house_mountain_cabin",
+      "kind": "residential",
+      "style": "mountain_cabin",
+      "floors": 2,
+      "capacityUnits": 1,
+      "glb": "/models/buildings/house_mountain_cabin.glb",
+      "bytes": 344888,
+      "tris": 4204
+    },
+    {
+      "id": "house_waterfront",
+      "kind": "residential",
+      "style": "waterfront",
+      "floors": 2,
+      "capacityUnits": 1,
+      "glb": "/models/buildings/house_waterfront.glb",
+      "bytes": 310696,
+      "tris": 3840
+    },
+    {
+      "id": "house_futuristic_smart",
+      "kind": "residential",
+      "style": "futuristic",
+      "floors": 2,
+      "capacityUnits": 1,
+      "glb": "/models/buildings/house_futuristic_smart.glb",
+      "bytes": 323376,
+      "tris": 4160
+    },
+    {
+      "id": "house_artist_loft",
+      "kind": "residential",
+      "style": "artist_loft",
+      "floors": 3,
+      "capacityUnits": 1,
+      "glb": "/models/buildings/house_artist_loft.glb",
+      "bytes": 507204,
+      "tris": 6600
+    },
+    {
+      "id": "house_rooftop_penthouse",
+      "kind": "residential",
+      "style": "penthouse",
+      "floors": 2,
+      "capacityUnits": 1,
+      "glb": "/models/buildings/house_rooftop_penthouse.glb",
+      "bytes": 354196,
+      "tris": 4588
+    }
+  ],
+  "vegetation": [
+    {
+      "id": "tree_sakura_lod0",
+      "species": "sakura",
+      "lod": 0,
+      "glb": "/models/vegetation/tree_sakura_lod0.glb",
+      "bytes": 140404,
+      "tris": 1268
+    },
+    {
+      "id": "tree_sakura_lod1",
+      "species": "sakura",
+      "lod": 1,
+      "glb": "/models/vegetation/tree_sakura_lod1.glb",
+      "bytes": 18048,
+      "tris": 120
+    },
+    {
+      "id": "tree_oak_lod0",
+      "species": "oak",
+      "lod": 0,
+      "glb": "/models/vegetation/tree_oak_lod0.glb",
+      "bytes": 140220,
+      "tris": 1268
+    },
+    {
+      "id": "tree_oak_lod1",
+      "species": "oak",
+      "lod": 1,
+      "glb": "/models/vegetation/tree_oak_lod1.glb",
+      "bytes": 18032,
+      "tris": 120
+    },
+    {
+      "id": "tree_pine_lod0",
+      "species": "pine",
+      "lod": 0,
+      "glb": "/models/vegetation/tree_pine_lod0.glb",
+      "bytes": 15888,
+      "tris": 188
+    },
+    {
+      "id": "tree_pine_lod1",
+      "species": "pine",
+      "lod": 1,
+      "glb": "/models/vegetation/tree_pine_lod1.glb",
+      "bytes": 9780,
+      "tris": 100
+    },
+    {
+      "id": "tree_cypress_lod0",
+      "species": "cypress",
+      "lod": 0,
+      "glb": "/models/vegetation/tree_cypress_lod0.glb",
+      "bytes": 13472,
+      "tris": 156
+    },
+    {
+      "id": "tree_cypress_lod1",
+      "species": "cypress",
+      "lod": 1,
+      "glb": "/models/vegetation/tree_cypress_lod1.glb",
+      "bytes": 9812,
+      "tris": 100
+    },
+    {
+      "id": "tree_palm_lod0",
+      "species": "palm",
+      "lod": 0,
+      "glb": "/models/vegetation/tree_palm_lod0.glb",
+      "bytes": 69112,
+      "tris": 548
+    },
+    {
+      "id": "tree_palm_lod1",
+      "species": "palm",
+      "lod": 1,
+      "glb": "/models/vegetation/tree_palm_lod1.glb",
+      "bytes": 23292,
+      "tris": 196
+    },
+    {
+      "id": "tree_bamboo_lod0",
+      "species": "bamboo",
+      "lod": 0,
+      "glb": "/models/vegetation/tree_bamboo_lod0.glb",
+      "bytes": 145564,
+      "tris": 1260
+    },
+    {
+      "id": "tree_bamboo_lod1",
+      "species": "bamboo",
+      "lod": 1,
+      "glb": "/models/vegetation/tree_bamboo_lod1.glb",
+      "bytes": 15880,
+      "tris": 160
+    },
+    {
+      "id": "tree_autumn_lod0",
+      "species": "autumn",
+      "lod": 0,
+      "glb": "/models/vegetation/tree_autumn_lod0.glb",
+      "bytes": 140476,
+      "tris": 1268
+    },
+    {
+      "id": "tree_autumn_lod1",
+      "species": "autumn",
+      "lod": 1,
+      "glb": "/models/vegetation/tree_autumn_lod1.glb",
+      "bytes": 18092,
+      "tris": 120
+    },
+    {
+      "id": "tree_magic_lod0",
+      "species": "magic",
+      "lod": 0,
+      "glb": "/models/vegetation/tree_magic_lod0.glb",
+      "bytes": 140800,
+      "tris": 1268
+    },
+    {
+      "id": "tree_magic_lod1",
+      "species": "magic",
+      "lod": 1,
+      "glb": "/models/vegetation/tree_magic_lod1.glb",
+      "bytes": 18476,
+      "tris": 120
+    }
+  ],
+  "furniture": [
+    {
+      "id": "fountain_central",
+      "glb": "/models/furniture/fountain_central.glb",
+      "bytes": 172684,
+      "tris": 2232
+    },
+    {
+      "id": "streetlamp_ornate",
+      "glb": "/models/furniture/streetlamp_ornate.glb",
+      "bytes": 27916,
+      "tris": 416
+    },
+    {
+      "id": "bench_park",
+      "glb": "/models/furniture/bench_park.glb",
+      "bytes": 38304,
+      "tris": 380
+    },
+    {
+      "id": "cafe_chair_velvet",
+      "glb": "/models/furniture/cafe_chair_velvet.glb",
+      "bytes": 28048,
+      "tris": 528
+    },
+    {
+      "id": "bistro_table_cups",
+      "glb": "/models/furniture/bistro_table_cups.glb",
+      "bytes": 37552,
+      "tris": 612
+    },
+    {
+      "id": "espresso_machine",
+      "glb": "/models/furniture/espresso_machine.glb",
+      "bytes": 36812,
+      "tris": 532
+    },
+    {
+      "id": "pastry_case",
+      "glb": "/models/furniture/pastry_case.glb",
+      "bytes": 33068,
+      "tris": 428
+    },
+    {
+      "id": "sofa_velvet_teal",
+      "glb": "/models/furniture/sofa_velvet_teal.glb",
+      "bytes": 36608,
+      "tris": 504
+    },
+    {
+      "id": "welcome_arch",
+      "glb": "/models/furniture/welcome_arch.glb",
+      "bytes": 104468,
+      "tris": 1064
+    },
+    {
+      "id": "wedding_arch",
+      "glb": "/models/furniture/wedding_arch.glb",
+      "bytes": 57776,
+      "tris": 560
+    },
+    {
+      "id": "mailbox_coral",
+      "glb": "/models/furniture/mailbox_coral.glb",
+      "bytes": 10468,
+      "tris": 116
+    },
+    {
+      "id": "noticeboard",
+      "glb": "/models/furniture/noticeboard.glb",
+      "bytes": 17768,
+      "tris": 148
+    },
+    {
+      "id": "time_capsule",
+      "glb": "/models/furniture/time_capsule.glb",
+      "bytes": 13520,
+      "tris": 272
+    },
+    {
+      "id": "photo_frame_dyn",
+      "glb": "/models/furniture/photo_frame_dyn.glb",
+      "bytes": 10068,
+      "tris": 56
+    },
+    {
+      "id": "relationship_tree_stage0",
+      "glb": "/models/furniture/relationship_tree_stage0.glb",
+      "bytes": 145700,
+      "tris": 1324
+    },
+    {
+      "id": "relationship_tree_stage1",
+      "glb": "/models/furniture/relationship_tree_stage1.glb",
+      "bytes": 145640,
+      "tris": 1324
+    },
+    {
+      "id": "relationship_tree_stage2",
+      "glb": "/models/furniture/relationship_tree_stage2.glb",
+      "bytes": 145616,
+      "tris": 1324
+    },
+    {
+      "id": "relationship_tree_stage3",
+      "glb": "/models/furniture/relationship_tree_stage3.glb",
+      "bytes": 145572,
+      "tris": 1324
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "bicycle",
+      "glb": "/models/vehicles/vehicle_bicycle.glb",
+      "bytes": 25880,
+      "tris": 376
+    },
+    {
+      "id": "motorcycle",
+      "glb": "/models/vehicles/vehicle_motorcycle.glb",
+      "bytes": 30680,
+      "tris": 492
+    },
+    {
+      "id": "car",
+      "glb": "/models/vehicles/vehicle_car.glb",
+      "bytes": 42780,
+      "tris": 596
+    },
+    {
+      "id": "taxi",
+      "glb": "/models/vehicles/vehicle_taxi.glb",
+      "bytes": 44872,
+      "tris": 608
+    },
+    {
+      "id": "bus",
+      "glb": "/models/vehicles/vehicle_bus.glb",
+      "bytes": 35152,
+      "tris": 496
+    },
+    {
+      "id": "metro_train",
+      "glb": "/models/vehicles/vehicle_metro_train.glb",
+      "bytes": 13992,
+      "tris": 104
+    },
+    {
+      "id": "passenger_train",
+      "glb": "/models/vehicles/vehicle_passenger_train.glb",
+      "bytes": 14036,
+      "tris": 104
+    },
+    {
+      "id": "sailboat",
+      "glb": "/models/vehicles/vehicle_sailboat.glb",
+      "bytes": 12516,
+      "tris": 128
+    },
+    {
+      "id": "yacht",
+      "glb": "/models/vehicles/vehicle_yacht.glb",
+      "bytes": 15728,
+      "tris": 156
+    },
+    {
+      "id": "helicopter",
+      "glb": "/models/vehicles/vehicle_helicopter.glb",
+      "bytes": 25608,
+      "tris": 416
+    },
+    {
+      "id": "aircraft",
+      "glb": "/models/vehicles/vehicle_aircraft.glb",
+      "bytes": 12196,
+      "tris": 140
+    },
+    {
+      "id": "cable_car",
+      "glb": "/models/vehicles/vehicle_cable_car.glb",
+      "bytes": 11288,
+      "tris": 96
+    },
+    {
+      "id": "hot_air_balloon",
+      "glb": "/models/vehicles/vehicle_hot_air_balloon.glb",
+      "bytes": 57412,
+      "tris": 1452
+    }
+  ],
+  "pets": [
+    {
+      "id": "dog",
+      "glb": "/models/shared/pet_dog.glb",
+      "bytes": 41624,
+      "tris": 736
+    },
+    {
+      "id": "cat",
+      "glb": "/models/shared/pet_cat.glb",
+      "bytes": 33920,
+      "tris": 652
+    },
+    {
+      "id": "rabbit",
+      "glb": "/models/shared/pet_rabbit.glb",
+      "bytes": 27804,
+      "tris": 536
+    }
+  ],
+  "interiors": [
+    {
+      "id": "prof_software_engineer",
+      "profession": "software_engineer",
+      "glb": "/models/interiors/prof_software_engineer.glb",
+      "bytes": 74664,
+      "tris": 1044
+    },
+    {
+      "id": "prof_doctor",
+      "profession": "doctor",
+      "glb": "/models/interiors/prof_doctor.glb",
+      "bytes": 37400,
+      "tris": 500
+    },
+    {
+      "id": "prof_architect",
+      "profession": "architect",
+      "glb": "/models/interiors/prof_architect.glb",
+      "bytes": 33336,
+      "tris": 420
+    },
+    {
+      "id": "prof_chef",
+      "profession": "chef",
+      "glb": "/models/interiors/prof_chef.glb",
+      "bytes": 33412,
+      "tris": 420
+    },
+    {
+      "id": "prof_astronomer",
+      "profession": "astronomer",
+      "glb": "/models/interiors/prof_astronomer.glb",
+      "bytes": 52244,
+      "tris": 628
+    },
+    {
+      "id": "prof_scientist",
+      "profession": "scientist",
+      "glb": "/models/interiors/prof_scientist.glb",
+      "bytes": 40860,
+      "tris": 624
+    },
+    {
+      "id": "prof_photographer",
+      "profession": "photographer",
+      "glb": "/models/interiors/prof_photographer.glb",
+      "bytes": 44948,
+      "tris": 572
+    },
+    {
+      "id": "prof_artist",
+      "profession": "artist",
+      "glb": "/models/interiors/prof_artist.glb",
+      "bytes": 48868,
+      "tris": 580
+    },
+    {
+      "id": "prof_fashion_designer",
+      "profession": "fashion_designer",
+      "glb": "/models/interiors/prof_fashion_designer.glb",
+      "bytes": 42536,
+      "tris": 552
+    },
+    {
+      "id": "prof_musician",
+      "profession": "musician",
+      "glb": "/models/interiors/prof_musician.glb",
+      "bytes": 37976,
+      "tris": 500
+    },
+    {
+      "id": "prof_writer",
+      "profession": "writer",
+      "glb": "/models/interiors/prof_writer.glb",
+      "bytes": 65612,
+      "tris": 900
+    },
+    {
+      "id": "prof_entrepreneur",
+      "profession": "entrepreneur",
+      "glb": "/models/interiors/prof_entrepreneur.glb",
+      "bytes": 85232,
+      "tris": 1484
+    },
+    {
+      "id": "prof_farmer",
+      "profession": "farmer",
+      "glb": "/models/interiors/prof_farmer.glb",
+      "bytes": 51904,
+      "tris": 556
+    },
+    {
+      "id": "prof_pilot",
+      "profession": "pilot",
+      "glb": "/models/interiors/prof_pilot.glb",
+      "bytes": 34184,
+      "tris": 440
+    },
+    {
+      "id": "prof_detective",
+      "profession": "detective",
+      "glb": "/models/interiors/prof_detective.glb",
+      "bytes": 37148,
+      "tris": 444
+    },
+    {
+      "id": "prof_filmmaker",
+      "profession": "filmmaker",
+      "glb": "/models/interiors/prof_filmmaker.glb",
+      "bytes": 34776,
+      "tris": 468
+    },
+    {
+      "id": "starter_apartment_4room",
+      "rooms": [
+        "hall",
+        "bedroom",
+        "kitchen",
+        "restroom"
+      ],
+      "glb": "/models/interiors/starter_apartment_4room.glb",
+      "bytes": 443248,
+      "tris": 6932
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0",
+  "districtId": "d12_fantasy",
+  "loadMode": "chunk",
+  "accessClassification": "public",
+  "realms": [
+    {
+      "id": "floating_islands",
+      "glb": "/models/experiences/fantasy_floating_islands.glb",
+      "bytes": 833756,
+      "tris": 10668
+    },
+    {
+      "id": "magical_forest",
+      "glb": "/models/experiences/fantasy_magical_forest.glb",
+      "bytes": 1919944,
+      "tris": 20460
+    },
+    {
+      "id": "space_station",
+      "glb": "/models/experiences/fantasy_space_station.glb",
+      "bytes": 13496,
+      "tris": 200
+    }
+  ],
+  "license": "Original procedural DateE asset (local workspace)"
+}

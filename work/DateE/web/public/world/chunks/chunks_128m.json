@@ -1,0 +1,3845 @@
+{
+  "chunkSize": 128.0,
+  "chunks": [
+    {
+      "id": "chunk_00_00",
+      "grid": [
+        0,
+        0
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        -1024.0,
+        -896.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_00",
+      "grid": [
+        1,
+        0
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        -1024.0,
+        -768.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_00",
+      "grid": [
+        2,
+        0
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        -1024.0,
+        -640.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_00",
+      "grid": [
+        3,
+        0
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        -1024.0,
+        -512.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_00",
+      "grid": [
+        4,
+        0
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        -1024.0,
+        -384.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_00",
+      "grid": [
+        5,
+        0
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        -1024.0,
+        -256.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_00",
+      "grid": [
+        6,
+        0
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        -1024.0,
+        -128.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_00",
+      "grid": [
+        7,
+        0
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        -1024.0,
+        0.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_00",
+      "grid": [
+        8,
+        0
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        -1024.0,
+        128.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_00",
+      "grid": [
+        9,
+        0
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        -1024.0,
+        256.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_00",
+      "grid": [
+        10,
+        0
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        -1024.0,
+        384.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_00",
+      "grid": [
+        11,
+        0
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        -1024.0,
+        512.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_00",
+      "grid": [
+        12,
+        0
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        -1024.0,
+        640.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_00",
+      "grid": [
+        13,
+        0
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        -1024.0,
+        768.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_00",
+      "grid": [
+        14,
+        0
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        -1024.0,
+        896.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_00",
+      "grid": [
+        15,
+        0
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        -1024.0,
+        1024.0,
+        -896.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_01",
+      "grid": [
+        0,
+        1
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        -896.0,
+        -896.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_01",
+      "grid": [
+        1,
+        1
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        -896.0,
+        -768.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_01",
+      "grid": [
+        2,
+        1
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        -896.0,
+        -640.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_01",
+      "grid": [
+        3,
+        1
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        -896.0,
+        -512.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_01",
+      "grid": [
+        4,
+        1
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        -896.0,
+        -384.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_01",
+      "grid": [
+        5,
+        1
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        -896.0,
+        -256.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_01",
+      "grid": [
+        6,
+        1
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        -896.0,
+        -128.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_01",
+      "grid": [
+        7,
+        1
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        -896.0,
+        0.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_01",
+      "grid": [
+        8,
+        1
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        -896.0,
+        128.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_01",
+      "grid": [
+        9,
+        1
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        -896.0,
+        256.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_01",
+      "grid": [
+        10,
+        1
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        -896.0,
+        384.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_01",
+      "grid": [
+        11,
+        1
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        -896.0,
+        512.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_01",
+      "grid": [
+        12,
+        1
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        -896.0,
+        640.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_01",
+      "grid": [
+        13,
+        1
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        -896.0,
+        768.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_01",
+      "grid": [
+        14,
+        1
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        -896.0,
+        896.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_01",
+      "grid": [
+        15,
+        1
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        -896.0,
+        1024.0,
+        -768.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_02",
+      "grid": [
+        0,
+        2
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        -768.0,
+        -896.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_02",
+      "grid": [
+        1,
+        2
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        -768.0,
+        -768.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_02",
+      "grid": [
+        2,
+        2
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        -768.0,
+        -640.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_02",
+      "grid": [
+        3,
+        2
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        -768.0,
+        -512.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_02",
+      "grid": [
+        4,
+        2
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        -768.0,
+        -384.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_02",
+      "grid": [
+        5,
+        2
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        -768.0,
+        -256.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_02",
+      "grid": [
+        6,
+        2
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        -768.0,
+        -128.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_02",
+      "grid": [
+        7,
+        2
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        -768.0,
+        0.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_02",
+      "grid": [
+        8,
+        2
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        -768.0,
+        128.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_02",
+      "grid": [
+        9,
+        2
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        -768.0,
+        256.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_02",
+      "grid": [
+        10,
+        2
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        -768.0,
+        384.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_02",
+      "grid": [
+        11,
+        2
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        -768.0,
+        512.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_02",
+      "grid": [
+        12,
+        2
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        -768.0,
+        640.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_02",
+      "grid": [
+        13,
+        2
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        -768.0,
+        768.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_02",
+      "grid": [
+        14,
+        2
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        -768.0,
+        896.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_02",
+      "grid": [
+        15,
+        2
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        -768.0,
+        1024.0,
+        -640.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_03",
+      "grid": [
+        0,
+        3
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        -640.0,
+        -896.0,
+        -512.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_03",
+      "grid": [
+        1,
+        3
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        -640.0,
+        -768.0,
+        -512.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_03",
+      "grid": [
+        2,
+        3
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        -640.0,
+        -640.0,
+        -512.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_03",
+      "grid": [
+        3,
+        3
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        -640.0,
+        -512.0,
+        -512.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_03",
+      "grid": [
+        4,
+        3
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        -640.0,
+        -384.0,
+        -512.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_03",
+      "grid": [
+        5,
+        3
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        -640.0,
+        -256.0,
+        -512.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_03",
+      "grid": [
+        6,
+        3
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        -640.0,
+        -128.0,
+        -512.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_03",
+      "grid": [
+        7,
+        3
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        -640.0,
+        0.0,
+        -512.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_03",
+      "grid": [
+        8,
+        3
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        -640.0,
+        128.0,
+        -512.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_03",
+      "grid": [
+        9,
+        3
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        -640.0,
+        256.0,
+        -512.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_03",
+      "grid": [
+        10,
+        3
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        -640.0,
+        384.0,
+        -512.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_03",
+      "grid": [
+        11,
+        3
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        -640.0,
+        512.0,
+        -512.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_03",
+      "grid": [
+        12,
+        3
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        -640.0,
+        640.0,
+        -512.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_03",
+      "grid": [
+        13,
+        3
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        -640.0,
+        768.0,
+        -512.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_03",
+      "grid": [
+        14,
+        3
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        -640.0,
+        896.0,
+        -512.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_03",
+      "grid": [
+        15,
+        3
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        -640.0,
+        1024.0,
+        -512.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_04",
+      "grid": [
+        0,
+        4
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        -512.0,
+        -896.0,
+        -384.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_04",
+      "grid": [
+        1,
+        4
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        -512.0,
+        -768.0,
+        -384.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_04",
+      "grid": [
+        2,
+        4
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        -512.0,
+        -640.0,
+        -384.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_04",
+      "grid": [
+        3,
+        4
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        -512.0,
+        -512.0,
+        -384.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_04",
+      "grid": [
+        4,
+        4
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        -512.0,
+        -384.0,
+        -384.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_04",
+      "grid": [
+        5,
+        4
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        -512.0,
+        -256.0,
+        -384.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_04",
+      "grid": [
+        6,
+        4
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        -512.0,
+        -128.0,
+        -384.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_04",
+      "grid": [
+        7,
+        4
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        -512.0,
+        0.0,
+        -384.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_04",
+      "grid": [
+        8,
+        4
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        -512.0,
+        128.0,
+        -384.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_04",
+      "grid": [
+        9,
+        4
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        -512.0,
+        256.0,
+        -384.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_04",
+      "grid": [
+        10,
+        4
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        -512.0,
+        384.0,
+        -384.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_04",
+      "grid": [
+        11,
+        4
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        -512.0,
+        512.0,
+        -384.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_04",
+      "grid": [
+        12,
+        4
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        -512.0,
+        640.0,
+        -384.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_04",
+      "grid": [
+        13,
+        4
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        -512.0,
+        768.0,
+        -384.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_04",
+      "grid": [
+        14,
+        4
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        -512.0,
+        896.0,
+        -384.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_04",
+      "grid": [
+        15,
+        4
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        -512.0,
+        1024.0,
+        -384.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_05",
+      "grid": [
+        0,
+        5
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        -384.0,
+        -896.0,
+        -256.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_05",
+      "grid": [
+        1,
+        5
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        -384.0,
+        -768.0,
+        -256.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_05",
+      "grid": [
+        2,
+        5
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        -384.0,
+        -640.0,
+        -256.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_05",
+      "grid": [
+        3,
+        5
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        -384.0,
+        -512.0,
+        -256.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_05",
+      "grid": [
+        4,
+        5
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        -384.0,
+        -384.0,
+        -256.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_05",
+      "grid": [
+        5,
+        5
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        -384.0,
+        -256.0,
+        -256.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_05",
+      "grid": [
+        6,
+        5
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        -384.0,
+        -128.0,
+        -256.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_05",
+      "grid": [
+        7,
+        5
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        -384.0,
+        0.0,
+        -256.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_05",
+      "grid": [
+        8,
+        5
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        -384.0,
+        128.0,
+        -256.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_05",
+      "grid": [
+        9,
+        5
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        -384.0,
+        256.0,
+        -256.0
+      ],
+      "districtId": "ocean_bay",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_05",
+      "grid": [
+        10,
+        5
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        -384.0,
+        384.0,
+        -256.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_05",
+      "grid": [
+        11,
+        5
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        -384.0,
+        512.0,
+        -256.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_05",
+      "grid": [
+        12,
+        5
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        -384.0,
+        640.0,
+        -256.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_05",
+      "grid": [
+        13,
+        5
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        -384.0,
+        768.0,
+        -256.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_05",
+      "grid": [
+        14,
+        5
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        -384.0,
+        896.0,
+        -256.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_05",
+      "grid": [
+        15,
+        5
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        -384.0,
+        1024.0,
+        -256.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_06",
+      "grid": [
+        0,
+        6
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        -256.0,
+        -896.0,
+        -128.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_06",
+      "grid": [
+        1,
+        6
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        -256.0,
+        -768.0,
+        -128.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_06",
+      "grid": [
+        2,
+        6
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        -256.0,
+        -640.0,
+        -128.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_06",
+      "grid": [
+        3,
+        6
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        -256.0,
+        -512.0,
+        -128.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_06",
+      "grid": [
+        4,
+        6
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        -256.0,
+        -384.0,
+        -128.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_06",
+      "grid": [
+        5,
+        6
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        -256.0,
+        -256.0,
+        -128.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_06",
+      "grid": [
+        6,
+        6
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        -256.0,
+        -128.0,
+        -128.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_06",
+      "grid": [
+        7,
+        6
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        -256.0,
+        0.0,
+        -128.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_06",
+      "grid": [
+        8,
+        6
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        -256.0,
+        128.0,
+        -128.0
+      ],
+      "districtId": "d07_business",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_06",
+      "grid": [
+        9,
+        6
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        -256.0,
+        256.0,
+        -128.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_06",
+      "grid": [
+        10,
+        6
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        -256.0,
+        384.0,
+        -128.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_06",
+      "grid": [
+        11,
+        6
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        -256.0,
+        512.0,
+        -128.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_06",
+      "grid": [
+        12,
+        6
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        -256.0,
+        640.0,
+        -128.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_06",
+      "grid": [
+        13,
+        6
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        -256.0,
+        768.0,
+        -128.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_06",
+      "grid": [
+        14,
+        6
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        -256.0,
+        896.0,
+        -128.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_06",
+      "grid": [
+        15,
+        6
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        -256.0,
+        1024.0,
+        -128.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_07",
+      "grid": [
+        0,
+        7
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        -128.0,
+        -896.0,
+        0.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_07",
+      "grid": [
+        1,
+        7
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        -128.0,
+        -768.0,
+        0.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_07",
+      "grid": [
+        2,
+        7
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        -128.0,
+        -640.0,
+        0.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_07",
+      "grid": [
+        3,
+        7
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        -128.0,
+        -512.0,
+        0.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_07",
+      "grid": [
+        4,
+        7
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        -128.0,
+        -384.0,
+        0.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_07",
+      "grid": [
+        5,
+        7
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        -128.0,
+        -256.0,
+        0.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_07",
+      "grid": [
+        6,
+        7
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        -128.0,
+        -128.0,
+        0.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_07",
+      "grid": [
+        7,
+        7
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        -128.0,
+        0.0,
+        0.0
+      ],
+      "districtId": "d05_coastal",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_07",
+      "grid": [
+        8,
+        7
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        -128.0,
+        128.0,
+        0.0
+      ],
+      "districtId": "d07_business",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_07",
+      "grid": [
+        9,
+        7
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        -128.0,
+        256.0,
+        0.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_07",
+      "grid": [
+        10,
+        7
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        -128.0,
+        384.0,
+        0.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_07",
+      "grid": [
+        11,
+        7
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        -128.0,
+        512.0,
+        0.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_07",
+      "grid": [
+        12,
+        7
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        -128.0,
+        640.0,
+        0.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_07",
+      "grid": [
+        13,
+        7
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        -128.0,
+        768.0,
+        0.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_07",
+      "grid": [
+        14,
+        7
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        -128.0,
+        896.0,
+        0.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_07",
+      "grid": [
+        15,
+        7
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        -128.0,
+        1024.0,
+        0.0
+      ],
+      "districtId": "d09_romantic",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_08",
+      "grid": [
+        0,
+        8
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        0.0,
+        -896.0,
+        128.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_08",
+      "grid": [
+        1,
+        8
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        0.0,
+        -768.0,
+        128.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_08",
+      "grid": [
+        2,
+        8
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        0.0,
+        -640.0,
+        128.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_08",
+      "grid": [
+        3,
+        8
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        0.0,
+        -512.0,
+        128.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_08",
+      "grid": [
+        4,
+        8
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        0.0,
+        -384.0,
+        128.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_08",
+      "grid": [
+        5,
+        8
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        0.0,
+        -256.0,
+        128.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_08",
+      "grid": [
+        6,
+        8
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        0.0,
+        -128.0,
+        128.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_08",
+      "grid": [
+        7,
+        8
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        0.0,
+        0.0,
+        128.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_08",
+      "grid": [
+        8,
+        8
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        0.0,
+        128.0,
+        128.0
+      ],
+      "districtId": "d04_nature",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_08",
+      "grid": [
+        9,
+        8
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        0.0,
+        256.0,
+        128.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_08",
+      "grid": [
+        10,
+        8
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        0.0,
+        384.0,
+        128.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_08",
+      "grid": [
+        11,
+        8
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        0.0,
+        512.0,
+        128.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_08",
+      "grid": [
+        12,
+        8
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        0.0,
+        640.0,
+        128.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_08",
+      "grid": [
+        13,
+        8
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        0.0,
+        768.0,
+        128.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_08",
+      "grid": [
+        14,
+        8
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        0.0,
+        896.0,
+        128.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_08",
+      "grid": [
+        15,
+        8
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        0.0,
+        1024.0,
+        128.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_09",
+      "grid": [
+        0,
+        9
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        128.0,
+        -896.0,
+        256.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_09",
+      "grid": [
+        1,
+        9
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        128.0,
+        -768.0,
+        256.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_09",
+      "grid": [
+        2,
+        9
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        128.0,
+        -640.0,
+        256.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_09",
+      "grid": [
+        3,
+        9
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        128.0,
+        -512.0,
+        256.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_09",
+      "grid": [
+        4,
+        9
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        128.0,
+        -384.0,
+        256.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_09",
+      "grid": [
+        5,
+        9
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        128.0,
+        -256.0,
+        256.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_09",
+      "grid": [
+        6,
+        9
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        128.0,
+        -128.0,
+        256.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_09",
+      "grid": [
+        7,
+        9
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        128.0,
+        0.0,
+        256.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_09",
+      "grid": [
+        8,
+        9
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        128.0,
+        128.0,
+        256.0
+      ],
+      "districtId": "d04_nature",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_09",
+      "grid": [
+        9,
+        9
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        128.0,
+        256.0,
+        256.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_09",
+      "grid": [
+        10,
+        9
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        128.0,
+        384.0,
+        256.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_09",
+      "grid": [
+        11,
+        9
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        128.0,
+        512.0,
+        256.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_09",
+      "grid": [
+        12,
+        9
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        128.0,
+        640.0,
+        256.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_09",
+      "grid": [
+        13,
+        9
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        128.0,
+        768.0,
+        256.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_09",
+      "grid": [
+        14,
+        9
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        128.0,
+        896.0,
+        256.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_09",
+      "grid": [
+        15,
+        9
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        128.0,
+        1024.0,
+        256.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_10",
+      "grid": [
+        0,
+        10
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        256.0,
+        -896.0,
+        384.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_10",
+      "grid": [
+        1,
+        10
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        256.0,
+        -768.0,
+        384.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_10",
+      "grid": [
+        2,
+        10
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        256.0,
+        -640.0,
+        384.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_10",
+      "grid": [
+        3,
+        10
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        256.0,
+        -512.0,
+        384.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_10",
+      "grid": [
+        4,
+        10
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        256.0,
+        -384.0,
+        384.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_10",
+      "grid": [
+        5,
+        10
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        256.0,
+        -256.0,
+        384.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_10",
+      "grid": [
+        6,
+        10
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        256.0,
+        -128.0,
+        384.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_10",
+      "grid": [
+        7,
+        10
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        256.0,
+        0.0,
+        384.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_10",
+      "grid": [
+        8,
+        10
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        256.0,
+        128.0,
+        384.0
+      ],
+      "districtId": "d04_nature",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_10",
+      "grid": [
+        9,
+        10
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        256.0,
+        256.0,
+        384.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_10",
+      "grid": [
+        10,
+        10
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        256.0,
+        384.0,
+        384.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_10",
+      "grid": [
+        11,
+        10
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        256.0,
+        512.0,
+        384.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_10",
+      "grid": [
+        12,
+        10
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        256.0,
+        640.0,
+        384.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_10",
+      "grid": [
+        13,
+        10
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        256.0,
+        768.0,
+        384.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_10",
+      "grid": [
+        14,
+        10
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        256.0,
+        896.0,
+        384.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_10",
+      "grid": [
+        15,
+        10
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        256.0,
+        1024.0,
+        384.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_11",
+      "grid": [
+        0,
+        11
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        384.0,
+        -896.0,
+        512.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_11",
+      "grid": [
+        1,
+        11
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        384.0,
+        -768.0,
+        512.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_11",
+      "grid": [
+        2,
+        11
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        384.0,
+        -640.0,
+        512.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_11",
+      "grid": [
+        3,
+        11
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        384.0,
+        -512.0,
+        512.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_11",
+      "grid": [
+        4,
+        11
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        384.0,
+        -384.0,
+        512.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_11",
+      "grid": [
+        5,
+        11
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        384.0,
+        -256.0,
+        512.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_11",
+      "grid": [
+        6,
+        11
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        384.0,
+        -128.0,
+        512.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_11",
+      "grid": [
+        7,
+        11
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        384.0,
+        0.0,
+        512.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_11",
+      "grid": [
+        8,
+        11
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        384.0,
+        128.0,
+        512.0
+      ],
+      "districtId": "d04_nature",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_11",
+      "grid": [
+        9,
+        11
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        384.0,
+        256.0,
+        512.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_11",
+      "grid": [
+        10,
+        11
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        384.0,
+        384.0,
+        512.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_11",
+      "grid": [
+        11,
+        11
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        384.0,
+        512.0,
+        512.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_11",
+      "grid": [
+        12,
+        11
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        384.0,
+        640.0,
+        512.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_11",
+      "grid": [
+        13,
+        11
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        384.0,
+        768.0,
+        512.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_11",
+      "grid": [
+        14,
+        11
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        384.0,
+        896.0,
+        512.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_11",
+      "grid": [
+        15,
+        11
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        384.0,
+        1024.0,
+        512.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_12",
+      "grid": [
+        0,
+        12
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        512.0,
+        -896.0,
+        640.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_12",
+      "grid": [
+        1,
+        12
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        512.0,
+        -768.0,
+        640.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_12",
+      "grid": [
+        2,
+        12
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        512.0,
+        -640.0,
+        640.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_12",
+      "grid": [
+        3,
+        12
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        512.0,
+        -512.0,
+        640.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_12",
+      "grid": [
+        4,
+        12
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        512.0,
+        -384.0,
+        640.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_12",
+      "grid": [
+        5,
+        12
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        512.0,
+        -256.0,
+        640.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_12",
+      "grid": [
+        6,
+        12
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        512.0,
+        -128.0,
+        640.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_12",
+      "grid": [
+        7,
+        12
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        512.0,
+        0.0,
+        640.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_12",
+      "grid": [
+        8,
+        12
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        512.0,
+        128.0,
+        640.0
+      ],
+      "districtId": "d04_nature",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_12",
+      "grid": [
+        9,
+        12
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        512.0,
+        256.0,
+        640.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_12",
+      "grid": [
+        10,
+        12
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        512.0,
+        384.0,
+        640.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_12",
+      "grid": [
+        11,
+        12
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        512.0,
+        512.0,
+        640.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_12",
+      "grid": [
+        12,
+        12
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        512.0,
+        640.0,
+        640.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_12",
+      "grid": [
+        13,
+        12
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        512.0,
+        768.0,
+        640.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_12",
+      "grid": [
+        14,
+        12
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        512.0,
+        896.0,
+        640.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_12",
+      "grid": [
+        15,
+        12
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        512.0,
+        1024.0,
+        640.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_13",
+      "grid": [
+        0,
+        13
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        640.0,
+        -896.0,
+        768.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_13",
+      "grid": [
+        1,
+        13
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        640.0,
+        -768.0,
+        768.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_13",
+      "grid": [
+        2,
+        13
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        640.0,
+        -640.0,
+        768.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_13",
+      "grid": [
+        3,
+        13
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        640.0,
+        -512.0,
+        768.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_13",
+      "grid": [
+        4,
+        13
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        640.0,
+        -384.0,
+        768.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_13",
+      "grid": [
+        5,
+        13
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        640.0,
+        -256.0,
+        768.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_13",
+      "grid": [
+        6,
+        13
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        640.0,
+        -128.0,
+        768.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_13",
+      "grid": [
+        7,
+        13
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        640.0,
+        0.0,
+        768.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_13",
+      "grid": [
+        8,
+        13
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        640.0,
+        128.0,
+        768.0
+      ],
+      "districtId": "d04_nature",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_13",
+      "grid": [
+        9,
+        13
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        640.0,
+        256.0,
+        768.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_13",
+      "grid": [
+        10,
+        13
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        640.0,
+        384.0,
+        768.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_13",
+      "grid": [
+        11,
+        13
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        640.0,
+        512.0,
+        768.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_13",
+      "grid": [
+        12,
+        13
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        640.0,
+        640.0,
+        768.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_13",
+      "grid": [
+        13,
+        13
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        640.0,
+        768.0,
+        768.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_13",
+      "grid": [
+        14,
+        13
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        640.0,
+        896.0,
+        768.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_13",
+      "grid": [
+        15,
+        13
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        640.0,
+        1024.0,
+        768.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_14",
+      "grid": [
+        0,
+        14
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        768.0,
+        -896.0,
+        896.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_14",
+      "grid": [
+        1,
+        14
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        768.0,
+        -768.0,
+        896.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_14",
+      "grid": [
+        2,
+        14
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        768.0,
+        -640.0,
+        896.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_14",
+      "grid": [
+        3,
+        14
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        768.0,
+        -512.0,
+        896.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_14",
+      "grid": [
+        4,
+        14
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        768.0,
+        -384.0,
+        896.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_14",
+      "grid": [
+        5,
+        14
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        768.0,
+        -256.0,
+        896.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_14",
+      "grid": [
+        6,
+        14
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        768.0,
+        -128.0,
+        896.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_14",
+      "grid": [
+        7,
+        14
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        768.0,
+        0.0,
+        896.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_14",
+      "grid": [
+        8,
+        14
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        768.0,
+        128.0,
+        896.0
+      ],
+      "districtId": "d04_nature",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_14",
+      "grid": [
+        9,
+        14
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        768.0,
+        256.0,
+        896.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_14",
+      "grid": [
+        10,
+        14
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        768.0,
+        384.0,
+        896.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_14",
+      "grid": [
+        11,
+        14
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        768.0,
+        512.0,
+        896.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_14",
+      "grid": [
+        12,
+        14
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        768.0,
+        640.0,
+        896.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_14",
+      "grid": [
+        13,
+        14
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        768.0,
+        768.0,
+        896.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_14",
+      "grid": [
+        14,
+        14
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        768.0,
+        896.0,
+        896.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_14",
+      "grid": [
+        15,
+        14
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        768.0,
+        1024.0,
+        896.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_00_15",
+      "grid": [
+        0,
+        15
+      ],
+      "boundsBlenderXY": [
+        -1024.0,
+        896.0,
+        -896.0,
+        1024.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_01_15",
+      "grid": [
+        1,
+        15
+      ],
+      "boundsBlenderXY": [
+        -896.0,
+        896.0,
+        -768.0,
+        1024.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_02_15",
+      "grid": [
+        2,
+        15
+      ],
+      "boundsBlenderXY": [
+        -768.0,
+        896.0,
+        -640.0,
+        1024.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_03_15",
+      "grid": [
+        3,
+        15
+      ],
+      "boundsBlenderXY": [
+        -640.0,
+        896.0,
+        -512.0,
+        1024.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_04_15",
+      "grid": [
+        4,
+        15
+      ],
+      "boundsBlenderXY": [
+        -512.0,
+        896.0,
+        -384.0,
+        1024.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_05_15",
+      "grid": [
+        5,
+        15
+      ],
+      "boundsBlenderXY": [
+        -384.0,
+        896.0,
+        -256.0,
+        1024.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_06_15",
+      "grid": [
+        6,
+        15
+      ],
+      "boundsBlenderXY": [
+        -256.0,
+        896.0,
+        -128.0,
+        1024.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_07_15",
+      "grid": [
+        7,
+        15
+      ],
+      "boundsBlenderXY": [
+        -128.0,
+        896.0,
+        0.0,
+        1024.0
+      ],
+      "districtId": "d10_adventure",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_08_15",
+      "grid": [
+        8,
+        15
+      ],
+      "boundsBlenderXY": [
+        0.0,
+        896.0,
+        128.0,
+        1024.0
+      ],
+      "districtId": "d04_nature",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_09_15",
+      "grid": [
+        9,
+        15
+      ],
+      "boundsBlenderXY": [
+        128.0,
+        896.0,
+        256.0,
+        1024.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_10_15",
+      "grid": [
+        10,
+        15
+      ],
+      "boundsBlenderXY": [
+        256.0,
+        896.0,
+        384.0,
+        1024.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_11_15",
+      "grid": [
+        11,
+        15
+      ],
+      "boundsBlenderXY": [
+        384.0,
+        896.0,
+        512.0,
+        1024.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_12_15",
+      "grid": [
+        12,
+        15
+      ],
+      "boundsBlenderXY": [
+        512.0,
+        896.0,
+        640.0,
+        1024.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_13_15",
+      "grid": [
+        13,
+        15
+      ],
+      "boundsBlenderXY": [
+        640.0,
+        896.0,
+        768.0,
+        1024.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_14_15",
+      "grid": [
+        14,
+        15
+      ],
+      "boundsBlenderXY": [
+        768.0,
+        896.0,
+        896.0,
+        1024.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    },
+    {
+      "id": "chunk_15_15",
+      "grid": [
+        15,
+        15
+      ],
+      "boundsBlenderXY": [
+        896.0,
+        896.0,
+        1024.0,
+        1024.0
+      ],
+      "districtId": "d12_fantasy",
+      "sizeMeters": 128.0
+    }
+  ]
+}
