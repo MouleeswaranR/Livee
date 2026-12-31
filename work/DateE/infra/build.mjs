@@ -18,6 +18,7 @@ function FamilyRpc(ctx, logger, nk, payload) { return DateE.family(ctx, logger, 
 function MemRpc(ctx, logger, nk, payload) { return DateE.memories(ctx, logger, nk, payload); }
 function WorldRpc(ctx, logger, nk, payload) { return DateE.world(ctx, logger, nk, payload); }
 function EconomyRpc(ctx, logger, nk, payload) { return DateE.economy(ctx, logger, nk, payload); }
+function Pilot14Rpc(ctx, logger, nk, payload) { return DateE.pilot14(ctx, logger, nk, payload); }
 function CafeInit(ctx, logger, nk, params) { return DateE.cafeMatch.matchInit(ctx, logger, nk, params); }
 function CafeJoinAttempt(ctx, logger, nk, dispatcher, tick, state, presence, metadata) { return DateE.cafeMatch.matchJoinAttempt(ctx, logger, nk, dispatcher, tick, state, presence, metadata); }
 function CafeJoin(ctx, logger, nk, dispatcher, tick, state, presences) { return DateE.cafeMatch.matchJoin(ctx, logger, nk, dispatcher, tick, state, presences); }
@@ -45,6 +46,7 @@ function InitModule(ctx, logger, nk, initializer) {
   initializer.registerRpc("mem_v10", MemRpc);
   initializer.registerRpc("world_v11", WorldRpc);
   initializer.registerRpc("economy_v12", EconomyRpc);
+  initializer.registerRpc("pilot14_v14", Pilot14Rpc);
   initializer.registerMatch("cafe_v3", {
     matchInit: CafeInit,
     matchJoinAttempt: CafeJoinAttempt,

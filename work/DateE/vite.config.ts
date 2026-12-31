@@ -1,8 +1,33 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { parseNakamaConfig } from './shared/hosting.ts'
+
+function dateeHostingPlugin(mode: string): Plugin {
+  let isHosted = false
+  return {
+    name: 'datee-hosting-guard',
+    configResolved(cfg) {
+      const env = loadEnv(mode, process.cwd(), 'VITE_')
+      const parsed = parseNakamaConfig({
+        mode: cfg.mode,
+        host: env.VITE_NAKAMA_HOST || process.env.VITE_NAKAMA_HOST,
+        serverKey: env.VITE_NAKAMA_SERVER_KEY || process.env.VITE_NAKAMA_SERVER_KEY
+      })
+      isHosted = parsed.hosted
+    },
+    generateBundle() {
+      if (!isHosted) return
+      const headersPath = resolve('deploy/cloudflare-pages.headers.example')
+      if (existsSync(headersPath)) {
+        this.emitFile({ type: 'asset', fileName: '_headers', source: readFileSync(headersPath, 'utf8') })
+      }
+    }
+  }
+}
 
 function dateeSwPlugin(): Plugin {
   return {
@@ -88,12 +113,12 @@ self.addEventListener("fetch", event => {
   }
 }
 
-export default defineConfig({
-  root: 'web', plugins: [react(), tailwind(), dateeSwPlugin()], assetsInclude: ['**/*.glb'],
+export default defineConfig(({ mode }) => ({
+  root: 'web', plugins: [dateeHostingPlugin(mode), react(), tailwind(), dateeSwPlugin()], assetsInclude: ['**/*.glb'],
   server: {
     host: '127.0.0.1', port: 5173, strictPort: true,
     fs: { allow: ['web', 'shared', 'node_modules'], deny: ['**/.local/**','**/.env*','**/.git/**'] }
   },
   preview: { host: '127.0.0.1', strictPort: true },
   build: { outDir: resolve('dist'), emptyOutDir: true }
-})
+}))

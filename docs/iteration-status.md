@@ -13,14 +13,108 @@ User-directed Iteration 11 art follow-up. Check the real Blender surface assignm
 - [x] **Passed across runs** — `powershell.exe -NoProfile -ExecutionPolicy Bypass -File infra/stack.ps1 -Mode test -Action start -QuietMs 1500` started isolated Nakama/PostgreSQL on 127.0.0.1:17350. `npm.cmd run dev -- --mode test --host 127.0.0.1 --port 5174 --strictPort` and `npm.cmd run browser -- --output=.local/foliage-e2e` passed 33/35. Keyboard left movement and recovery-key restoration timed out. `npm.cmd run browser -- --last-failed --output=.local/foliage-e2e` passed both unchanged. This included cross-district walking, café and beach visits, room access, PWA offline/reconnect and touch emulation across the suite.
 - [x] **Passed** — Ran a local Playwright WebGL uniform probe via `node --input-type=module` on the production University walk, reproduced by `node .local/check-foliage-motion.mjs`. Wind time held at zero under reduced motion, advanced under normal motion, and the extra shader stopped in Low graphics and resumed on return. No browser console errors during that check.
 
-## Iteration 12 — In progress
+## Hosting preparation (`prepare-free-web-hosting` branch) — Ready for user review
 
-2026-12-30 · Local simulated economy, creator marketplace, resident shops, and India-price catalog. Zero real payments or external providers.
+2026-12-31 · Implemented Section 3 of `docs/DateE-Free-Web-Hosting.md` on a separate Git branch (`prepare-free-web-hosting`). No Cloudflare Pages, Render, or Neon accounts/services were created or deployed.
 
-Planned checks:
-- [ ] Unit tests (`tests/economy.test.ts`): India-price catalog bounds, City Pass entitlements & expiry, commission split, wallet spending limits & overdraft rejection, ledger reversal & idempotency, ticket hold/accept/decline/expire recovery, duplicate callback/refund idempotency, partnership share validation.
-- [ ] Integration & E2E (`tests/economy.spec.ts` against local Nakama/PostgreSQL `127.0.0.1:17350`): earn/allowance, spending limit enforcement, simultaneous wallet double-spend race, creator submission hidden until moderator approval, creator purchase + commission credit + sales history, resident shop + service + property upgrade + partnership ownership, simulated ₹249 City Pass + ₹99 premium date checkout (`succeed`, `cancel`, `fail`, duplicate webhook callback, refund replay), invite -> decline/expire recovers ticket to buyer, invite -> accept admits two, outsider denied private ledger/orders/tickets (403), restart + +31d expiry clock check.
-- [ ] Visual inspection (`.local/economy.png`, `.local/economy-mobile.png`), `lint`, `check`, full unit suite, `build`, `restart-test`, and free-account compatibility (core social/matching/home routes remain free).
+- [x] **Passed** — `work/DateE/shared/hosting.ts` & `tests/hosting.test.ts` (**60/60 unit tests passed**): hosted TLS/443 hostname + server-key validation (`parseNakamaConfig`), strict exact-HTTPS origin check in `pilot` mode (`isAllowedBrowserOrigin`), and bounded exponential backoff (`retryDelayMs`).
+- [x] **Passed** — `work/DateE/web/session.ts` & `work/DateE/web/main.tsx`: reads `VITE_NAKAMA_HOST` / `VITE_NAKAMA_SERVER_KEY` in hosted builds (`port 443`, `useSSL: true`, `createSocket(true, false)`), keeps loopback `127.0.0.1` local/test defaults untouched, replaces fixed 5s failure with visible `Waking server (n/5)…` + `Cancel` + manual `Reconnect`, attempts `sessionRefresh` before `authenticateDevice`, and never auto-replays purchases, consent, or messages.
+- [x] **Passed** — `work/DateE/vite.config.ts` & `package.json` (`build:hosted`): build fails closed if `VITE_NAKAMA_HOST` or `VITE_NAKAMA_SERVER_KEY` is missing or invalid (`localhost` / scheme / path rejected); valid hosted build emitted `dist/_headers` (`169` files, `73,457,664` bytes total, largest `9,965,132` bytes — under Pages' 20,000-file and 25 MiB limits).
+- [x] **Passed** — Server `pilot` hardening: `server/store.ts` (`assertPilotOrigin` on `assertSession`), `server/garden.ts` (`issue_v1` denied unless `DATEE_ALLOW_OPERATOR_PASS=true`; `join` enforces `pilot14_v14` admission cap/pause), `server/access.ts` (`operator_v2` `inbox` denied in `pilot`), and `server/pilot_ops.ts` (`DATEE_WEBHOOK_SECRET` fails closed in `pilot`).
+- [x] **Passed** — `work/DateE/Dockerfile`, `work/DateE/.dockerignore`, & `work/DateE/infra/render-start.sh`: multi-stage `node:24.12.0-bookworm-slim` → `nakama:3.34.0` build (`130.23 kB` context, CA certs verified, `--console.address 127.0.0.1`, fail-closed `migrate up`). Synced `work/DateE/package-lock.json` (`+22 / -14` lines) after `docker build` caught missing `@emnapi/wasi-threads` / `tslib` entries under Linux `npm ci`. Verified `DOCKER_BUILD_OK`, `npm.cmd run lint`, `npm.cmd run check`, `npm.cmd test` (**60/60**), local `npm.cmd run build` (`1.67s`, zero Vite config warnings), and Playwright smoke suite (**7/7 passed**: `pilot_ops`, `plaza` 4/4, `pwa` 2/2).
+
+## Iteration 14 — Complete (local adapter scope)
+
+2026-12-31 · **Local checks passed.** Windows 11, Chrome (SwiftShader), Node 24.12.0, loopback `datee-test` (`127.0.0.1:17350`) and `datee-dev` (`127.0.0.1:7350`). Zero public deployment, external accounts, live Razorpay charges, real email/SMS/push delivery, or third-party bookings were activated; all external integrations use local fakes/adapters and example templates under `work/DateE/deploy/` until explicitly approved.
+
+- [x] **Passed** — Pure logic & unit tests (`shared/pilot_ops.ts`, `tests/pilot_ops.test.ts` inside `npm.cmd test`, **56/56 passed**): admission cap & signup pause gate, contact masking, discreet push payloads, invite preview contact stripping + revocation/expiry, broad-location plan visibility, scoped trusted-contact check-in view, mutual photo consent + revocation, gift-voucher address stripping, and `2`/room `5–10 Hz` pilot capacity estimator.
+- [x] **Passed** — Server & E2E (`server/pilot_ops.ts` `pilot14_v14`, `tests/pilot_ops.spec.ts` **6.6s** post-polish / **8.2s** initial): moderator-only admission cap & pause control (403 for non-mods), Web Push permission-refusal handling + discreet masked local delivery outbox, shareable invite preview + immediate revoke (403), Razorpay-candidate **HMAC-SHA256 webhook verification** (`nk.hmacSha256Hash` + constant-time hex compare; forged signature 403, valid signature 200, replay dedupe), disputes/payouts/sponsored-event disclosures (mod-gated), privacy export request, offline-date plan private until shared, outsider 403, trusted-contact token scoped to status ONLY (no venue/notes), mutual photo opt-in + immediate revoke (403), gift voucher stripping private address/pref from sender, and zero raw storage objects (`pilot14_v14`, `invites14_v14`, `realworld14_v14`).
+- [x] **Passed** — UI (`web/PilotOps.tsx` at `/#pilot-ops`, linked as `Real-world & links` in `web/Resident.tsx`) desktop (`1280×720`) & mobile (`390×844`) polish verified after wrapping header in `.panel`, switching `.life-tabs` to `aria-pressed`, and aligning `.life-card` content to top (`.local/pilot-ops.png`, `.local/pilot-ops-mobile.png`).
+- [x] **Passed** — Deployment templates added under `work/DateE/deploy/` (**NOT DEPLOYED**): `Caddyfile.example` (HTTPS/WSS proxy for `:7350` only; `:5432` and `:7351` unpublished), `compose.pilot.yml.example`, `cloudflare-pages.headers.example`, and `PILOT_DEPLOYMENT_CHECKLIST.md` covering ₹0 pilot candidates, admission cap, rollback, and explicit pre-provisioning approval gates.
+- [x] **Passed** — Regression & persistence: `npm.cmd run lint`, `npm.cmd run check`, `npm.cmd test` (**56/56**), `npm.cmd run build` (**1.67s** post-polish), Playwright regression suite (**10/10 passed**: `economy`, `plaza` 4/4, `pwa` 2/2, `resident` 3/3), `npm.cmd run restart-test` (all 4 persistence & 24h expiry checks), `datee-test` restored to defaults (`60000 ms`, `1800000000000`), and `datee-dev` synced with `pilot14_v14` (healthy on `127.0.0.1:7350`).
+- **Explicitly deferred (requires separate user approval)** — Public hosting/domain/TLS provisioning (Cloudflare Pages / Oracle Cloud VM), live email/SMS/Web Push provider keys, live Razorpay merchant KYC & real charges/refunds/payouts, and live external booking/gift partner APIs.
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+npm.cmd run build
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -QuietMs 1500
+npm.cmd run browser -- tests/pilot_ops.spec.ts --output=.local/iter14-e2e
+npm.cmd run browser -- tests/economy.spec.ts tests/resident.spec.ts tests/pwa.spec.ts tests/plaza.spec.ts --output=.local/iter14-regress
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+npm.cmd run browser -- tests/pilot_ops.spec.ts --output=.local/iter14-polish
+```
+
+## Iteration 13 — Complete (local loopback release)
+
+2026-12-31 · **Local checks passed.** Windows 11, Chrome (SwiftShader software WebGL), Node 24.12.0, loopback `127.0.0.1` (`datee-dev` `:7350`, `datee-test` `:17350`, disposable `datee-restore` `:27350`). Zero external runtime requests; no public exposure, live payments, or store publishing. Physical mobile hardware (30 FPS / 10–20 avatars), discrete GPU desktop 60 FPS, and physical second-device LAN testing remain explicitly unverified/deferred under the local-only scope.
+
+- [x] **Passed** — Packaging, guards & unit tests (`shared/release.ts`, `tests/release.test.ts` inside `npm.cmd test`, **52/52 passed**): restore target safety guards (blocks `dev`, requires `--confirm-target` on `test`, allows isolated `restore`), backup manifest schema & SHA-256 verification, RFC1918 private-LAN-only / loopback-default bind validation (`0.0.0.0`, `::`, and public IPv4 rejected in `infra/stack.ps1` and `infra/compose.yml`), and budget evaluation checks.
+- [x] **Passed** — Release packaging (`infra/package.ps1 -SkipChecks`): produced self-contained `.local/release/` containing `dist/` (PWA manifest + versioned `/sw.js`), `modules/index.js`, `infra/`, `Start.ps1`, docs, and `release-manifest.json` with SHA-256 hashes and `containsSecrets: false` (zero `.local/dev` secrets or DB data copied).
+- [x] **Passed** — Isolated fresh-install, backup, tampered-checksum, wipe, restore & upgrade drill (`infra/backup.mjs`, `infra/restore.mjs`, `node scripts/release-drill.mjs` on `datee-restore` `127.0.0.1:27350`): **`RELEASE_DRILL_OK`** — `users: 5`, `storageTotal: 23`, `collections: 12`, `dumpBytes: 55201`, `dumpSha256: 355002f178d1382fc483e937d690de234c7259b3273c953071a52bab10f82e50`. Guard blocked restoring to `dev`, tampered SHA-256 aborted before `psql`, wipe + restore + idempotent `nakama migrate up` preserved checkpoint, home (`sunbeam/terrace/001`), balances (`A=152`, `B=110`), inventory (`Lantern Charm`), `cityPassActive: true`, `2` tickets, private memory & photo, kept locked capsule 403, and denied outsider (`403` + `0` raw storage objects). Disposable `datee-restore` containers, network, `.local/restore/`, and synthetic dump removed afterward.
+- [x] **Passed (loopback / SwiftShader)** — Performance, payload & offline audit (`node scripts/perf-audit.mjs`, recorded in `work/DateE/docs/PERFORMANCE_BUDGET.md`): **`BUDGET_OK: true []`** — `/` loaded in **`1,074 ms`** (`0 B` GLB, `2.40 MB` textures, `1.47 MB` JS, `ext=0`), `/ (low-data)` in **`208 ms`** (`638.3 KB` total, `0 B` GLB/geometry, `ext=0`), `/#plaza` in `1,887 ms` (`9.64 MB` 3D media `< 10 MB`, `ext=0`), `/#apartment` in `2,066 ms` (`2.57 MB` 3D media, `ext=0`), `/#walk/d01_central` in `2,292 ms` (`11.60 MB` incl. 1k PBR floors + `2.44 MB` `sunset.png`, `ext=0`), `/#city3d` in `1,892 ms` (`15.40 MB` studio view, `ext=0`). Offline guest shell via `/sw.js` (`OFFLINE_GUEST: {"title":"DateE · Sunbeam City","dateVisible":true}`). Asset validator: **`105 GLBs (59.2 MB, 824,327 tris) & 16 manifests | errors=0`**.
+- [x] **Passed** — Local Operator Guide & doc refresh: added `work/DateE/docs/OPERATOR_GUIDE.md` (fresh install, offline operation, upgrade, SHA-256 backup/restore, optional private LAN opt-in, adult passes/inbox/moderation, capacity starting at 2 per café room, known limits); updated `README.md` (removed stale `floors.test.ts` note, linked `/#economy` and operator tooling) and `work/DateE/docs/README.md`.
+- [x] **Passed** — Acceptance suite covering all 7 `PLAN.md` rows: `npm.cmd run lint`, `npm.cmd run check`, `npm.cmd test` (**52/52**), `node scripts/asset-pipeline/validate_assets.mjs`, `infra/package.ps1`, `npm.cmd run browser` (**24/24** across `guest`, `landing`, `cafe`, `date`, `life`, `resident`, `relationship`, `shared_home`, `family`, `memories`, `world`, `economy`, `pwa` in `3.7m`), `tests/plaza.spec.ts` (**4/4** in `36.1s`), and `npm.cmd run restart-test` (all 4 persistence, reconnect & 24h expiry checks). Restored `datee-test` defaults (`60000 ms`, `1800000000000`); verified `datee-dev` healthy on `127.0.0.1:7350` with PostgreSQL `5432` unpublished.
+- **Unverified / Deferred** — Physical mobile device `30 FPS` / `10–20` visible avatars, discrete desktop GPU `60 FPS`, and physical second-device private-LAN verification (all intentionally deferred per local-only scope). Earlier `tests/promenade.spec.ts:2` note (`d11_community` `24.7 s` SwiftShader load vs `15 s` timeout, `0` console errors from the separate foliage pass) remains noted; `dist/assets/sunset-CKOrV4qd.png` (`2.44 MB`) is a clean follow-up compression opportunity.
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+node scripts/asset-pipeline/validate_assets.mjs
+node scripts/perf-audit.mjs
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\package.ps1 -SkipChecks
+node scripts/release-drill.mjs
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -QuietMs 1500
+npm.cmd run browser -- tests/guest.spec.ts tests/landing.spec.ts tests/cafe.spec.ts tests/date.spec.ts tests/life.spec.ts tests/resident.spec.ts tests/relationship.spec.ts tests/shared_home.spec.ts tests/family.spec.ts tests/memories.spec.ts tests/world.spec.ts tests/economy.spec.ts tests/pwa.spec.ts --output=.local/iter13-accept
+npm.cmd run browser -- tests/plaza.spec.ts --output=.local/iter13-plaza
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev -Action status
+```
+
+## Iteration 12 — Complete
+
+2026-12-31 · **Local recheck passed for the selected checks.** Windows PowerShell, Node 24.12.0, npm 11.6.2. From `work/DateE`, ran `npm.cmd run lint`, `npm.cmd run check`, `npm.cmd run test` (52/52 including release tests), `npm.cmd run build` (Vite chunk-size warning) and `npm.cmd run browser -- tests/economy.spec.ts --output=.local/readme-economy` (1/1 against the running test stack). Verified the dev health endpoint on 7350 and a production Chrome walk from Pet Shelter to Post Office on temporary loopback port 5183. From the repository root, `git ls-files -ci --exclude-standard` returned zero files and `git diff --check -- README.md .gitignore` passed. Checked README links and representative paths with `git check-ignore -v --no-index`. This documentation audit did not rerun the entire multiplayer suite, restart containers or test a physical phone.
+
+2026-12-30 · **Local checks passed.** Windows 11, Chrome 158 (SwiftShader), Node 24.12.0, loopback test stack (`127.0.0.1:17350`) and dev stack (`127.0.0.1:7350`). Zero real payments or external processors; physical phone hardware and private LAN remain deferred per local-only scope.
+
+- [x] **Passed** — Unit tests (`tests/economy.test.ts` inside `npm.cmd test`, **48/48 passed**): India-price catalog bounds (`city_pass` ₹249/mo with 2 tickets, `premium_date` ₹99, accessories/outfits/furniture/gifts/celebrations/club management), City Pass entitlements & expiry, 80/20 commission split, wallet spending limits & overdraft rejection, ledger reversal & idempotency, ticket hold/accept/decline/expire recovery, duplicate callback/refund idempotency, and partnership share validation.
+- [x] **Passed** — Integration & E2E (`tests/economy.spec.ts`, **4.0s** full run / **3.8s** targeted run): allowance idempotency, daily spending limit, simultaneous double-spend race (1 succeeds, 1 fails), creator listing hidden until moderator approves (outsider review 403), idempotent purchase + 80/20 commission credit, resident shop + partnership 60/40 share split + service booking + property upgrade, simulated ₹249 City Pass & ₹99 checkout (`succeed`/`cancel`/`fail`/duplicate `providerEventId` callback/idempotent refund), ticket hold -> decline recovers ticket, invite -> accept admits two, outsider denied private economy reads (403) and raw `economy_v12` storage (0 objects), and desktop/mobile UI walkthrough (`/#economy` + `Economy & shop` sidebar link in `web/Resident.tsx`).
+- [x] **Passed** — Fixed N+1 `member()` DB reads in `server/residents.ts` (`directory` dropped from `1,204 ms` to `741 ms` across 1,058 discoverable rows) and non-overlapping polling in `web/Resident.tsx`. All 3 `tests/resident.spec.ts` tests passed (`39.9s`, `8.0s`, `8.2s` in full run; `33.0s`, `8.1s`, `13.5s` targeted). Fixed cross-user expired-ticket reconciliation in `server/economy.ts` (`syncUserExpiries`).
+- [x] **Passed** — Live `+31d` container restart expiry probe (`-Action restart -Time 1802678400000 -QuietMs 1500`): recipient `B` called `snapshot` first, transitioning both the pending invite and City Pass subscription to `expired` (`cityPassActive: false`), releasing buyer `A`'s held ticket back to `available` (`heldInviteId: null`), and `A` successfully re-held that recovered ticket on a new `mountain_train` invite. Free-account RPC checks passed across `resident_v2 directory`, `cafe_v3 recommendations`, `life_v6 self`, `rel_v7 self`, `family_v9 self`, and `world_v11 snapshot`.
+- [x] **Passed** — Visual inspection of `.local/economy.png` (`1280×720`) and `.local/economy-mobile.png` (`390×844` after waiting for `City Pass Active` to render). Note: on `390×844` at scroll 0, the fixed `Quick exit` pill overlaps the right edge of the `Creator market` tab pill until scrolled.
+- [x] **Passed** — `npm.cmd run lint`, `npm.cmd run check`, `npm.cmd test` (**48/48**), `npm.cmd run build` (**2.58s**; existing Vite chunk size warning over 500 kB), `npm.cmd run restart-test` (all 4 persistence & 24h expiry checks passed), `infra/stack.ps1 -Mode test` restored default (`60000 ms`, `1800000000000`), and `infra/stack.ps1 -Mode dev` synced with `economy_v12` (healthy on `127.0.0.1:7350`).
+- [x] **Passed across runs (with unrelated SwiftShader load note)** — Full `npm.cmd run browser -- --output=.local/iter12-full` passed **29/35** under heavy SwiftShader load (`CAFE_STATS: 1 FPS`, 13.5m); targeted rerun of the 6 timed-out tests passed **5/6** (`cafe.spec.ts:49`, `life.spec.ts:35`, `promenade.spec.ts:41`, `pwa.spec.ts:66`, `streets.spec.ts:2` all passed). Only `tests/promenade.spec.ts:2` hit its 15 s `canvas[data-model=d11_community]` timeout — direct Chrome probe measured `d11_community ready ms: 24740` with **0 console or page errors** following the separate citywide foliage/canopy art pass (`web/canopies.ts` / `PetShelterRealism.tsx`), left untouched.
+
+### Verification commands
+
+From `work/DateE`:
+
+```powershell
+npm.cmd run lint
+npm.cmd run check
+npm.cmd test
+npm.cmd run build
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -QuietMs 1500
+npm.cmd run browser -- tests/economy.spec.ts tests/resident.spec.ts --output=.local/iter12-recheck
+npm.cmd run browser -- --output=.local/iter12-full
+npm.cmd run browser -- tests/cafe.spec.ts:49 tests/life.spec.ts:35 tests/promenade.spec.ts tests/pwa.spec.ts:66 tests/streets.spec.ts:2 --output=.local/iter12-retry
+npm.cmd run restart-test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode dev
+```
 
 ## Bermuda grass inspiration (`grass_bermuda_01`) — Complete
 

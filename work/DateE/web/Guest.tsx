@@ -15,6 +15,7 @@ import {FamilyView} from './Family'
 import {MemoriesView} from './Memories'
 import {WorldHub} from './WorldHub'
 import {EconomyView} from './Economy'
+import {PilotOpsView} from './PilotOps'
 import {markMilestone} from './pwa'
 const Apartment=lazy(()=>import('./Apartment'))
 const CityMapStage=lazy(()=>import('./CityMapStage'))
@@ -168,6 +169,7 @@ export function Guest({page}:{page:string}){
   if(page==='memories')return <Shell><MemoriesView/></Shell>
   if(page==='world')return <Shell><WorldHub/></Shell>
   if(page==='economy')return <Shell><EconomyView/></Shell>
+  if(page==='pilot-ops')return <Shell><PilotOpsView/></Shell>
   if(page.startsWith('showroom/'))return <Shell><ShowroomDetail id={page.slice(9)}/></Shell>
   if(['account','people','matches','safety','moderation','settings','pilot'].includes(page)||page.startsWith('person/'))return <Shell><Resident page={page}/></Shell>
   if(page.startsWith('cafe/'))return <Shell><Cafe id={page.slice(5)}/></Shell>

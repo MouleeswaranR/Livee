@@ -45,6 +45,7 @@ export const operator:nkruntime.RpcFunction=(ctx,_logger,nk,payload)=>{
     return '{}'
   }
   if(req.action==='inbox'&&uid(req.ticket)){
+    if(ctx.env.DATEE_MODE==='pilot')deny()
     const entry=get(nk,auth,'ticket-'+req.ticket)?.value
     if(!entry||entry.used||entry.expires<=clock(ctx))deny()
     return JSON.stringify({address:entry.address,code:entry.code})

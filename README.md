@@ -2,6 +2,18 @@
 
 DateE is a local-first, browser-based 3D social city built with React, TypeScript, Vite, Three.js / React Three Fiber, Nakama, and PostgreSQL. The application code and assets live under [`work/DateE`](work/DateE).
 
+## Test the app from the first page
+
+Follow the [numbered walkthrough](docs/WALKTHROUGH.md) for guest exploration, two-person visits, homes, privacy, simulated purchases and offline checks. Each step lists the browser profile and expected result.
+
+For an interactive copy with saved progress and CSV export, run these commands in PowerShell from the repository root. The checklist works offline and uses the local app on port 5173 for its links.
+
+```powershell
+Set-Location .\work\DateE
+node scripts/walkthrough.mjs
+Start-Process .\.local\walkthrough.html
+```
+
 ## Prerequisites
 
 - **Windows PowerShell 5.1+**
@@ -12,7 +24,7 @@ DateE is a local-first, browser-based 3D social city built with React, TypeScrip
 
 ## Quick Start (Full Local Stack)
 
-Start **Docker Desktop** first, then open PowerShell in the repository root:
+Start **Docker Desktop** and wait for its engine to be ready. Open PowerShell in the folder containing this README. The first launch needs internet access for missing packages and Docker images.
 
 ```powershell
 Set-Location .\work\DateE
@@ -21,7 +33,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start.ps1
 
 `Start.ps1` will:
 1. Check the Node.js and npm versions.
-2. Run `npm.cmd ci` if `node_modules` is missing.
+2. Run `npm.cmd ci` if `node_modules/.package-lock.json` is missing.
 3. Generate local dev credentials in ignored `.local/dev/` (`db.env` and `nakama.yml`).
 4. Bundle the Nakama runtime (`infra/build.mjs` → `.local/modules/index.js`).
 5. Start PostgreSQL and Nakama via Docker Compose (`datee-dev`), run migrations, and wait for health.
@@ -36,7 +48,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Actio
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Action stop
 ```
 
-Re-run `Start.ps1` after changing server code so the Nakama bundle is rebuilt and reloaded.
+### Check the installation
+
+Open [Pet Shelter Square](http://127.0.0.1:5173/#walk/d11_community) and choose **Post Office** under **Walk to…**. To check the backend, run the following in another PowerShell window.
+
+```powershell
+(Invoke-WebRequest -UseBasicParsing http://127.0.0.1:7350/healthcheck).StatusCode
+```
+
+Expect `200`. If the check fails, confirm Docker Desktop is running and use the status command above. If Vite reports port 5173 is busy, close the previous DateE server with Ctrl+C in its terminal. The app uses a fixed port. After changing server code, stop Vite and rerun `Start.ps1`. After pulling a changed lockfile, run `npm.cmd ci` from `work\DateE` first.
+
+Stopping the stack preserves local accounts and saves under `.local/dev/data`. Keep the whole `.local/dev` directory private and intact.
 
 ## Frontend-Only Preview (No Docker)
 
@@ -48,12 +70,26 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-For a production build preview:
+For a production build preview, stop the dev server first. From `work\DateE`, run the following and open the URL Vite prints.
 
 ```powershell
 npm.cmd run build
-npm.cmd run preview
+npm.cmd run preview -- --host 127.0.0.1 --port 5173
 ```
+
+## Electron Desktop App
+
+An Electron desktop wrapper lives alongside `web/` in [`work/DateE/desktop`](work/DateE/desktop) and reuses the existing web code without duplicating it:
+
+```powershell
+Set-Location .\work\DateE\desktop
+npm.cmd install
+npm.cmd run start:built   # builds ../dist and launches Electron on 127.0.0.1:5175
+npm.cmd run dev           # starts Vite (if needed) and opens Electron in dev mode
+npm.cmd run package       # writes unsigned local build to release/DateE-win32-x64/DateE.exe
+```
+
+See [`work/DateE/desktop/README.md`](work/DateE/desktop/README.md) for details, flags, and smoke-test instructions.
 
 ## Main Routes
 
@@ -70,7 +106,7 @@ Open these paths at `http://127.0.0.1:5173/`:
 | `/#avatar` | Character creator and local SVG export |
 | `/#apartment` | Apartment studio preview (`/#apartment/meadow` for Meadow Court) |
 | `/#date` | Dream date postcard generator and Secret Garden |
-| `/#matches`, `/#relationships`, `/#home`, `/#shared-home`, `/#pets`, `/#mailbox`, `/#family`, `/#memories`, `/#world` | Resident features (require local adult pilot account) |
+| `/#matches`, `/#relationships`, `/#home`, `/#shared-home`, `/#pets`, `/#mailbox`, `/#family`, `/#memories`, `/#world`, `/#economy` | Resident features (require local adult pilot account) |
 | `/#settings`, `/#moderation`, `/#pilot` | Account controls, moderation, and pilot metrics |
 
 ## Local Pilot & Operator Commands
@@ -96,21 +132,22 @@ Do not use real identities or private data in the local pilot.
 Run from `work\DateE`. Test mode uses an isolated Compose project (`datee-test`), database, port `17350`, and fixed UTC clock (`-Time`) so development data is untouched.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -Action reset
 npm.cmd run lint
 npm.cmd run check
 npm.cmd test
+npm.cmd run build
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -QuietMs 1500
 npm.cmd run browser
 npm.cmd run restart-test
-npm.cmd run build
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\stack.ps1 -Mode test -Action stop
 ```
 
 - `npm.cmd run browser` runs Playwright with installed Chrome on `http://127.0.0.1:5174`.
-- `npm.cmd run restart-test` checks persistence across a simulated container restart and clock advance on port `5176`.
+- `npm.cmd run restart-test` serves a preview on port `5176`, restarts the test containers and advances the test clock. Run it separately from browser tests. Start test mode again with the default clock before repeating the suite.
 - Asset validation: `node scripts/asset-pipeline/validate_assets.mjs`.
-- Known current issue: `npm.cmd test` currently fails `tests/floors.test.ts` because `web/floors.ts` uses an extensionless `./controls` import under Node 24's ESM runner (38/39 tests pass; Vite build/lint/tsc pass).
+- Performance & offline audit: `node scripts/perf-audit.mjs` (writes `.local/perf-report.json`).
+- Backup / restore / packaging: `node infra/backup.mjs dev`, `node infra/restore.mjs <backup-dir> restore`, `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\package.ps1`, and `node scripts/release-drill.mjs`.
+- See the [verification record](docs/iteration-status.md) for results, retries and deferred checks. Release tooling under Iteration 13 is still being verified.
 
 ## Repository Layout
 
@@ -137,6 +174,7 @@ DateE/
 
 ## More Documentation
 
+- Operator guide (install, upgrade, backup/restore, trusted LAN opt-in, moderation, limits): [`work/DateE/docs/OPERATOR_GUIDE.md`](work/DateE/docs/OPERATOR_GUIDE.md)
 - Full feature walkthrough and iteration guide: [`work/DateE/docs/README.md`](work/DateE/docs/README.md)
 - City master plan and art/performance docs: [`work/DateE/docs/CITY_MASTER_PLAN.md`](work/DateE/docs/CITY_MASTER_PLAN.md), [`work/DateE/docs/PERFORMANCE_BUDGET.md`](work/DateE/docs/PERFORMANCE_BUDGET.md)
 - Local asset licenses: [`work/DateE/assets/licenses/ASSET_LICENSES.md`](work/DateE/assets/licenses/ASSET_LICENSES.md)

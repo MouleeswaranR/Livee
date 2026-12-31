@@ -1,6 +1,7 @@
 import { decodeDate } from '../shared/city'
 import {initial} from './residents'
-import {assertSession,get,put,people,auth,permitted,pairKey} from './store'
+import {assertSession,get,put,people,auth,permitted,pairKey,list,pilot14Store} from './store'
+import {canAdmitSignup} from '../shared/pilot_ops'
 const system='00000000-0000-0000-0000-000000000000'
 const day=86400000
 function deny():never{throw {code:7,message:'This invitation is unavailable.'}}
@@ -13,8 +14,10 @@ function clock(ctx:nkruntime.Context){
   return ctx.env.DATEE_MODE==='test'?Number(ctx.env.DATEE_TIME):Date.now()
 }
 // Only the local operator with Nakama's runtime HTTP key may issue an adult pass.
+// Disabled in hosted pilot mode unless explicitly enabled by operator config.
 export const issue:nkruntime.RpcFunction=(ctx,_log,nk)=>{
   if(ctx.userId)deny()
+  if(ctx.env.DATEE_MODE==='pilot'&&ctx.env.DATEE_ALLOW_OPERATOR_PASS!=='true')deny()
   const code=nk.uuidv4()
   nk.storageWrite([write('pass-'+code,{expires:clock(ctx)+day})])
   return JSON.stringify({code})
@@ -29,6 +32,12 @@ export const garden:nkruntime.RpcFunction=(ctx,_log,nk,payload)=>{
   const mine=member(me)
   if(req.action==='join'){
     if(mine||!uid(req.code)||req.adult!==true||!['Dating','Friendship','Both'].includes(req.intent))deny()
+    if(ctx.env.DATEE_MODE==='pilot'){
+      const p14=get(nk,pilot14Store,'state')?.value as {cap?:number;paused?:boolean}|undefined
+      const cap=typeof p14?.cap==='number'?p14.cap:50
+      const paused=p14?.paused===true
+      if(!canAdmitSignup(list(nk,people).length,cap,paused).allowed)deny()
+    }
     const key='pass-'+req.code,pass=read(key)
     if(!pass||pass.value.used||pass.value.expires<=now)deny()
     nk.storageWrite([write(key,{used:true},pass.version),write('adult-'+me,{intent:req.intent,version:1}),put(people,me,initial(req.intent,req.designs))])

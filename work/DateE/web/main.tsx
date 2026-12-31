@@ -4,7 +4,7 @@ import { Bookmark, ChevronUp, CircleHelp, Compass, Heart, MapPin, Mouse, RotateC
 import '@fontsource-variable/fraunces'
 import '@fontsource-variable/nunito-sans'
 import './style.css'
-import { connect,useVisit,save } from './session'
+import { cancelConnect,connect,useVisit,save } from './session'
 import { controls } from './controls'
 import { Guest } from './Guest'
 import { QuickExit } from './Resident'
@@ -28,7 +28,7 @@ export function Pad(){
 }
 function Plaza(){
   const [canRender]=useState(webGL)
-  const {status,scene,position,reduced,notice,busy,saved}=useVisit()
+  const {status,scene,position,reduced,notice,busy,saved,wakeAttempt,maxWakeAttempts}=useVisit()
   const [panel,setPanel]=useState('')
   const modal=useRef<HTMLDialogElement>(null)
   function show(name:string){
@@ -51,6 +51,7 @@ function Plaza(){
       <a href="#" aria-label="Back to DateE" className="brand flex items-center"><span><Heart size={23} fill="currentColor"/></span>DateE</a>
       <nav className="flex items-center gap-2.5">
         {status==='Offline'? <button className="status offline" onClick={connect}>Reconnect</button>:
+          status==='Waking'? <><span role="status" className="status"><i/>Waking server ({wakeAttempt}/{maxWakeAttempts})…</span><button className="status offline" onClick={cancelConnect}>Cancel</button></>:
           <span role="status" className="status"><i/>{status}</span>}
         <button aria-label="How to play" title="How to play" onClick={()=>show('How to play')}><CircleHelp/></button>
         <button aria-label="Settings" title="Settings" onClick={()=>show('Settings')}><Settings2/></button>

@@ -10,6 +10,7 @@ export { family } from './family'
 export { memories } from './memories'
 export { world } from './world'
 export { economy } from './economy'
+export { pilot14 } from './pilot_ops'
 import { assertSession } from './store'
 const scene = plaza()
 export const handle: nkruntime.RpcFunction = (ctx, _log, nk, payload) => {

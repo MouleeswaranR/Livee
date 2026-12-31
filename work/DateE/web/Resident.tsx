@@ -11,7 +11,7 @@ import './resident.css'
 
 type Update=()=>Promise<void>
 const nav=[['account','My profile',UserRound],['people','Discover',Users],['matches','Matches',Heart],['safety','Safety',Shield],['settings','Account',Settings2],['moderation','Review',ShieldAlert],['pilot','Pilot',BarChart3]] as const
-const lifeNav=[['home','My home',Home],['city','City & clubs',Compass],['world','Districts',Compass],['showrooms','Showrooms',Sparkles],['relationships','Relationships',Heart],['shared-home','Shared home',Home],['pets','Pets',Heart],['mailbox','Mailbox',Sparkles],['family','Family',Users],['memories','Our Story',Sparkles],['economy','Economy & shop',Coins]] as const
+const lifeNav=[['home','My home',Home],['city','City & clubs',Compass],['world','Districts',Compass],['showrooms','Showrooms',Sparkles],['relationships','Relationships',Heart],['shared-home','Shared home',Home],['pets','Pets',Heart],['mailbox','Mailbox',Sparkles],['family','Family',Users],['memories','Our Story',Sparkles],['economy','Economy & shop',Coins],['pilot-ops','Real-world & links',Shield]] as const
 
 export function QuickExit(){
   const [offline,set]=useState(false)

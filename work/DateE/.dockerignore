@@ -1,0 +1,24 @@
+# Restrictive Docker build context for Render Nakama server image.
+# Only package manifests, tsconfig.json, infra/build.mjs, infra/render-start.sh, server/, and shared/ are needed.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!infra/
+!infra/build.mjs
+!infra/render-start.sh
+!shared/
+!shared/**
+!server/
+!server/**
+infra/*
+!infra/build.mjs
+!infra/render-start.sh
+**/*.test.ts
+**/*.spec.ts
+.local
+.env*
+nakama.yml
+db.env
+*.dump
+*.sql

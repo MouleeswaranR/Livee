@@ -43,6 +43,7 @@
     "lint": "eslint .",
     "check": "tsc",
     "build": "node infra/build.mjs && vite build",
+    "build:hosted": "vite build --mode hosted",
     "test": "node --test tests/*.test.ts",
     "browser": "playwright test",
     "preview": "vite preview",

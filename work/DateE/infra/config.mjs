@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 const mode = process.argv[2]
-if (!['dev','test'].includes(mode)) throw Error('Expected dev or test')
+if (!['dev','test','restore'].includes(mode)) throw Error('Expected dev, test, or restore')
 const folder = '.local/' + mode
 mkdirSync(folder, { recursive:true })
 const secret = () => randomBytes(24).toString('hex')
