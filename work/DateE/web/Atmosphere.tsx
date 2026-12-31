@@ -1,3 +1,4 @@
+import {cityAsset} from './cityAssets.ts'
 import {HDRLoader} from 'three/examples/jsm/loaders/HDRLoader.js'
 import {daylight,type Daylight} from './daylight'
 import { useEffect, useMemo, useRef } from 'react'
@@ -116,7 +117,7 @@ export function ProceduralEnv({time='Dusk',photographic=false}:{time?:Daylight;p
     pmrem.dispose()
     let active=true
     if(photographic&&time==='Dusk'){
-      new HDRLoader().load('/heritage/evening.hdr',hdr=>{
+      new HDRLoader().load(cityAsset('/heritage/evening.hdr'),hdr=>{
         if(!active){hdr.dispose();return}
         const generator=new PMREMGenerator(gl)
         const previousTarget=rt

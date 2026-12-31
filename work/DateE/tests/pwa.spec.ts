@@ -74,15 +74,22 @@ test('built PWA manifest, versioned service worker, cache privacy, offline guest
   // Fresh landing must NOT show the install prompt before a meaningful action.
   await expect(page.getByRole('region', { name: 'Install DateE' })).toHaveCount(0)
 
-  // Save a guest avatar & apartment draft -> triggers milestone -> install card appears!
+  // The apartment editor is a member route. Save a draft to trigger the install card.
+  const a = await makeAdult('PwaA ' + randomUUID().slice(0, 4))
+  await page.evaluate(d => {
+    localStorage.removeItem('datee-session-17350')
+    localStorage.setItem('datee-device-17350', d)
+    localStorage.setItem('datee-pilot-17350', 'yes')
+  }, a.device)
+  // Start a new document so the first-visit session cannot mask the pilot fixture.
+  await page.goto('about:blank')
   await page.goto(baseUrl + '/#apartment')
   await page.getByRole('combobox', { name: 'Style', exact: true }).selectOption({ label: 'Sage' })
   await expect(page.getByRole('region', { name: 'Install DateE' })).toBeVisible()
   await page.locator('canvas[data-ready=true]').waitFor({ timeout: 15000 }).catch(() => {})
   await page.screenshot({ path: '.local/pwa-install.png' })
 
-  // Join two adults and schedule a visit to verify reminders & zero private cache leaks.
-  const a = await makeAdult('PwaA ' + randomUUID().slice(0, 4))
+  // Schedule a visit with a second adult and verify reminder privacy.
   const b = await makeAdult('PwaB ' + randomUUID().slice(0, 4))
   const inv1 = await rpc<{ id: string }>(a.session, 'invite', { target: b.id, entrance: 'south.walk' })
   await rpc(b.session, 'accept', { id: inv1.id, entrance: 'west.park' })
@@ -91,10 +98,6 @@ test('built PWA manifest, versioned service worker, cache privacy, offline guest
   await rpc(b.session, 'postChoice', { dateId: inv1.id, choice: 'again' })
   const sched = await rpc<{ date: { id: string } }>(a.session, 'schedule', { dateId: inv1.id, venue: 'beach', scheduledFor: 1800086400000 })
 
-  await page.evaluate(d => {
-    localStorage.setItem('datee-device-17350', d)
-    localStorage.setItem('datee-pilot-17350', 'yes')
-  }, a.device)
   await page.goto(baseUrl + '/#matches')
   await expect(page.getByRole('status', { name: 'In-app visit reminder' })).toBeVisible()
   // Default reminder preview is discreet (hides venue and private chat).

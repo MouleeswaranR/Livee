@@ -1,3 +1,4 @@
+import {cityAsset} from './cityAssets.ts'
 import {
   Box3, Color, Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace,
   Texture, TextureLoader, Vector2, Vector3
@@ -22,13 +23,13 @@ const pendingClones = new WeakMap<Texture, Texture[]>()
 
 function configure(tex: Texture, color: boolean) {
   tex.wrapS = tex.wrapT = RepeatWrapping
-  tex.anisotropy = 8
+  tex.anisotropy = 4
   if (color) tex.colorSpace = SRGBColorSpace
   return tex
 }
 
 function loadMap(url: string, color: boolean) {
-  const tex = loader.load(url, () => {
+  const tex = loader.load(cityAsset(url), () => {
     const clones = pendingClones.get(tex)
     if (clones) {
       for (const c of clones) c.needsUpdate = true

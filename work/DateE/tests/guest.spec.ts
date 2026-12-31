@@ -1,3 +1,4 @@
+import {joinForStudio} from './studioPilot'
 import {test,expect,type Page} from '@playwright/test'
 import {readFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
@@ -14,11 +15,15 @@ async function retained(page:Page,settings:Record<string,string>){
     await expect(box.locator('option:checked')).toHaveText(value)
   }
 }
-test('sunset page opens city, guest drafts persist, export is opt-in and room is walkable',async({page})=>{
+test('guest can explore the city, pilot drafts persist, export is opt-in and room is walkable',async({page})=>{
   await page.goto('/')
+  await page.getByRole('link',{name:'Continue as a guest'}).click()
   await page.getByRole('link',{name:'Explore the city'}).click()
   await expect(page.locator('canvas[data-ready=true]')).toBeVisible()
   await page.getByLabel('Back to DateE').click()
+  await expect(page.getByRole('link',{name:'Explore the city'})).toBeVisible()
+  await joinForStudio(page)
+  await page.getByLabel('DateE home').click()
   await page.getByText('Create character').click()
   const avatar={Face:'Oval',Complexion:'Umber',Height:'Tall',Build:'Broad',Hair:'Curls',Outfit:'Ocean',Accessory:'Glasses'}
   await choose(page,avatar)
@@ -55,7 +60,8 @@ test('sunset page opens city, guest drafts persist, export is opt-in and room is
 })
 test('first visit to shareable preview in two minutes, separate mobile profile, low data',async({browser,page})=>{
   const start=Date.now()
-  await page.goto('/')
+  await joinForStudio(page)
+  await page.getByLabel('DateE home').click()
   await page.getByText('Plan a dream date').click()
   await choose(page,{Venue:'Secret Garden',Weather:'Light rain',Time:'Night',Activity:'Take a walk',Mood:'Quiet'})
   await page.getByText('Create preview').click()
@@ -74,6 +80,9 @@ test('first visit to shareable preview in two minutes, separate mobile profile, 
   await other.reload()
   await expect(other.getByRole('article')).toContainText('Night · Light rain')
   expect(fetched.some(url=>url.includes('sunset.png')||url.includes('/geometry.ts'))).toBe(false)
+  await other.goto('/#apartment')
+  await expect(other.getByRole('heading',{name:'Sign in to unlock this'})).toBeVisible()
+  await joinForStudio(other)
   await other.goto('/#apartment')
   await expect(other.getByText(/Walking requires/)).toBeVisible()
   await expect(other.getByLabel('Profession')).toHaveValue('0')
@@ -96,7 +105,7 @@ test('pilot membership and sealed garden note are checked by the server on each 
   for(const [i,page] of [sender,recipient,third].entries()){
     await page.addInitScript(d=>localStorage.setItem('datee-device-17350',d),devices[i])
     await page.goto('/')
-    await page.getByText('Join DateE').click()
+    await page.getByRole('tab',{name:'Pilot pass'}).click()
     if(i===2)await denied(rpc(i,{action:'join',adult:true,code:passes[0],intent:'Both'}))
     await page.getByLabel('Adult pilot pass').fill(passes[i])
     await page.getByLabel('I am 18 or older.').check()
@@ -105,7 +114,7 @@ test('pilot membership and sealed garden note are checked by the server on each 
   }
   const target=sessions[1].user_id!
   const note='Meet at the pink magnolia.'
-  await sender.getByText('Plan a dream date').click()
+  await sender.getByRole('link',{name:'Dream date',exact:true}).click()
   await sender.getByText('Make a private Secret Garden invitation').click()
   await sender.getByLabel('Recipient invitation ID').fill(target)
   await sender.getByLabel('Private message').fill(note)

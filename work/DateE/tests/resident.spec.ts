@@ -5,6 +5,7 @@ import {Client,type Session} from '@heroiclabs/nakama-js'
 import {issue} from '../infra/pass.mjs'
 import {operator} from '../infra/operator.mjs'
 import {avatarOptions} from '../shared/city'
+import {joinForStudio} from './studioPilot'
 import type {Account,Case,Person} from '../shared/resident'
 const client=new Client('datee-local','127.0.0.1','17350',false)
 const rpc=async<T=Account>(who:Session,action:string,fields:object={},route='resident_v2')=>
@@ -14,6 +15,12 @@ async function newAdult(){
   const device=randomUUID(),user=await client.authenticateDevice(device)
   await rpc(user,'join',{code:await issue('test'),adult:true,intent:'Both'},'garden_v1')
   return {device,user}
+}
+async function openPilotDevice(page:Page,device:string){
+  await page.addInitScript(d=>{
+    localStorage.setItem('datee-device-17350',d)
+    localStorage.setItem('datee-pilot-17350','yes')
+  },device)
 }
 async function join(page:Page,display:string,intent:string,importDraft=false){
   await page.goto('/#join')
@@ -44,32 +51,49 @@ async function join(page:Page,display:string,intent:string,importDraft=false){
   return client.authenticateDevice(device,false)
 }
 
+// Exercise the member-only editors, then reproduce an existing local draft
+// on a fresh device. Never copy account, pilot or session data.
+async function importStudioDrafts(target:Page,edit:(studio:Page)=>Promise<void>){
+  const studio=await target.context().browser()!.newPage()
+  try{
+    await joinForStudio(studio)
+    await edit(studio)
+    const drafts=await studio.evaluate(()=>['datee.avatar.v1','datee.room.v1'].map(key=>[key,localStorage.getItem(key)] as const))
+    await target.goto('/#join')
+    await target.evaluate(entries=>{
+      for(const [key,value] of entries)if(value!==null)localStorage.setItem(key,value)
+    },drafts)
+  }finally{await studio.close()}
+}
+
 test('two invited profiles, imported drafts, mute, invisible presence, block, stale tabs and exit',async({browser})=>{
   const ac=await browser.newContext(),bc=await browser.newContext()
   const a=await ac.newPage(),b=await bc.newPage()
   const suffix=randomUUID().slice(0,5),name='Kai '+suffix,second='Lee '+suffix
-  await a.goto('/#avatar')
-  for(const [key,choices] of Object.entries(avatarOptions)){
-    for(const value of choices)await a.getByRole('combobox',{name:key,exact:true}).selectOption({label:value})
-  }
-  for(const [key,value] of Object.entries({'Facial hair':'Beard',Expression:'Delighted',Gesture:'Wave',Walk:'Stroll',Preset:'Denim',Jewelry:'Gold chain',Tattoo:'Heart','Mobility aid':'Wheelchair'})){
-    await a.getByRole('combobox',{name:key,exact:true}).selectOption({label:value})
-  }
-  const download=a.waitForEvent('download')
-  await a.getByRole('button',{name:'Export avatar'}).click()
-  const svg=readFileSync(await (await download).path(),'utf8')
-  expect(svg).toContain('<svg')
-  expect(svg).not.toMatch(/Private preference|Private personality|Sketching and tea|English, Tamil|Engineer|they\/them|Nonbinary|"min"|"max"/)
-  await a.screenshot({path:'.local/expanded.png',fullPage:true})
-  await a.goto('/#apartment')
-  await a.getByRole('combobox',{name:'Style',exact:true}).selectOption({label:'Sage'})
-  await a.getByText('Walk inside').click()
-  await expect(a.locator('canvas[data-ready=true]')).toBeVisible()
-  await a.keyboard.down('w')
-  await expect.poll(async()=>Number(await a.locator('canvas[data-ready=true]').getAttribute('data-z'))).toBeLessThan(2)
-  await a.keyboard.up('w')
-  await a.screenshot({path:'.local/avatar3d.png'})
-  await a.getByText('Back to decorating').click()
+  await importStudioDrafts(a,async studio=>{
+    await studio.goto('/#avatar')
+    for(const [key,choices] of Object.entries(avatarOptions)){
+      for(const value of choices)await studio.getByRole('combobox',{name:key,exact:true}).selectOption({label:value})
+    }
+    for(const [key,value] of Object.entries({'Facial hair':'Beard',Expression:'Delighted',Gesture:'Wave',Walk:'Stroll',Preset:'Denim',Jewelry:'Gold chain',Tattoo:'Heart','Mobility aid':'Wheelchair'})){
+      await studio.getByRole('combobox',{name:key,exact:true}).selectOption({label:value})
+    }
+    const download=studio.waitForEvent('download')
+    await studio.getByRole('button',{name:'Export avatar'}).click()
+    const svg=readFileSync(await (await download).path(),'utf8')
+    expect(svg).toContain('<svg')
+    expect(svg).not.toMatch(/Private preference|Private personality|Sketching and tea|English, Tamil|Engineer|they\/them|Nonbinary|"min"|"max"/)
+    await studio.screenshot({path:'.local/expanded.png',fullPage:true})
+    await studio.goto('/#apartment')
+    await studio.getByRole('combobox',{name:'Style',exact:true}).selectOption({label:'Sage'})
+    await studio.getByText('Walk inside').click()
+    await expect(studio.locator('canvas[data-ready=true]')).toBeVisible()
+    await studio.keyboard.down('w')
+    await expect.poll(async()=>Number(await studio.locator('canvas[data-ready=true]').getAttribute('data-z'))).toBeLessThan(2)
+    await studio.keyboard.up('w')
+    await studio.screenshot({path:'.local/avatar3d.png'})
+    await studio.getByText('Back to decorating').click()
+  })
   const kai=await join(a,name,'Both',true)
   const lee=await join(b,second,'Friendship')
   await a.screenshot({path:'.local/resident.png'})
@@ -102,7 +126,7 @@ test('two invited profiles, imported drafts, mute, invisible presence, block, st
   expect(shared.modes).toEqual(['Real-life dating','Virtual relationships','Social living'])
   await denied(rpc(kai,'edit',{revision:before.revision,profile:before.profile}))
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'})
-  await mobile.addInitScript(d=>localStorage.setItem('datee-device-17350',d),await b.evaluate(()=>localStorage.getItem('datee-device-17350')!))
+  await openPilotDevice(mobile,await b.evaluate(()=>localStorage.getItem('datee-device-17350')!))
   await mobile.goto('/#people')
   await expect(mobile.getByRole('heading',{name})).toBeVisible()
   await mobile.screenshot({path:'.local/resident-mobile.png',fullPage:true})
@@ -166,7 +190,7 @@ test('restricted moderation, decisions, suspension, appeal and audit',async({bro
   expect((await client.readStorageObjects(a.user,{object_ids:[{collection:'reports_v2',key:id}]})).objects).toHaveLength(0)
   await denied(rpc(m.user,'decide',{id:own.id,decision:'Warn',reason:'Cannot decide own report'}))
   const panel=await browser.newPage()
-  await panel.addInitScript(d=>localStorage.setItem('datee-device-17350',d),m.device)
+  await openPilotDevice(panel,m.device)
   await panel.goto('/#moderation')
   const item=panel.locator('article').filter({hasText:target})
   await item.getByLabel('Decision').selectOption('Suspend')
@@ -201,8 +225,10 @@ test('restricted moderation, decisions, suspension, appeal and audit',async({bro
 })
 
 test('local contact verification, recovery key, sign out, draft restoration and deletion',async({page})=>{
-  await page.goto('/#avatar')
-  await page.getByRole('combobox',{name:'Hair',exact:true}).selectOption({label:'Crop'})
+  await importStudioDrafts(page,async studio=>{
+    await studio.goto('/#avatar')
+    await studio.getByRole('combobox',{name:'Hair',exact:true}).selectOption({label:'Crop'})
+  })
   const who=await join(page,'Avery '+randomUUID().slice(0,5),'Friendship',true)
   const address=randomUUID()+'@example.test'
   await page.goto('/#settings')
@@ -216,7 +242,7 @@ test('local contact verification, recovery key, sign out, draft restoration and 
   await expect(page.getByText(/Verified local contact/)).toBeVisible()
   await page.getByText('Create recovery key').click()
   const backupKey=await page.getByLabel('Single-use recovery key').inputValue()
-  await page.getByText('Sign out',{exact:true}).click()
+  await page.locator('.tools').getByRole('button',{name:'Sign out',exact:true}).click()
   await expect(page.getByText('Recover my account')).toBeVisible()
   expect(await rpc(who,'self').then(()=>false,()=>true)).toBe(true)
   await page.getByText('Recover my account').click()
@@ -230,7 +256,7 @@ test('local contact verification, recovery key, sign out, draft restoration and 
   await page.goto('/#settings')
   await page.getByText('Restore saved designs').click()
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('datee.avatar.v1')||'{}').Hair)).toBe(2)
-  await page.getByText('Sign out',{exact:true}).click()
+  await page.locator('.tools').getByRole('button',{name:'Sign out',exact:true}).click()
   await page.getByText('Recover my account').click()
   await page.getByLabel('Recovery key').fill(backupKey)
   await page.getByRole('button',{name:'Use recovery key'}).click()
@@ -242,6 +268,7 @@ test('local contact verification, recovery key, sign out, draft restoration and 
   await page.getByLabel('Type DELETE to confirm').fill('DELETE')
   await page.getByText('Delete permanently').click()
   await expect(page.getByText('Recover my account')).toBeVisible()
+  await page.getByRole('tab',{name:'Pilot pass'}).click()
   await expect(page.getByLabel('Adult pilot pass')).toBeVisible()
   const fresh=await client.authenticateDevice(randomUUID())
   const deleted=await rpc<{ticket:string}>(fresh,'request',{address,purpose:'recover'},'access_v2')

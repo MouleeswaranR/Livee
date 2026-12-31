@@ -1,5 +1,37 @@
 # DateE verification
 
+## Web city walk performance — Complete for local Full and Low checks
+
+User-directed web optimization. Compare the local production Community walk with the deployed audit on the same Intel UHD laptop. Measure initial bytes and scene readiness, Post Office and Nature frame gaps, shader preparation and Low graphics. Verify district continuity, fallback assets, immutable names for compressed public art, the hosted build, type checks, lint, unit tests and browser suite. Preserve local work, offline privacy, account rules and multiplayer. No deployment or hosting changes.
+
+2026-12-31 · Windows, Chrome, Intel UHD Graphics via ANGLE D3D11, 1280 × 720. Commands below run in `work/DateE`.
+
+- Passed `npm.cmd run check`, `npm.cmd run lint`, `npm.cmd test` (72/72), `npm.cmd run build` and `npm.cmd run build:hosted -- --outDir ../.local/city-hosted` with the dummy client settings from the README. Both builds warn about chunks over 500 kB. Lint excludes generated desktop release bundles and recognizes the standard URL global in Node scripts.
+- Passed `node scripts/measure-web-walk.mjs` on loopback. Checked 35 content hashes, 15 gzip model round trips (38,873,940 to 6,305,363 bytes), the immutable assets header and service worker exclusions. Community alone went from 3,199,100 to 523,361 bytes. A corrupted Community bundle recovered using the original GLB. The small Central collision mesh still loads. The full Central district no longer loads during this route.
+- The earlier deployment audit measured 17.88 MB and 18.93 s to Community with 423 draws and about 1.10 million triangles. A 7.20 s task interrupted the Post Office walk and an 8.15 s task interrupted entry to Nature. Initial local attempts were variable, including one 73.84 s start. The first adaptive implementation caused another 7.21 s task on recovery. The fix keeps shadow and light counts stable when changing resolution.
+- Final local samples follow. Readiness is the first frame with the Community model marker. The frame gaps include the transition. Local preview timing excludes internet latency and cannot predict Cloudflare performance. Measurements include instrumentation. Raw logs and screenshots are in `.local/city-measures`.
+
+| Chrome run | Spawn bytes | Ready | Spawn draws / triangles | Worst Post Office frame | Worst Nature frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full, fresh | 6,864,768 | 7.172 s | 257 / 694,240 | 283 ms | 516 ms |
+| Full, repeat | 300 | 2.880 s | 257 / 694,240 | 200 ms | 133 ms |
+| Low, fresh | 3,627,873 | 2.590 s | 51 / 239,218 | 150 ms | 133 ms |
+
+Full still had a 2.66 s startup task and visible short stalls. Inspected the Pet Shelter facade and the Nature crossing. The measurements were repeated after concurrent work added an opt-in Ultra mode. The preceding build reached Community in 7.049 s and had 233 ms and 433 ms worst frames. Other tests were also running on this machine. Ultra, physical phones and a live Cloudflare rollout remain unverified. No backend changes, external account connections, deployment or restart were required for this renderer change.
+
+Browser verification covered all 38 scenarios across runs. The first `npm.cmd run browser -- --config=.local/lookout.playwright.ts` had 29 passes and 9 failures. This uses the standard isolated Chrome configuration with a 180 s test timeout and a 45 s expectation timeout. A café visit failed initially, and the other failures involved stale guest, PWA and resident setup. Updated test setup for the sign-in landing screen, gated editors, session separation and the two sign-out controls. The draft import fixture copies only the two local design records from an independent studio profile. No application access rules changed.
+
+Retried with `npm.cmd run browser -- --config=.local/city-retest.playwright.ts --output=.local/<run>-results <files>` using a 30 s action timeout, Chrome, isolated synthetic accounts, loopback Vite on 5174 and the test stack on 17350. The final groups passed as follows.
+
+| Run | Files | Passed |
+| --- | --- | ---: |
+| city-retry | tests/guest.spec.ts tests/cafe.spec.ts:49 | 4/4 |
+| city-pwa2 | tests/pwa.spec.ts | 2/2 |
+| city-resident | tests/resident.spec.ts | 3/3 |
+| city-doors | tests/shared_home.spec.ts tests/streets.spec.ts | 3/3 |
+
+An intermediate street run timed out on returning to Central. Both the main suite and the final street retry passed that trip. The PWA test passed after opening a new document with the test member's device instead of reusing the guest session. Browser checks included the district map, route cancellation, keyboard and emulated touch, reduced motion, apartment rooms, low data, offline cache privacy and reconnect. Chrome emitted shader precision warnings in development. The final type, lint, unit, build and hosted build checks passed again after the test edits. The latest build used `--outDir ../.local/city-final` to preserve the timed build while separate Ultra work continued. A single uninterrupted green suite and public-site timing are not claimed.
+
 ## Citywide shelter materials and foliage — Complete (local city visuals)
 
 User-directed Iteration 11 art follow-up. Check the real Blender surface assignments and tree crowns in all 12 districts, detailed procedural storefronts, warm lamps, wind, reduced motion, low graphics, camera clearance and cross-district travel. Compare actual street-level screenshots with the Pet Shelter. Run lint, type checks, unit tests, browser suite, production build and asset checks. Preserve the separate economy work in progress.

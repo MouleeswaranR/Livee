@@ -3,7 +3,7 @@ import {CanopyLayer} from './PetShelterRealism'
 import { Component, useCallback, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {CityLoader} from './cityAssets'
 import {
   Color, MathUtils, NoToneMapping, PCFSoftShadowMap, SRGBColorSpace,
   MeshStandardMaterial
@@ -88,7 +88,7 @@ function LoadedScene({
   onNearAnchor: (label: string) => void
 }) {
   const startRef = useRef(performance.now())
-  const gltf = useLoader(GLTFLoader, preset.url)
+  const gltf = useLoader(CityLoader, preset.url)
   const { gl, scene, camera } = useThree()
   const [anchors, setAnchors] = useState<AnchorItem[]>([])
   const player = useMemo(() => bloomVisitor(readAvatar()), [])
@@ -284,6 +284,7 @@ export default function CityExplorer() {
         camera={{ fov: 46, near: 0.1, far: 3500, position: preset.camera }}
         shadows={{ type: PCFSoftShadowMap }}
         gl={{ toneMapping: NoToneMapping, outputColorSpace: SRGBColorSpace, antialias: quality !== 'low' }}
+        onCreated={({ gl }) => { if (import.meta.env.PROD) gl.debug.checkShaderErrors = false }}
       >
         <Suspense fallback={null}>
           <LoadedScene key={preset.id} preset={preset} mood={mood} quality={quality} follow={follow}

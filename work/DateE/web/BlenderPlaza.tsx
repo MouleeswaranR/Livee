@@ -1,8 +1,8 @@
 import {Bloom,bloomFront} from './Bloom'
 import { Component, Suspense, useEffect, useMemo, type ReactNode } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { Mesh, MeshStandardMaterial, Plane, Vector3, type Object3D } from 'three'
+import {CityLoader} from './cityAssets'
+import { Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Plane, Vector3, type Object3D } from 'three'
 import {cutBloomFront} from './camera'
 import { Painter } from './geometry'
 import { buildWorld } from './plaza'
@@ -34,6 +34,17 @@ export function stageModel(source:Object3D, shadows:boolean, worldHint?:string) 
       const original=obj.material
       if(!materials.has(original)){
         const cloned=original.clone()
+        // Blender KHR_materials_transmission triggers a second full-scene render
+        // pass every frame and compiles every shader twice (with/without tone mapping).
+        if(cloned instanceof MeshPhysicalMaterial && cloned.transmission>0){
+          cloned.transmission=0
+          if(!cloned.name.toLowerCase().includes('glass_warm_glow')){
+            cloned.transparent=true
+            cloned.opacity=Math.min(cloned.opacity,0.42)
+            cloned.depthWrite=false
+            cloned.envMapIntensity=Math.max(cloned.envMapIntensity??1,1.35)
+          }
+        }
         if(shadows)upgradeCityMaterial(cloned)
         applyGltfFloorMesh(obj,cloned,worldHint)
         upgradeGrassMaterial(cloned)
@@ -48,22 +59,25 @@ export function stageModel(source:Object3D, shadows:boolean, worldHint?:string) 
 }
 
 export function bloomCutaway(model:ReturnType<typeof stageModel>,remodel=false){
+  // Other districts already have four boundary planes. Leave those in place.
+  if(!model.root.getObjectByName('BC_UpperRoof'))return ()=>{}
   model.root.traverse(o=>{
     if(/^BC_UBox_\d+_(F|Bl)/.test(o.name))o.visible=!remodel
   })
   const upper=model.root.getObjectByName('BC_UpperRoof')
-  // Cut the merged front wall away while looking through it from the south.
-  const wall=new Plane(new Vector3(0,0,-1),-4.32)
+  // Keep one persistent clipping plane attached and move its constant so crossing
+  // the doorway never triggers a multi-second WebGL shader recompile.
+  const wall=new Plane(new Vector3(0,0,-1),9999)
+  for(const m of model.materials){
+    m.clippingPlanes=[wall]
+    m.clipShadows=true
+  }
   let last:boolean|undefined
   return (inside:boolean)=>{
     if(last===inside)return
     last=inside
     if(upper)upper.visible=!inside
-    for(const m of model.materials){
-      m.clippingPlanes=inside?[wall]:null
-      m.clipShadows=true
-      m.needsUpdate=true
-    }
+    wall.constant=inside?-4.32:9999
   }
 }
 
@@ -76,7 +90,7 @@ export function bloomSign(){
 
 function Exported({scene,cafe,bloom}:{scene:Scene;cafe:boolean;bloom:boolean}){
   const gl=useThree(s=>s.gl)
-  const file=useLoader(GLTFLoader,cafe&&!bloom?cafeUrl:centralUrl)
+  const file=useLoader(CityLoader,cafe&&!bloom?cafeUrl:centralUrl)
   const model=useMemo(()=>stageModel(file.scene,true,cafe?'cafe':'d01_central'),[file,cafe])
   const cut=useMemo(()=>bloomCutaway(model,bloom),[model,bloom])
   const sign=useMemo(()=>bloom?bloomFront():bloomSign(),[bloom])

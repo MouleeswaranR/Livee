@@ -402,7 +402,8 @@ export default function Apartment({room,active,address,onExit}:{room:Room;active
   const [cur,setCur]=useState<RoomId>('hall')
   const [jump,setJump]=useState<{id:RoomId;seq:number}|null>(null)
   return <div className="apt-shell" data-room={cur} data-address={address||''}>
-    <Canvas shadows frameloop="demand" gl={{toneMapping:NoToneMapping}} camera={{fov:48}} dpr={[1,1.5]}>
+    <Canvas shadows frameloop="demand" gl={{toneMapping:NoToneMapping}} camera={{fov:48}} dpr={[1,1.5]}
+      onCreated={({gl})=>{if(import.meta.env.PROD)gl.debug.checkShaderErrors=false}}>
       <Space room={room} active={active} jumpTo={jump} onRoom={setCur} onExit={onExit}/>
     </Canvas>
     {active&&<>

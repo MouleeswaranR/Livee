@@ -100,10 +100,16 @@ test('shared home, guests vs private rooms, Sunday Together, co-adopted pet, asy
   await expect(pageB.locator('body')).not.toContainText('Midnight surprise')
   await pageB.screenshot({ path: '.local/mailbox.png', fullPage: true })
 
-  // Guest dual-reveal dream-home quiz (no account needed!).
+  // The quiz is behind the same member gate as the apartment studio.
   const gCtx = await browser.newContext()
   const gPage = await gCtx.newPage()
   await gPage.goto('http://127.0.0.1:5174/#dream-home')
+  await expect(gPage.getByRole('heading', {name:'Sign in to unlock this'})).toBeVisible()
+  await gPage.addInitScript(d => {
+    localStorage.setItem('datee-device-17350', d)
+    localStorage.setItem('datee-pilot-17350', 'yes')
+  }, a.device)
+  await gPage.reload()
   await gPage.getByRole('button', { name: 'Partner A: Reveal answers' }).click()
   await expect(gPage.getByText(/Your shared dream home/)).toHaveCount(0)
   await gPage.getByRole('button', { name: 'Partner B: Reveal answers' }).click()

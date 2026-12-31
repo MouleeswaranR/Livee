@@ -77,6 +77,23 @@ npm.cmd run build
 npm.cmd run preview -- --host 127.0.0.1 --port 5173
 ```
 
+## Hosted web build and walk performance
+
+For Cloudflare, use `work/DateE` as the project root. Run `npm ci` with development and optional dependencies enabled, then `npm run build:hosted`. Publish the complete `dist` directory, including `_headers`. Keep the existing public client settings `VITE_NAKAMA_HOST` (bare Render hostname) and `VITE_NAKAMA_SERVER_KEY` in the build environment. Never put admin credentials or database secrets in Vite variables.
+
+The hosted build produces content-versioned models and textures in `assets/city`. Keep the original models in the output for browsers that cannot unpack the compressed copies. The browser draws the map. The renderer can temporarily reduce resolution under sustained load. The **Low graphics** button is still available for slower devices.
+
+To profile the hosted build on loopback without a live account, start a separate PowerShell session in `work\DateE` with Chrome installed. These placeholder settings are for testing only.
+
+```powershell
+$env:VITE_NAKAMA_HOST = 'datee.invalid'
+$env:VITE_NAKAMA_SERVER_KEY = 'test-graphics-only'
+npm.cmd run build:hosted -- --outDir ../.local/city-hosted
+node scripts/measure-web-walk.mjs
+```
+
+The check opens Community, walks to the Post Office and crosses into Nature. It records fresh and repeat visits and Low graphics under `.local/city-measures`, then tests recovery from a damaged model. Compare frame gaps and bytes on the same device. Local timings exclude internet latency.
+
 ## Electron Desktop App
 
 An Electron desktop wrapper lives alongside `web/` in [`work/DateE/desktop`](work/DateE/desktop) and reuses the existing web code without duplicating it:

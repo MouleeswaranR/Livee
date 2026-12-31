@@ -143,7 +143,8 @@ function StageInner({
 export default function CafeStage(props: CafeStageProps) {
   const labels=useBubbles()
   return <><Canvas frameloop="demand" camera={{ fov: 49, near: 0.08, far: 100 }} dpr={[1, 1.5]}
-    shadows={{ type: PCFSoftShadowMap }} gl={{ toneMapping: NoToneMapping, outputColorSpace: SRGBColorSpace, antialias: true }}>
+    shadows={{ type: PCFSoftShadowMap }} gl={{ toneMapping: NoToneMapping, outputColorSpace: SRGBColorSpace, antialias: true }}
+    onCreated={({ gl }) => { if (import.meta.env.PROD) gl.debug.checkShaderErrors = false }}>
     <StageInner {...props} labels={labels} />
   </Canvas><StageBubbles {...props} labels={labels}/></>
 }

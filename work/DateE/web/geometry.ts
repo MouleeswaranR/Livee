@@ -49,7 +49,7 @@ export class Painter {
     ctx.fillText(text,1024,canvas.height*.54,1980)
     const map=new T.CanvasTexture(canvas)
     map.colorSpace=T.SRGBColorSpace
-    map.anisotropy=16
+    map.anisotropy=4
     const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true}))
     mesh.position.set(x,y,z)
     this.group.add(mesh)

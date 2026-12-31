@@ -1,3 +1,4 @@
+import {cityAsset} from './cityAssets.ts'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
@@ -22,7 +23,7 @@ let turfCache: { map: CanvasTexture; roughnessMap: CanvasTexture } | null = null
 
 function getGrassAtlas() {
   if (grassAtlasCache) return grassAtlasCache
-  const diff = texLoader.load('/textures/grass/grass_bermuda_01_diff_1k.jpg', () => {
+  const diff = texLoader.load(cityAsset('/textures/grass/grass_bermuda_01_diff_1k.jpg'), () => {
     diff.needsUpdate = true
     controls.redraw()
   })
@@ -38,7 +39,7 @@ function getGrassAtlas() {
 /** Seamless Bermuda-inspired lush green turf texture (warm olive roots, sunlit emerald blades). */
 export function getBermudaTurfMaps() {
   if (turfCache) return turfCache
-  const S = 512, r = seeded(4041)
+  const S = 256, r = seeded(4041)
   const cA = document.createElement('canvas'), cR = document.createElement('canvas')
   cA.width = cA.height = cR.width = cR.height = S
   const a = cA.getContext('2d')!, rg = cR.getContext('2d')!
@@ -54,7 +55,7 @@ export function getBermudaTurfMaps() {
   }
   // Thousands of fine crisscrossing creeping grass blades matching grass_bermuda_01 hues
   const palette = ['#3d5c20', '#4f762b', '#628d34', '#7aa640', '#92ba50', '#989a4a']
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < 900; i++) {
     const x = r() * S, y = r() * S
     const ang = r() * Math.PI * 2
     const len = 7 + r() * 14
@@ -75,7 +76,7 @@ export function getBermudaTurfMaps() {
   const roughnessMap = new CanvasTexture(cR)
   for (const t of [map, roughnessMap]) {
     t.wrapS = t.wrapT = RepeatWrapping
-    t.anisotropy = 8
+    t.anisotropy = 4
   }
   turfCache = { map, roughnessMap }
   return turfCache
@@ -89,7 +90,7 @@ export function createBermudaTurfMaterial(widthMeters: number, depthMeters: numb
   for (const t of [map, roughnessMap]) {
     t.wrapS = t.wrapT = RepeatWrapping
     t.repeat.set(Math.max(1, widthMeters / tile), Math.max(1, depthMeters / tile))
-    t.anisotropy = 8
+    t.anisotropy = 4
     t.needsUpdate = true
   }
   return new MeshStandardMaterial({ map, roughnessMap, roughness: 0.92, metalness: 0.0, color: new Color(tint) })

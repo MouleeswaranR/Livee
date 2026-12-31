@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { streetsModel } from './Blocks'
-import { NoToneMapping, PCFSoftShadowMap, SRGBColorSpace, Vector3 } from 'three'
+import { NoToneMapping, SRGBColorSpace, Vector3 } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { ModelFallback } from './BlenderPlaza'
+import { controls } from './controls'
 import { districts } from '../shared/streets'
 
 const DISTRICT_LABELS: Record<string, string> = {
@@ -35,28 +36,12 @@ function CityOverview({
   view: ViewMode
   pinRefs: RefObject<(HTMLAnchorElement | null)[]>
 }) {
-  const { gl, camera, size } = useThree()
+  const { gl, camera, size, invalidate } = useThree()
   const orbitRef = useRef<OrbitControlsImpl>(null)
   const model = useMemo(() => streetsModel(true), [])
   const proj = useMemo(() => new Vector3(), [])
 
-  useEffect(() => {
-    gl.domElement.dataset.citymap = 'ready'
-    return () => { delete gl.domElement.dataset.citymap }
-  }, [gl])
-
-  useEffect(() => {
-    const v = VIEWS[view]
-    camera.position.set(...v.pos)
-    camera.lookAt(...v.target)
-    if (orbitRef.current) {
-      orbitRef.current.target.set(...v.target)
-      orbitRef.current.update()
-    }
-  }, [view, camera])
-
-  // Project all 12 district pins straight to DOM so React 19 renders zero nested Html roots.
-  useFrame(() => {
+  const projectPins = () => {
     const nodes = pinRefs.current
     if (!nodes) return
     for (let i = 0; i < districts.length; i++) {
@@ -69,7 +54,31 @@ function CityOverview({
       el.style.top = `${(-proj.y * 0.5 + 0.5) * size.height}px`
       el.style.visibility = visible ? 'visible' : 'hidden'
     }
-  })
+  }
+
+  useEffect(() => {
+    const prev = controls.redraw
+    controls.redraw = () => { prev(); invalidate() }
+    gl.domElement.dataset.citymap = 'ready'
+    invalidate()
+    return () => {
+      controls.redraw = prev
+      delete gl.domElement.dataset.citymap
+    }
+  }, [gl, invalidate])
+
+  useEffect(() => {
+    const v = VIEWS[view]
+    camera.position.set(...v.pos)
+    camera.lookAt(...v.target)
+    if (orbitRef.current) {
+      orbitRef.current.target.set(...v.target)
+      orbitRef.current.update()
+    }
+    invalidate()
+  }, [view, camera, invalidate])
+
+  useFrame(projectPins)
 
   return <>
     <color attach="background" args={['#2f7e8e']} />
@@ -92,6 +101,7 @@ function CityOverview({
       minPolarAngle={0.02}
       maxPolarAngle={Math.PI * 0.43}
       target={VIEWS[view].target}
+      onChange={() => invalidate()}
     />
   </>
 }
@@ -101,10 +111,11 @@ export default function CityMapStage({ view, showPins }: { view: ViewMode; showP
   return <div className="citymap-wrap" aria-label="Interactive top-down 3D map of Sunbeam City">
     <ModelFallback fallback={null}>
       <Canvas
-        dpr={[1, 1.5]}
+        frameloop="demand"
+        dpr={1}
         camera={{ fov: 48, near: 10, far: 7500, position: VIEWS[view].pos }}
-        shadows={{ type: PCFSoftShadowMap }}
         gl={{ toneMapping: NoToneMapping, outputColorSpace: SRGBColorSpace, antialias: true }}
+        onCreated={({ gl }) => { if (import.meta.env.PROD) gl.debug.checkShaderErrors = false }}
       >
         <CityOverview view={view} pinRefs={pinRefs} />
       </Canvas>

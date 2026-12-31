@@ -1,3 +1,4 @@
+import {cityAssets} from './cityAssets.ts'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
@@ -114,7 +115,7 @@ self.addEventListener("fetch", event => {
 }
 
 export default defineConfig(({ mode }) => ({
-  root: 'web', plugins: [dateeHostingPlugin(mode), react(), tailwind(), dateeSwPlugin()], assetsInclude: ['**/*.glb'],
+  root: 'web', plugins: [dateeHostingPlugin(mode), cityAssets(), react(), tailwind(), dateeSwPlugin()], assetsInclude: ['**/*.glb'],
   server: {
     host: '127.0.0.1', port: 5173, strictPort: true,
     fs: { allow: ['web', 'shared', 'node_modules'], deny: ['**/.local/**','**/.env*','**/.git/**'] }

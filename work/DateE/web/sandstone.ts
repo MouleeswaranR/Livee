@@ -17,21 +17,26 @@ function heightToNormal(srcCanvas: HTMLCanvasElement, strength = 2.4, repeatX = 
   dstCanvas.width = w; dstCanvas.height = h
   const dctx = dstCanvas.getContext('2d')!
   const out = dctx.createImageData(w, h)
-  const hAt = (x: number, y: number) => src[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255
+  const od = out.data
+  const inv255 = strength / 255
   for (let y = 0; y < h; y++) {
+    const ym = (y === 0 ? h - 1 : y - 1) * w
+    const y0 = y * w
+    const yp = (y === h - 1 ? 0 : y + 1) * w
     for (let x = 0; x < w; x++) {
-      const tl = hAt(x - 1, y - 1), t = hAt(x, y - 1), tr = hAt(x + 1, y - 1)
-      const l = hAt(x - 1, y), r = hAt(x + 1, y)
-      const bl = hAt(x - 1, y + 1), b = hAt(x, y + 1), br = hAt(x + 1, y + 1)
-      const dx = (tr + 2 * r + br - (tl + 2 * l + bl)) * strength
-      const dy = (bl + 2 * b + br - (tl + 2 * t + tr)) * strength
-      const dz = 1.0
-      const inv = 1 / Math.hypot(dx, dy, dz)
-      const i = (y * w + x) * 4
-      out.data[i] = Math.round(((-dx * inv) * 0.5 + 0.5) * 255)
-      out.data[i + 1] = Math.round(((-dy * inv) * 0.5 + 0.5) * 255)
-      out.data[i + 2] = Math.round(((dz * inv) * 0.5 + 0.5) * 255)
-      out.data[i + 3] = 255
+      const xm = x === 0 ? w - 1 : x - 1
+      const xp = x === w - 1 ? 0 : x + 1
+      const tl = src[(ym + xm) * 4], t = src[(ym + x) * 4], tr = src[(ym + xp) * 4]
+      const l = src[(y0 + xm) * 4], r = src[(y0 + xp) * 4]
+      const bl = src[(yp + xm) * 4], b = src[(yp + x) * 4], br = src[(yp + xp) * 4]
+      const dx = (tr + 2 * r + br - (tl + 2 * l + bl)) * inv255
+      const dy = (bl + 2 * b + br - (tl + 2 * t + tr)) * inv255
+      const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1)
+      const i = (y0 + x) * 4
+      od[i] = ((-dx * inv) * 0.5 + 0.5) * 255 + 0.5 | 0
+      od[i + 1] = ((-dy * inv) * 0.5 + 0.5) * 255 + 0.5 | 0
+      od[i + 2] = (inv * 0.5 + 0.5) * 255 + 0.5 | 0
+      od[i + 3] = 255
     }
   }
   dctx.putImageData(out, 0, 0)
@@ -40,20 +45,41 @@ function heightToNormal(srcCanvas: HTMLCanvasElement, strength = 2.4, repeatX = 
   tex.repeat.set(repeatX, repeatY)
   tex.minFilter = LinearMipmapLinearFilter
   tex.magFilter = LinearFilter
-  tex.anisotropy = 16
+  tex.anisotropy = 4
   return tex
 }
 
-/** High-resolution 1024x1024 painted European sandstone flagstone PBR set (albedo + Sobel normal + roughness). */
+let pavingCache: { map: CanvasTexture; normalMap: CanvasTexture; roughnessMap: CanvasTexture } | undefined
+
+function withRepeat(tex: CanvasTexture, rx: number, ry: number): CanvasTexture {
+  if (rx === 1 && ry === 1) return tex
+  const copy = tex.clone()
+  copy.repeat.set(rx, ry)
+  copy.needsUpdate = true
+  return copy
+}
+
+/** Painted European sandstone flagstone PBR set (256x256 cached albedo + Sobel normal + roughness). */
 export function getPavingTextures(repeatX: number, repeatY: number) {
+  if (pavingCache) {
+    return {
+      map: withRepeat(pavingCache.map, repeatX, repeatY),
+      normalMap: withRepeat(pavingCache.normalMap, repeatX, repeatY),
+      roughnessMap: withRepeat(pavingCache.roughnessMap, repeatX, repeatY),
+    }
+  }
   const S = 1024
+  const P = 256
   const cColor = document.createElement('canvas')
   const cHeight = document.createElement('canvas')
   const cRough = document.createElement('canvas')
-  cColor.width = cColor.height = cHeight.width = cHeight.height = cRough.width = cRough.height = S
+  cColor.width = cColor.height = cHeight.width = cHeight.height = cRough.width = cRough.height = P
   const ctxC = cColor.getContext('2d')!
   const ctxH = cHeight.getContext('2d')!
   const ctxR = cRough.getContext('2d')!
+  ctxC.scale(P / S, P / S)
+  ctxH.scale(P / S, P / S)
+  ctxR.scale(P / S, P / S)
 
   // Delicate warm mortar bed (subtle recessed seam, never thick cartoon brown)
   ctxC.fillStyle = '#b48a6e'
@@ -119,17 +145,20 @@ export function getPavingTextures(repeatX: number, repeatY: number) {
   const map = new CanvasTexture(cColor)
   map.colorSpace = SRGBColorSpace
   map.wrapS = map.wrapT = RepeatWrapping
-  map.repeat.set(repeatX, repeatY)
   map.minFilter = LinearMipmapLinearFilter
   map.magFilter = LinearFilter
-  map.anisotropy = 16
+  map.anisotropy = 4
 
-  const normalMap = heightToNormal(cHeight, 1.55, repeatX, repeatY)
+  const normalMap = heightToNormal(cHeight, 1.55, 1, 1)
   const roughnessMap = new CanvasTexture(cRough)
   roughnessMap.wrapS = roughnessMap.wrapT = RepeatWrapping
-  roughnessMap.repeat.set(repeatX, repeatY)
   roughnessMap.minFilter = LinearMipmapLinearFilter
-  roughnessMap.anisotropy = 16
+  roughnessMap.anisotropy = 4
 
-  return { map, normalMap, roughnessMap }
+  pavingCache = { map, normalMap, roughnessMap }
+  return {
+    map: withRepeat(map, repeatX, repeatY),
+    normalMap: withRepeat(normalMap, repeatX, repeatY),
+    roughnessMap: withRepeat(roughnessMap, repeatX, repeatY),
+  }
 }

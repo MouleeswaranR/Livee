@@ -84,7 +84,7 @@ export function modelCrowns(root:Object3D){
       // Ignore the same material on tiny flower-box decorations and hedges.
       if(area<.009||a.y+Math.max(0,ab.y,ac.y)<minY)continue
       n.normalize()
-      const samples=Math.min(18,Math.floor(area*density+rand()))
+      const samples=Math.min(8,Math.floor(area*density+rand()))
       for(let j=0;j<samples;j++){
         const u=Math.sqrt(rand()),v=rand()
         p.copy(a).addScaledVector(ab,u*(1-v)).addScaledVector(ac,u*v)

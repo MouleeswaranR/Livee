@@ -106,7 +106,8 @@ export default function World(){
       invalidate()
     }}>
     <Canvas frameloop="demand" camera={{fov:49,near:.08,far:100}} dpr={[1,1.5]}
-      shadows={{type:PCFSoftShadowMap}} gl={{toneMapping:NoToneMapping,outputColorSpace:SRGBColorSpace,antialias:true}}>
+      shadows={{type:PCFSoftShadowMap}} gl={{toneMapping:NoToneMapping,outputColorSpace:SRGBColorSpace,antialias:true}}
+      onCreated={({gl})=>{if(import.meta.env.PROD)gl.debug.checkShaderErrors=false}}>
       <Stage/>
     </Canvas>
   </div>

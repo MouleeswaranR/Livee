@@ -1,3 +1,4 @@
+import {joinForStudio} from './studioPilot'
 import {test,expect} from '@playwright/test'
 
 test('city telemetry stays idle and the avatar stays where it walks',async({page})=>{
@@ -54,6 +55,9 @@ test('touch navigation, 200-home entrance and on-demand furnished interior',asyn
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
   await p.screenshot({path:'.local/streets-mobile.png'})
   await p.getByRole('link',{name:/Meadow Court.*200 homes/}).tap()
+  await expect(p.getByRole('heading',{name:'Sign in to unlock this'})).toBeVisible()
+  await joinForStudio(p)
+  await p.goto('/#apartment/meadow')
   await expect(p.locator('[data-unit="sunbeam/meadow/001"]')).toBeVisible()
   await expect(p.locator('canvas[data-model=apt_4room]')).toBeVisible()
   await p.getByRole('button',{name:'Walk inside'}).tap()

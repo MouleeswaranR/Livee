@@ -29,17 +29,23 @@ function makeNormalFromHeight(src: HTMLCanvasElement, strength = 2.0, rx = 1, ry
   dst.width = w; dst.height = h
   const dctx = dst.getContext('2d')!
   const out = dctx.createImageData(w, h)
-  const at = (x: number, y: number) => data[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255
+  const od = out.data
+  const inv255 = strength / 255
   for (let y = 0; y < h; y++) {
+    const ym = (y === 0 ? h - 1 : y - 1) * w
+    const y0 = y * w
+    const yp = (y === h - 1 ? 0 : y + 1) * w
     for (let x = 0; x < w; x++) {
-      const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1))) * strength
-      const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1))) * strength
-      const inv = 1 / Math.hypot(dx, dy, 1)
-      const i = (y * w + x) * 4
-      out.data[i] = Math.round((-dx * inv * 0.5 + 0.5) * 255)
-      out.data[i + 1] = Math.round((-dy * inv * 0.5 + 0.5) * 255)
-      out.data[i + 2] = Math.round((inv * 0.5 + 0.5) * 255)
-      out.data[i + 3] = 255
+      const xm = x === 0 ? w - 1 : x - 1
+      const xp = x === w - 1 ? 0 : x + 1
+      const dx = (data[(ym + xp) * 4] + 2 * data[(y0 + xp) * 4] + data[(yp + xp) * 4] - (data[(ym + xm) * 4] + 2 * data[(y0 + xm) * 4] + data[(yp + xm) * 4])) * inv255
+      const dy = (data[(yp + xm) * 4] + 2 * data[(yp + x) * 4] + data[(yp + xp) * 4] - (data[(ym + xm) * 4] + 2 * data[(ym + x) * 4] + data[(ym + xp) * 4])) * inv255
+      const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1)
+      const i = (y0 + x) * 4
+      od[i] = (-dx * inv * 0.5 + 0.5) * 255 + 0.5 | 0
+      od[i + 1] = (-dy * inv * 0.5 + 0.5) * 255 + 0.5 | 0
+      od[i + 2] = (inv * 0.5 + 0.5) * 255 + 0.5 | 0
+      od[i + 3] = 255
     }
   }
   dctx.putImageData(out, 0, 0)
@@ -48,7 +54,7 @@ function makeNormalFromHeight(src: HTMLCanvasElement, strength = 2.0, rx = 1, ry
   tex.repeat.set(rx, ry)
   tex.minFilter = LinearMipmapLinearFilter
   tex.magFilter = LinearFilter
-  tex.anisotropy = 16
+  tex.anisotropy = 4
   return tex
 }
 
@@ -90,7 +96,7 @@ export function finishStreetParts(group:Object3D){
 /** Rich warm limewash plaster PBR set (subtle mottling, eave streaks, Sobel normal). */
 export function getLimewashStucco() {
   if (pbrCache.stuccoA) return { map: pbrCache.stuccoA, normalMap: pbrCache.stuccoN, roughnessMap: pbrCache.stuccoR }
-  const S = 512, r = seeded(1201)
+  const S = 256, r = seeded(1201)
   const cA = document.createElement('canvas'), cH = document.createElement('canvas'), cR = document.createElement('canvas')
   cA.width = cA.height = cH.width = cH.height = cR.width = cR.height = S
   const a = cA.getContext('2d')!, h = cH.getContext('2d', { willReadFrequently: true })!, rg = cR.getContext('2d')!
@@ -98,8 +104,8 @@ export function getLimewashStucco() {
   h.fillStyle = '#808080'; h.fillRect(0, 0, S, S)
   rg.fillStyle = '#cfcfcf'; rg.fillRect(0, 0, S, S)
   // Soft limewash blotches
-  for (let i = 0; i < 220; i++) {
-    const x = r() * S, y = r() * S, rad = 16 + r() * 48
+  for (let i = 0; i < 120; i++) {
+    const x = r() * S, y = r() * S, rad = 10 + r() * 26
     a.fillStyle = i % 2 ? 'rgba(255,246,232,0.16)' : 'rgba(202,174,148,0.065)'
     a.beginPath(); a.arc(x, y, rad, 0, Math.PI * 2); a.fill()
     const hv = 112 + Math.floor(r() * 42)
@@ -126,7 +132,7 @@ export function getLimewashStucco() {
 
   const map = new CanvasTexture(cA); map.colorSpace = SRGBColorSpace
   const rough = new CanvasTexture(cR)
-  for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 16 }
+  for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 4 }
   const normal = makeNormalFromHeight(cH, 0.95, 2, 2)
   pbrCache.stuccoA = map; pbrCache.stuccoN = normal; pbrCache.stuccoR = rough
   return { map, normalMap: normal, roughnessMap: rough }
@@ -135,12 +141,12 @@ export function getLimewashStucco() {
 /** Rich kiln-fired terracotta barrel tile PBR set (per-tile warm clay variation + fluted normal). */
 export function getTerracottaPbr() {
   if (pbrCache.tileA) return { map: pbrCache.tileA, normalMap: pbrCache.tileN, roughnessMap: pbrCache.tileR }
-  const S = 512, r = seeded(1301)
+  const S = 256, r = seeded(1301)
   const cA = document.createElement('canvas'), cH = document.createElement('canvas'), cR = document.createElement('canvas')
   cA.width = cA.height = cH.width = cH.height = cR.width = cR.height = S
   const a = cA.getContext('2d')!, h = cH.getContext('2d', { willReadFrequently: true })!, rg = cR.getContext('2d')!
   const tileTones = ['#d26942', '#c85c36', '#dc754c', '#bd5231', '#df7d52', '#c9623b']
-  const cw = 32, rh = 64
+  const cw = 16, rh = 32
   for (let row = 0; row < S / rh; row++) {
     for (let col = 0; col < S / cw; col++) {
       const x = col * cw, y = row * rh
@@ -152,9 +158,9 @@ export function getTerracottaPbr() {
       g.addColorStop(1.0, '#9c4628')
       a.fillStyle = g; a.fillRect(x, y, cw, rh)
       // Shadow lip under overlapping tile row
-      const sg = a.createLinearGradient(x, y + rh - 10, x, y + rh)
+      const sg = a.createLinearGradient(x, y + rh - 5, x, y + rh)
       sg.addColorStop(0, 'rgba(60,22,14,0)'); sg.addColorStop(1, 'rgba(48,16,10,0.48)')
-      a.fillStyle = sg; a.fillRect(x, y + rh - 10, cw, 10)
+      a.fillStyle = sg; a.fillRect(x, y + rh - 5, cw, 5)
       // Roughness variation (worn terracotta sheen on ridge)
       const rv = 110 + Math.floor(r() * 55)
       rg.fillStyle = `rgb(${rv},${rv},${rv})`; rg.fillRect(x, y, cw, rh)
@@ -164,7 +170,7 @@ export function getTerracottaPbr() {
   const colWave = new Float32Array(cw)
   for (let x = 0; x < cw; x++) colWave[x] = Math.sin((x / cw) * Math.PI) * 155
   for (let y = 0; y < S; y++) {
-    const lip = (y % rh) > rh - 6 ? -48 : 0
+    const lip = (y % rh) > rh - 3 ? -48 : 0
     const rowOff = y * S * 4
     for (let x = 0; x < S; x++) {
       const hv = Math.max(0, Math.min(255, Math.round(72 + colWave[x % cw] + lip)))
@@ -176,7 +182,7 @@ export function getTerracottaPbr() {
   h.putImageData(hImg, 0, 0)
   const map = new CanvasTexture(cA); map.colorSpace = SRGBColorSpace
   const rough = new CanvasTexture(cR)
-  for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 16 }
+  for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 4 }
   const normal = makeNormalFromHeight(cH, 1.85, 2, 2)
   pbrCache.tileA = map; pbrCache.tileN = normal; pbrCache.tileR = rough
   return { map, normalMap: normal, roughnessMap: rough }
@@ -185,13 +191,13 @@ export function getTerracottaPbr() {
 /** Rich satin wood & deep furrowed bark normal + roughness sets. */
 export function getRichWoodPbr() {
   if (pbrCache.woodA) return { map: pbrCache.woodA, normalMap: pbrCache.woodN, roughnessMap: pbrCache.woodR }
-  const S = 512, r = seeded(1401)
+  const S = 256, r = seeded(1401)
   const cA = document.createElement('canvas'), cH = document.createElement('canvas'), cR = document.createElement('canvas')
   cA.width = cA.height = cH.width = cH.height = cR.width = cR.height = S
   const a = cA.getContext('2d')!, h = cH.getContext('2d', { willReadFrequently: true })!, rg = cR.getContext('2d')!
   for (let y = 0; y < S; y++) {
-    const grain = Math.sin(y * 0.08) * 0.5 + Math.sin(y * 0.34) * 0.3 + (r() - 0.5) * 0.35
-    const plank = y % 128 < 2 ? -1.4 : 0
+    const grain = Math.sin(y * 0.16) * 0.5 + Math.sin(y * 0.68) * 0.3 + (r() - 0.5) * 0.35
+    const plank = y % 64 < 2 ? -1.4 : 0
     const v = Math.max(0, Math.min(255, Math.round(135 + grain * 42 + plank * 65)))
     const ar = Math.max(40, Math.min(255, Math.round(223 + grain * 15 + plank * 30)))
     const ag = Math.max(30, Math.min(255, Math.round(206 + grain * 15 + plank * 29)))
@@ -203,7 +209,7 @@ export function getRichWoodPbr() {
   }
   const map = new CanvasTexture(cA); map.colorSpace = SRGBColorSpace
   const rough = new CanvasTexture(cR)
-  for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 16 }
+  for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 4 }
   const normal = makeNormalFromHeight(cH, 1.5, 2, 2)
   pbrCache.woodA = map; pbrCache.woodN = normal; pbrCache.woodR = rough
   return { map, normalMap: normal, roughnessMap: rough }
@@ -212,7 +218,7 @@ export function getRichWoodPbr() {
 /** Seamless tileable FBM cloud density texture (baked once for ultra-fast multi-layer drifting sky clouds). */
 function getCloudNoiseTex() {
   if (pbrCache.cloudN) return pbrCache.cloudN
-  const W = 512, H = 512
+  const W = 256, H = 256
   const c = document.createElement('canvas'); c.width = W; c.height = H
   const ctx = c.getContext('2d')!
   const img = ctx.createImageData(W, H)
@@ -332,8 +338,9 @@ export function RealisticSunsetSky({time='Dusk'}:{time?:Daylight}) {
 /** Soft translucent painterly oak & sakura card textures (zero harsh cartoon ink outlines!). */
 function makePainterlyOakTex() {
   if (pbrCache.pOak) return pbrCache.pOak
-  const c = document.createElement('canvas'); c.width = c.height = 512
+  const c = document.createElement('canvas'); c.width = c.height = 256
   const ctx = c.getContext('2d')!
+  ctx.scale(0.5, 0.5)
   const r = seeded(2101)
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2 + (r() - 0.5) * 0.35
@@ -352,15 +359,16 @@ function makePainterlyOakTex() {
     ctx.beginPath(); ctx.moveTo(-len * 0.42, 0); ctx.lineTo(len * 0.44, 0); ctx.stroke()
     ctx.restore()
   }
-  const tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 8
+  const tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4
   pbrCache.pOak = tex
   return tex
 }
 
 function makePainterlySakuraTex() {
   if (pbrCache.pSak) return pbrCache.pSak
-  const c = document.createElement('canvas'); c.width = c.height = 512
+  const c = document.createElement('canvas'); c.width = c.height = 256
   const ctx = c.getContext('2d')!
+  ctx.scale(0.5, 0.5)
   const r = seeded(2202)
   for (let i = 0; i < 13; i++) {
     const a = (i / 13) * Math.PI * 2 + (r() - 0.5) * 0.3
@@ -382,7 +390,7 @@ function makePainterlySakuraTex() {
     ctx.fillStyle = '#ffe2a6'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill()
     ctx.restore()
   }
-  const tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 8
+  const tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4
   pbrCache.pSak = tex
   return tex
 }
@@ -393,10 +401,11 @@ function leafUnderlay(blossom:boolean){
   const key=blossom?'sakuraCore':'oakCore'
   if(pbrCache[key])return pbrCache[key]
   const c=document.createElement('canvas')
-  c.width=c.height=512
+  c.width=c.height=256
   const ctx=c.getContext('2d')!,r=seeded(319)
+  ctx.scale(0.5,0.5)
   ctx.fillStyle='#b4afa9';ctx.fillRect(0,0,512,512)
-  for(let i=0;i<500;i++){
+  for(let i=0;i<300;i++){
     const x=r()*512,y=r()*512,angle=r()*Math.PI,size=13+r()*17
     const tone=198+Math.floor(r()*55)
     for(const dx of [0,x<256?512:-512])for(const dy of [0,y<256?512:-512]){
@@ -446,8 +455,9 @@ function fronds(palm:boolean){
   const key=palm?'palm':'pine'
   if(pbrCache[key])return pbrCache[key]
   const c=document.createElement('canvas')
-  c.width=c.height=512
+  c.width=c.height=256
   const ctx=c.getContext('2d')!,rand=seeded(1420)
+  ctx.scale(0.5,0.5)
   for(const angle of (palm?[-.55,.48]:[-1.1,-.5,0,.55,1.08])){
     ctx.save()
     ctx.translate(256,palm?412:346)
@@ -472,7 +482,7 @@ function fronds(palm:boolean){
   }
   const tex=new CanvasTexture(c)
   tex.colorSpace=SRGBColorSpace
-  tex.anisotropy=8
+  tex.anisotropy=4
   return pbrCache[key]=tex
 }
 
@@ -652,7 +662,7 @@ function FloatingSakuraAndDust() {
 /** Upgrade Pet Shelter Square GLB materials with full limewash/terracotta/wood PBR + warm Fresnel glass! */
 export function upgradeCityMaterial(mat: MeshStandardMaterial) {
   const key = (mat.name || '').toLowerCase()
-  if (mat.map) mat.map.anisotropy = 16
+  if (mat.map) mat.map.anisotropy = 4
   if (/lighthouse(cream|coral|stone)/.test(key) || key.includes('stucco') || key.includes('stone_limestone') || key.includes('stone_sandstone') || /brick_|concrete_|marble_|granite|rock_|roof_thatch/.test(key)) {
     const s = getLimewashStucco()
     mat.map ??= s.map
@@ -746,7 +756,7 @@ export function CanopyLayer({root,crowns,light=1}:{root?:Object3D;crowns?:Crown[
   return <>{trees.map(tree=><primitive key={tree.uuid} object={tree}/>)}</>
 }
 
-export function WarmEntrances({id,glow=.72}:{id:string;glow?:number}){
+export function WarmEntrances({id,glow=.72,fixedLights=false}:{id:string;glow?:number;fixedLights?:boolean}){
   const reduced=useVisit(s=>s.reduced)
   const lamps=useMemo(()=>{
     const points:[number,number,number][]=[]
@@ -797,7 +807,7 @@ export function WarmEntrances({id,glow=.72}:{id:string;glow?:number}){
     {id==='d11_community'&&<>
     {glow<.7&&<GoldenSunbeams />}
     <FloatingSakuraAndDust />
-    <pointLight position={[-28, 2.6, 0.2]} color="#ffc87d" intensity={6.0} distance={9.5} decay={1.6} />
+    {!fixedLights&&<pointLight position={[-28, 2.6, 0.2]} color="#ffc87d" intensity={6.0} distance={9.5} decay={1.6} />}
     </>}
   </>
 }
