@@ -13,6 +13,7 @@ import {frameBudget,nearbyDistricts} from './walkQuality'
 import {Plane,Vector3,DirectionalLight,ACESFilmicToneMapping,PCFSoftShadowMap,Mesh} from 'three'
 import {MapPin,ArrowLeft,Compass} from 'lucide-react'
 import {districtAt,districts,floorAt,streetMove,type District} from '../shared/streets'
+import {clampCafeUpperStep} from '../shared/cafeLayout'
 import type {Point} from '../shared/scene'
 import {buildings} from '../shared/city'
 import {venues} from '../shared/promenade'
@@ -22,12 +23,12 @@ import {scanSurface} from './heritage'
 import {Patio} from './Patio'
 import {Pad} from './main'
 import {CityBlocks} from './Blocks'
-import {CityPlayers,CityPresenceBadge} from './CityPlayers'
+import {CityPlayers,CityPresenceBadge,NearbyPlayerCard} from './CityPlayers'
 import {bloomVisitor} from './bloomVisitor'
 import {controls} from './controls'
 import {readAvatar,webGL} from './draft'
 import {useVisit,memberKey} from './session'
-import {useCentralBlocks} from './obstacles'
+import {useCentralBlocks,useCentralUpperBlocks} from './obstacles'
 import {bloomCutaway,bloomSign,stageModel,ModelFallback} from './BlenderPlaza'
 import {StreetLife} from './StreetLife'
 import {cutBloomFront,frameBloom,createHeading,placeBehindCamera,stepAngle} from './camera'
@@ -142,8 +143,8 @@ function LocalModel({d,position,low,ultra,active,time}:{time:Daylight;d:District
     if(sign&&cut){
       const inside=active&&floorAt(id,position.x,position.z)>0
       const hide=cutBloomFront(inside,position.z,camera.position.z)
-      cut(hide)
-      sign.visible=!hide
+      cut(hide&&camera.position.y<4.5)
+      sign.visible=!(hide&&camera.position.y<4.5)
     }
   })
   if(!ready)return <DistrictPreview d={d}/>
@@ -192,8 +193,16 @@ function readWalkEntry(start:District):{x:number;z:number;yaw:number}|null{
   }catch{return null}
 }
 
+const ULTRA_PLAZA_BLOCKS: readonly [number, number, number, number, number?][] = [
+  [7.9, -0.5, 1.5, 0.55, 0.52], // vintage teal café bicycle
+  [-4.5, 13.5, 0.86, 0.86], [4.5, 13.5, 0.86, 0.86], [-2.6, -2.6, 0.86, 0.86],
+  [7.6, -3.8, 0.86, 0.86], [-8.8, -1.2, 0.86, 0.86], [9.8, 3.5, 0.86, 0.86], // 6 stone urn planters
+]
+
 function Journey({retries,start,entry,low,ultra,onChange,goal,finish,time,survey}:{retries:Record<string,number>;survey:{current:Survey|null};time:Daylight;start:District;entry:string;goal?:WalkGoal;finish:(message:string)=>void;low:boolean;ultra:boolean;onChange:(d:District,link:string)=>void}){
   const blocks=useCentralBlocks()
+  const upperBlocks=useCentralUpperBlocks()
+  const activeBlocks=useMemo(()=>ultra?[...blocks,...ULTRA_PLAZA_BLOCKS]:blocks,[blocks,ultra])
   const handoff=useMemo(()=>{
     const entry=readWalkEntry(start)
     if(!entry||!isDesktopApp())return entry
@@ -222,6 +231,7 @@ function Journey({retries,start,entry,low,ultra,onChange,goal,finish,time,survey
   },[goal,blocks,finish])
   const previous=useRef('')
   const gait=useRef(0)
+  const posY=useRef(0)
   const walkingRef=useRef(false)
   const camYaw=useRef(handoff?handoff.yaw:0)
   const heading=useMemo(createHeading,[])
@@ -303,14 +313,17 @@ function Journey({retries,start,entry,low,ultra,onChange,goal,finish,time,survey
       if(goal){route.current=[];finish('')}
       const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
       const step=Math.min(dt,.085)*4.6*player.speed
-      Object.assign(p,streetMove(d,p,dx*step,dz*step,blocks))
+      const moved=streetMove(d,p,dx*step,dz*step,posY.current>=2.0?upperBlocks:activeBlocks)
+      const nextPos=id==='d01_central'?clampCafeUpperStep(p.x,p.z,moved.x,moved.z,posY.current):moved
+      Object.assign(p,nextPos)
       player.body.rotation.y=Math.atan2(-dx,-dz)
     }
     if(!len&&target&&goal&&(!stream||!document.querySelector('dialog[open]'))){
       const dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz)
       const step=Math.min(dist,Math.min(.24,dt)*5.2)
-      if(dist>.001){
-        const next=streetMove(d,p,dx*step/dist,dz*step/dist,blocks)
+      if(dist>0){
+        const raw=streetMove(d,p,dx*step/dist,dz*step/dist,posY.current>=2.0?upperBlocks:activeBlocks)
+        const next=id==='d01_central'?clampCafeUpperStep(p.x,p.z,raw.x,raw.z,posY.current):raw
         if(Math.hypot(next.x-p.x,next.z-p.z)<step*.95){
           route.current=[]
           finish('Path blocked. Step back and retry.')
@@ -320,7 +333,10 @@ function Journey({retries,start,entry,low,ultra,onChange,goal,finish,time,survey
           heading(0,0,controls.yaw)
         }
       }
-      if(dist<=step+.001&&route.current.length){
+      // Only finish after collision-checked movement reaches the waypoint.
+      if(route.current.length && Math.hypot(target.x-p.x,target.z-p.z)<1e-8){
+        p.x=target.x
+        p.z=target.z
         route.current.shift()
         if(!route.current.length){
           player.body.rotation.y=controls.yaw=goal.yaw
@@ -329,7 +345,8 @@ function Journey({retries,start,entry,low,ultra,onChange,goal,finish,time,survey
         }
       }
     }
-    const x=p.x-cx,z=p.z-cz,y=Math.max(.024,floorAt(id,x,z))
+    const x=p.x-cx,z=p.z-cz,y=Math.max(.024,floorAt(id,x,z,posY.current))
+    posY.current=y
     const inside=id==='d01_central'&&y>.1
     const travel=Math.hypot(p.x-beforeX,p.z-beforeZ)
     walkingRef.current=travel>.0001
@@ -385,7 +402,7 @@ function Journey({retries,start,entry,low,ultra,onChange,goal,finish,time,survey
       dist=zoom.current
       placeBehindCamera(camera,p.x,y,p.z,camYaw.current,dist,Math.min(inside?3.1:3.9,2.28+dist*.36),3.8,inside?1.15:1.65)
     }
-    if(id==='d01_central')frameBloom(camera,p.x,p.z)
+    if(id==='d01_central')frameBloom(camera,p.x,p.z,2,y)
     const [lx,ly,lz]=sky.direction
     sun.position.set(p.x+lx,ly,p.z+lz)
     sun.target.position.set(p.x,0,p.z)
@@ -414,7 +431,7 @@ function Journey({retries,start,entry,low,ultra,onChange,goal,finish,time,survey
     <CityPlayers reduced={reduced} getPose={()=>{
       const p=pos.current
       const d=districtAt(p)
-      return {x:p.x,y:Math.max(0,floorAt(d[0],p.x-d[1],p.z-d[2])),z:p.z,yaw:player.body.rotation.y,walking:walkingRef.current}
+      return {x:p.x,y:Math.max(0,floorAt(d[0],p.x-d[1],p.z-d[2],posY.current)),z:p.z,yaw:player.body.rotation.y,walking:walkingRef.current}
     }}/>
     <primitive object={player.body}/>
     {district===districts[0]&&!low&&<ModelFallback fallback={null}><Suspense fallback={null}><Patio/></Suspense></ModelFallback>}
@@ -461,6 +478,7 @@ export default function CityWalk({route}:{route:string}){
   const sky=daylight[time]
   const drag=useRef<number|null>(null)
   const dragBase=useRef(0)
+  const signedIn=useVisit(s=>s.signedIn)
   const home=link==='terrace'||link==='meadow'?buildings[link]:null
   const homeUrl=localStorage.getItem(memberKey)?'#home':home?.id==='meadow'?'#apartment/meadow':'#apartment'
   if(!available)return <main className="fallback"><h2>Sunbeam City</h2><a href="#city">Visit buildings in text view</a></main>
@@ -544,9 +562,10 @@ export default function CityWalk({route}:{route:string}){
         else tell(nearest?.name||title(current))
       }}/>}
       {home&&<a className="walk-link" href={homeUrl}>{home.name} · {home.capacity} homes</a>}
-      {link==='cafe'&&<a className="walk-link" href="#matches">Meet at Bloom Café</a>}
+      {link==='cafe'&&<a className="walk-link" href={signedIn?'#matches':'#join'}>{signedIn?'Meet at Bloom Café':'Sign in for dates'}</a>}
       <button aria-label="Reset camera" onClick={()=>{controls.yaw=controls.yaw===0?2*Math.PI:0}}><Compass/></button>
     </div>
+    <NearbyPlayerCard className="street-nearby"/>
     <div className="street-help">{desktop?'Arrows to walk':'WASD to walk'} · Drag to look around</div>
   </main>
 }

@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  avatarKey, canSeeCityPlayer, CITY_BOUNDS, sanitizeCityPose, wrapYaw
+  avatarKey, canSeeCityPlayer, CITY_BOUNDS, CITY_NEARBY_RADIUS, cityMultiplayerMode,
+  isNearbyPlayer, sanitizeCityPose, wrapYaw
 } from '../shared/city_presence.ts'
 
 test('sanitizeCityPose clamps world bounds, wraps yaw, and strips untrusted fields', () => {
@@ -52,4 +53,18 @@ test('avatarKey changes when appearance changes', () => {
   const b = sanitizeCityPose({ x: 0, z: 0, yaw: 0, avatar: { Outfit: 2 } })!.avatar
   assert.notEqual(avatarKey(a), avatarKey(b))
   assert.equal(avatarKey(a), avatarKey({ ...a }))
+})
+
+test('isNearbyPlayer checks exact proximity radius', () => {
+  assert.equal(isNearbyPlayer({ x: 0, z: 0 }, { x: CITY_NEARBY_RADIUS, z: 0 }), true)
+  assert.equal(isNearbyPlayer({ x: 0, z: 0 }, { x: CITY_NEARBY_RADIUS + 0.01, z: 0 }), false)
+  assert.equal(isNearbyPlayer({ x: 10, z: 10 }, { x: 13, z: 14 }, 5), true)
+  assert.equal(isNearbyPlayer({ x: 10, z: 10 }, { x: 13, z: 14.1 }, 5), false)
+})
+
+test('cityMultiplayerMode restricts shared city multiplayer to signed-in players', () => {
+  assert.equal(cityMultiplayerMode(false, false), 'guest')
+  assert.equal(cityMultiplayerMode(false, true), 'verify')
+  assert.equal(cityMultiplayerMode(true, false), 'join')
+  assert.equal(cityMultiplayerMode(true, true), 'join')
 })

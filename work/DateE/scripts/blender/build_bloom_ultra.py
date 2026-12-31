@@ -2,8 +2,8 @@
 
 Exports (without touching legacy d01_central.glb / low-data web builds):
   - assets/blender/interiors/bloom_cafe_ultra.blend
-  - web/public/models/interiors/bloom_cafe_ultra.glb
-  - assets/blender/vegetation/hero_trees_ultra.blend
+  - desktop-assets/models/interiors/bloom_cafe_ultra.glb
+  - assets/blender/vegetation/hero_oak_ultra.blend and hero_sakura_ultra.blend
   - web/public/models/vegetation/hero_oak_ultra.glb       (branching trunk/limbs/twigs only — NO sphere core!)
   - web/public/models/vegetation/hero_sakura_ultra.glb    (branching trunk/limbs/twigs only — NO sphere core!)
   - web/public/models/vegetation/hero_oak_sprigs.json     (twig-anchored moving-leaf sprig transforms + wind weights)
@@ -19,7 +19,7 @@ import bpy
 import bmesh
 from mathutils import Matrix, Vector, Euler
 
-REPO = r"C:\Users\ffmou\Desktop\plans\DateE\work\DateE"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def clear_scene():
@@ -462,7 +462,9 @@ def build_bloom_cafe_ultra():
     art_l = make_mat("BU_artwork_l", (0.86, 0.72, 0.62), roughness=0.45)
     art_r = make_mat("BU_artwork_r", (0.76, 0.66, 0.76), roughness=0.45)
 
-    w, d, h = 10.6, 7.6, 4.35
+    w, d, h = 10.6, 14.0, 4.24
+    h2 = 3.54
+    upper_y = h + 0.14  # 4.38m walking surface of 2nd floor
 
     # ===== GROUND FLOOR SLAB & PATIO APRON =====
     make_box("BCU_Floor", (w, d, 0.14), (0, d * 0.5, 0.0), oak_floor, col, root, origin_bottom=True, uv_scale=0.35)
@@ -570,14 +572,18 @@ def build_bloom_cafe_ultra():
             make_cyl(f"BCU_SignLampShade_{s}", 0.11, 0.045, 0.09, (lx, -0.78, 4.84), brass, col, root, rot=(math.radians(-20), 0, 0), segs=12)
             make_sphere(f"BCU_SignLampBulb_{s}", 0.045, (lx, -0.77, 4.80), bulb, col, root, segs=10, rings=8)
 
-    # ===== UPPER STORY & TERRACOTTA ROOF (hideable cutaway node when looking from street into café) =====
+    # ===== UPPER STORY FRONT WALL & TERRACOTTA ROOF (hideable cutaway node when looking from ground street into café) =====
     upper = bpy.data.objects.new("BC_UpperRoof", None)
     link_obj(upper, col, root)
-    make_box("BCU_UpperBody", (w + 0.04, d + 0.06, 3.06), (0, d * 0.5, 4.36), apricot, col, upper, origin_bottom=True, bevel=0.03)
-    make_box("BCU_UpperCornice", (w + 0.62, d + 0.62, 0.28), (0, d * 0.5, 7.42), cream, col, upper, bevel=0.03)
+    # Front wall with REAL clear window openings overlooking Sunbeam Plaza!
+    make_box("BCU_UFrontLow", (w + 0.04, 0.34, 0.68), (0, 0.0, h), apricot, col, upper, origin_bottom=True, bevel=0.02)
+    make_box("BCU_UFrontTop", (w + 0.04, 0.34, 0.90), (0, 0.0, h + 2.66), apricot, col, upper, origin_bottom=True, bevel=0.02)
+    for px, pw in [(-4.95, 0.72), (-2.85, 0.56), (-0.95, 0.56), (0.95, 0.56), (2.85, 0.56), (4.95, 0.72)]:
+        make_box(f"BCU_UFrontPier_{px:.2f}", (pw, 0.34, 2.02), (px, 0.0, h + 0.66), apricot, col, upper, origin_bottom=True, bevel=0.018)
+    make_box("BCU_UpperCornice", (w + 0.62, d + 0.62, 0.28), (0, d * 0.5, h + h2 + 0.04), cream, col, upper, bevel=0.03)
     # Carved dentil blocks under upper cornice
     for di in range(18):
-        make_box(f"BCU_Dentil_{di}", (0.24, 0.18, 0.16), (-4.76 + di * 0.56, -0.18, 7.22), cream, col, upper, bevel=0.01)
+        make_box(f"BCU_Dentil_{di}", (0.24, 0.18, 0.16), (-4.76 + di * 0.56, -0.18, h + h2 - 0.16), cream, col, upper, bevel=0.01)
 
     bm_leaf = bmesh.new()
     bm_stem = bmesh.new()
@@ -588,67 +594,114 @@ def build_bloom_cafe_ultra():
         make_flower_cluster(bm_leaf, bm_stem, [bm_bp, bm_bc, bm_bw], s * 3.18, -0.52, 0.51, 3.05, 0.52, seed=100 + s)
 
     for i, dx in enumerate((-3.8, -1.9, 0.0, 1.9, 3.8)):
-        # Recessed tall molded window + keystone + dark louvered shutters
-        make_box(f"BCU_UWFrame_{i}", (1.52, 0.22, 1.98), (dx, -0.06, 5.96), cream, col, upper, bevel=0.02)
-        make_box(f"BCU_UWKey_{i}", (0.28, 0.28, 0.28), (dx, -0.08, 6.96), limestone, col, upper, bevel=0.018)
-        make_box(f"BCU_UWGlow_{i}", (1.16, 0.06, 1.66), (dx, -0.09, 5.96), glass_warm, col, upper)
-        make_box(f"BCU_UWMulV_{i}", (0.06, 0.09, 1.68), (dx, -0.13, 5.96), enamel, col, upper, bevel=0.006)
-        make_box(f"BCU_UWMulH_{i}", (1.18, 0.09, 0.06), (dx, -0.13, 6.08), enamel, col, upper, bevel=0.006)
+        # Recessed tall molded window + keystone + dark louvered shutters + CLEAR glass pane!
+        make_box(f"BCU_UWSill_{i}", (1.56, 0.32, 0.12), (dx, -0.08, h + 0.66), cream, col, upper, bevel=0.02)
+        make_box(f"BCU_UWHead_{i}", (1.56, 0.28, 0.16), (dx, -0.08, h + 2.66), cream, col, upper, bevel=0.02)
+        for ex in (-0.70, 0.70):
+            make_box(f"BCU_UWJamb_{i}_{ex:.2f}", (0.14, 0.26, 2.02), (dx + ex, -0.08, h + 1.66), cream, col, upper, bevel=0.015)
+        make_box(f"BCU_UWKey_{i}", (0.28, 0.30, 0.28), (dx, -0.10, h + 2.74), limestone, col, upper, bevel=0.018)
+        make_box(f"BCU_UWGlass_{i}", (1.26, 0.024, 1.90), (dx, -0.08, h + 1.66), glass_clear, col, upper)
+        make_box(f"BCU_UWMulV_{i}", (0.06, 0.09, 1.90), (dx, -0.12, h + 1.66), enamel, col, upper, bevel=0.006)
+        make_box(f"BCU_UWMulH_{i}", (1.26, 0.09, 0.06), (dx, -0.12, h + 1.78), enamel, col, upper, bevel=0.006)
         for sh in (-1, 1):
-            make_box(f"BCU_UWShut_{i}_{sh}", (0.32, 0.06, 1.72), (dx + sh * 0.88, -0.12, 5.96), enamel, col, upper, bevel=0.008)
+            make_box(f"BCU_UWShut_{i}_{sh}", (0.32, 0.06, 1.92), (dx + sh * 0.90, -0.14, h + 1.66), enamel, col, upper, bevel=0.008)
         # Wrought-iron Juliet balcony + flower box overflowing with ivy & blooms!
-        make_box(f"BCU_JulBase_{i}", (1.58, 0.36, 0.06), (dx, -0.22, 4.98), iron, col, upper, bevel=0.008)
-        for ry in (5.04, 5.48):
-            make_box(f"BCU_JulBar_{i}_{ry}", (1.58, 0.045, 0.04), (dx, -0.37, ry), iron, col, upper, bevel=0.006)
+        make_box(f"BCU_JulBase_{i}", (1.58, 0.36, 0.06), (dx, -0.22, h + 0.62), iron, col, upper, bevel=0.008)
+        for ry in (h + 0.68, h + 1.12):
+            make_box(f"BCU_JulBar_{i}_{ry:.2f}", (1.58, 0.045, 0.04), (dx, -0.37, ry), iron, col, upper, bevel=0.006)
         for bi in range(-5, 6):
-            make_box(f"BCU_JulBal_{i}_{bi}", (0.025, 0.025, 0.48), (dx + bi * 0.145, -0.37, 5.25), iron, col, upper)
-        make_box(f"BCU_UBox_{i}", (1.42, 0.30, 0.24), (dx, -0.24, 5.02), terracotta_pot, col, upper, origin_bottom=True, bevel=0.015)
-        make_flower_cluster(bm_leaf, bm_stem, [bm_bp, bm_bc, bm_bw], dx, -0.24, 5.24, 1.32, 0.42, seed=200 + i)
+            make_box(f"BCU_JulBal_{i}_{bi}", (0.025, 0.025, 0.48), (dx + bi * 0.145, -0.37, h + 0.89), iron, col, upper)
+        make_box(f"BCU_UBox_{i}", (1.42, 0.30, 0.24), (dx, -0.24, h + 0.66), terracotta_pot, col, upper, origin_bottom=True, bevel=0.015)
+        make_flower_cluster(bm_leaf, bm_stem, [bm_bp, bm_bc, bm_bw], dx, -0.24, h + 0.88, 1.32, 0.42, seed=200 + i)
 
     # Terracotta hipped roof with barrel-tile ribs, ridge caps, copper gutter & downspout
+    roof_z0 = h + h2 + 0.24
     for i in range(6):
         rw = w + 1.0 - i * 0.46
         rd = d + 1.0 - i * 1.02
-        make_box(f"BCU_RoofTier_{i}", (rw, rd, 0.28), (0, d * 0.5, 7.68 + i * 0.25), terracotta, col, upper, bevel=0.035)
-    # Ridge cap barrel tiles along peak
+        make_box(f"BCU_RoofTier_{i}", (rw, rd, 0.28), (0, d * 0.5, roof_z0 + i * 0.25), terracotta, col, upper, bevel=0.035)
     for rx in range(-12, 13):
-        make_cyl(f"BCU_RidgeCap_{rx}", 0.12, 0.12, 0.34, (rx * 0.31, d * 0.5, 9.08), terracotta, col, upper,
+        make_cyl(f"BCU_RidgeCap_{rx}", 0.12, 0.12, 0.34, (rx * 0.31, d * 0.5, roof_z0 + 1.40), terracotta, col, upper,
                  segs=10, rot=(0, math.pi * 0.5, 0), origin_bottom=False)
-    # Half-round copper front gutter + corner downspout
-    make_cyl("BCU_Gutter", 0.09, 0.09, w + 1.0, (0, -0.48, 7.50), copper, col, upper, segs=12, rot=(0, math.pi * 0.5, 0), origin_bottom=False)
-    make_cyl("BCU_Downspout", 0.055, 0.055, 7.52, (-w * 0.5 - 0.16, -0.26, 0.0), copper, col, root, segs=10)
-    # Brick chimney with twin clay pots
-    make_box("BCU_Chimney", (1.02, 1.02, 2.2), (3.5, 5.2, 8.2), brick, col, upper, origin_bottom=True, bevel=0.025)
-    make_box("BCU_ChimCap", (1.24, 1.24, 0.22), (3.5, 5.2, 10.35), limestone, col, upper, origin_bottom=True, bevel=0.02)
+    make_cyl("BCU_Gutter", 0.09, 0.09, w + 1.0, (0, -0.48, h + h2 + 0.08), copper, col, upper, segs=12, rot=(0, math.pi * 0.5, 0), origin_bottom=False)
+    make_cyl("BCU_Downspout", 0.055, 0.055, h + h2 + 0.10, (-w * 0.5 - 0.16, -0.26, 0.0), copper, col, root, segs=10)
+    make_box("BCU_Chimney", (1.02, 1.02, 2.2), (3.5, 11.4, roof_z0 + 0.55), brick, col, upper, origin_bottom=True, bevel=0.025)
+    make_box("BCU_ChimCap", (1.24, 1.24, 0.22), (3.5, 11.4, roof_z0 + 2.75), limestone, col, upper, origin_bottom=True, bevel=0.02)
     for px in (-0.22, 0.22):
-        make_cyl(f"BCU_ChimPot_{px}", 0.13, 0.10, 0.42, (3.5 + px, 5.2, 10.55), terracotta_pot, col, upper, segs=12)
+        make_cyl(f"BCU_ChimPot_{px}", 0.13, 0.10, 0.42, (3.5 + px, 11.4, roof_z0 + 2.95), terracotta_pot, col, upper, segs=12)
 
-    # ===== UNIFIED INTERIOR (ZERO duplicate mullions or overlapping teal pendants!) =====
-    # Back emerald wainscoting + chair rail
+    # ===== SECOND FLOOR SHELL & MEZZANINE LOFT (BC_UpperInterior — ALWAYS visible!) =====
+    upper_in = bpy.data.objects.new("BC_UpperInterior", None)
+    link_obj(upper_in, col, root)
+    make_box("BCU_UWallBack", (w, 0.34, h2), (0, d, h), plaster_in, col, upper_in, origin_bottom=True, bevel=0.025)
+    for s in (-1, 1):
+        make_box(f"BCU_UWallSide_{s}", (0.34, d, h2), (s * w * 0.5, d * 0.5, h), plaster_in, col, upper_in, origin_bottom=True, bevel=0.025)
+        make_box(f"BCU_UWainS_{s}", (0.10, d - 0.50, 1.04), (s * (w * 0.5 - 0.20), d * 0.5, upper_y), enamel, col, upper_in, origin_bottom=True, bevel=0.01)
+        make_box(f"BCU_UWainRailS_{s}", (0.16, d - 0.48, 0.055), (s * (w * 0.5 - 0.20), d * 0.5, upper_y + 1.04), brass, col, upper_in, origin_bottom=True, bevel=0.01)
+    # Split 2nd-floor oak deck leaving stairwell void: x [3.45, 5.15], y [4.2, 10.6]
+    make_box("BCU_UFloorWest", (8.75, d, 0.14), (-0.925, d * 0.5, h), oak_floor, col, upper_in, origin_bottom=True, uv_scale=0.35)
+    make_box("BCU_UFloorEastS", (1.85, 4.2, 0.14), (4.375, 2.1, h), oak_floor, col, upper_in, origin_bottom=True, uv_scale=0.35)
+    make_box("BCU_UFloorEastN", (1.85, 3.4, 0.14), (4.375, 12.3, h), oak_floor, col, upper_in, origin_bottom=True, uv_scale=0.35)
+    # Coffered ceiling beams on 2nd floor
+    make_box("BCU_UCeiling", (w - 0.2, d - 0.2, 0.12), (0, d * 0.5, h + h2 - 0.06), plaster_in, col, upper_in, origin_bottom=True)
+    for bi in range(6):
+        by = 1.2 + bi * 2.3
+        make_box(f"BCU_UBeamX_{bi}", (w - 0.4, 0.16, 0.18), (0, by, h + h2 - 0.16), walnut, col, upper_in, bevel=0.012)
+    # Mezzanine walnut & wrought-iron balustrade around west & south of stairwell void (y=10.6 landing stays open!)
+    make_box("BCU_RailW_Top", (0.09, 6.48, 0.075), (3.45, 7.4, upper_y + 0.96), walnut, col, upper_in, bevel=0.012)
+    make_box("BCU_RailW_Bot", (0.06, 6.48, 0.055), (3.45, 7.4, upper_y + 0.10), iron, col, upper_in, bevel=0.008)
+    for bi in range(21):
+        make_box(f"BCU_RailW_Bal_{bi}", (0.028, 0.028, 0.88), (3.45, 4.2 + bi * 0.32, upper_y + 0.50), iron, col, upper_in)
+    make_box("BCU_RailS_Top", (1.85, 0.09, 0.075), (4.375, 4.2, upper_y + 0.96), walnut, col, upper_in, bevel=0.012)
+    for bi in range(6):
+        make_box(f"BCU_RailS_Bal_{bi}", (0.028, 0.028, 0.88), (3.45 + bi * 0.34, 4.2, upper_y + 0.50), iron, col, upper_in)
+    for px, py in [(3.45, 4.2), (3.45, 10.6), (5.12, 4.2)]:
+        make_box(f"BCU_Newel_{px:.1f}_{py:.1f}", (0.12, 0.12, 1.06), (px, py, upper_y), walnut, col, upper_in, origin_bottom=True, bevel=0.015)
+        make_sphere(f"BCU_NewelCap_{px:.1f}_{py:.1f}", 0.075, (px, py, upper_y + 1.12), brass, col, upper_in, segs=12, rings=8)
+
+    # ===== OPEN-RISE WALNUT, IRON & BRASS STAIRCASE (East wall x: 3.55..5.05, y: 4.2->10.6, z: 0.14->4.38) =====
+    stair_n = 18
+    for si in range(stair_n):
+        t = (si + 0.5) / stair_n
+        ty = 4.2 + t * 6.4
+        tz = 0.14 + (si + 1) * (4.24 / stair_n)
+        make_box(f"BCU_StairTread_{si}", (1.46, 0.40, 0.065), (4.30, ty, tz - 0.03), walnut, col, root, bevel=0.012)
+        make_box(f"BCU_StairNosing_{si}", (1.46, 0.035, 0.018), (4.30, ty - 0.19, tz + 0.004), brass, col, root, bevel=0.004)
+        make_box(f"BCU_StairBal_{si}", (0.028, 0.028, 0.92), (3.60, ty, tz + 0.44), iron, col, root)
+    slope_len = math.hypot(6.4, 4.24)
+    slope_ang = math.atan2(4.24, 6.4)
+    for sx in (3.62, 4.98):
+        make_box(f"BCU_StairStr_{sx:.2f}", (0.09, slope_len, 0.22), (sx, 7.4, 2.22), iron, col, root, rot=(slope_ang, 0, 0), bevel=0.01)
+    make_cyl("BCU_StairRailW", 0.032, 0.032, slope_len + 0.2, (3.60, 7.4, 3.16), brass, col, root, rot=(-math.pi * 0.5 + slope_ang, 0, 0), origin_bottom=False, segs=12)
+    make_cyl("BCU_StairRailE", 0.032, 0.032, slope_len + 0.2, (5.00, 7.4, 3.16), brass, col, root, rot=(-math.pi * 0.5 + slope_ang, 0, 0), origin_bottom=False, segs=12)
+
+    # ===== UNIFIED EXPANDED INTERIOR (10.6 × 14.0m) =====
     make_box("BCU_WainBack", (w - 0.5, 0.12, 1.12), (0, d - 0.20, 0.14), enamel, col, root, origin_bottom=True, bevel=0.01)
     make_box("BCU_WainRailB", (w - 0.48, 0.18, 0.06), (0, d - 0.22, 1.26), brass, col, root, origin_bottom=True, bevel=0.01)
     for ri in range(19):
         make_box(f"BCU_WStileB_{ri}", (0.05, 0.04, 1.04), (-4.86 + ri * 0.54, d - 0.25, 0.18), enamel_dark, col, root, origin_bottom=True, bevel=0.005)
 
-    # Exposed coffered walnut ceiling beams + cove glow strip
-    make_box("BCU_Ceiling", (w - 0.2, d - 0.2, 0.12), (0, d * 0.5, 4.24), plaster_in, col, root, origin_bottom=True)
-    for bi in range(5):
-        by = 0.65 + bi * 1.65
-        make_box(f"BCU_BeamX_{bi}", (w - 0.4, 0.18, 0.22), (0, by, 4.02), walnut, col, root, bevel=0.015)
-        make_box(f"BCU_BeamG_{bi}", (w - 0.45, 0.19, 0.025), (0, by, 3.92), brass, col, root, bevel=0.004)
-    for bx in (-4.8, -2.7, 0.0, 2.7, 4.8):
-        make_box(f"BCU_BeamY_{bx}", (0.16, d - 0.4, 0.18), (bx, d * 0.5, 4.04), walnut, col, root, bevel=0.012)
+    # Exposed coffered walnut ceiling beams (ground ceiling splits around stairwell void!)
+    make_box("BCU_CeilingW", (8.75, d - 0.2, 0.12), (-0.925, d * 0.5, h), plaster_in, col, root, origin_bottom=True)
+    make_box("BCU_CeilingES", (1.85, 4.2, 0.12), (4.375, 2.1, h), plaster_in, col, root, origin_bottom=True)
+    make_box("BCU_CeilingEN", (1.85, 3.4, 0.12), (4.375, 12.3, h), plaster_in, col, root, origin_bottom=True)
+    for bi in range(6):
+        by = 0.8 + bi * 2.3
+        make_box(f"BCU_BeamX_{bi}", (8.4, 0.18, 0.22), (-0.9, by, h - 0.14), walnut, col, root, bevel=0.015)
+        make_box(f"BCU_BeamG_{bi}", (8.36, 0.19, 0.025), (-0.9, by, h - 0.24), brass, col, root, bevel=0.004)
+    for bx in (-4.8, -2.7, 0.0, 2.7):
+        make_box(f"BCU_BeamY_{bx}", (0.16, d - 0.4, 0.18), (bx, d * 0.5, h - 0.12), walnut, col, root, bevel=0.012)
 
-    # Framed hero back-wall menu board + twin brass picture lamps
-    make_box("BCU_MenuFrame", (4.16, 0.14, 2.12), (0, d - 0.24, 2.76), walnut, col, root, bevel=0.025)
-    make_box("BCU_MenuInnerBrass", (3.98, 0.12, 1.96), (0, d - 0.27, 2.76), brass, col, root, bevel=0.012)
-    make_box("BCU_MenuFace", (3.88, 0.04, 1.86), (0, d - 0.32, 2.76), menu_mat, col, root, fit_front_uv=True)
+    # Snug HEAD-style framed hero back-wall menu board + twin brass picture lamps
+    make_box("BCU_MenuFrame", (4.16, 0.14, 2.12), (0.0, d - 0.24, 2.76), walnut, col, root, bevel=0.025)
+    make_box("BCU_MenuInnerBrass", (3.98, 0.12, 1.96), (0.0, d - 0.27, 2.76), brass, col, root, bevel=0.012)
+    make_box("BCU_MenuFace", (3.88, 0.04, 1.86), (0.0, d - 0.32, 2.76), menu_mat, col, root, fit_front_uv=True)
     for lx in (-1.1, 1.1):
         make_cyl(f"BCU_MenuLampArm_{lx}", 0.016, 0.016, 0.28, (lx, d - 0.34, 3.84), brass, col, root, rot=(math.radians(82), 0, 0), segs=8)
         make_cyl(f"BCU_MenuLampHead_{lx}", 0.045, 0.045, 0.48, (lx, d - 0.52, 3.82), brass, col, root, rot=(0, math.pi * 0.5, 0), origin_bottom=False, segs=12)
 
-    # Back-wall walnut shelving with LED under-glow, ceramic coffee canisters & trailing shelf ivy!
-    for sx in (-3.45, 3.45):
+    # Back-wall walnut shelving spanning full width (exact HEAD positions!)
+    for sx in (-3.47, 3.47):
         make_box(f"BCU_ShelfBack_{sx}", (2.64, 0.08, 2.32), (sx, d - 0.22, 2.74), enamel_dark, col, root, bevel=0.01)
         for sd in (-1.26, 1.26):
             make_box(f"BCU_ShelfSide_{sx}_{sd}", (0.12, 0.56, 2.36), (sx + sd, d - 0.46, 2.74), walnut, col, root, bevel=0.012)
@@ -666,21 +719,20 @@ def build_bloom_cafe_ultra():
                     make_box(f"BCU_CanLbl_{sx}_{sz}_{j}", (0.11, 0.012, 0.12), (cx, d - 0.632, sz + 0.045 + ch * 0.52), cream, col, root)
         make_flower_cluster(bm_leaf, bm_stem, [bm_bp, bm_bc, bm_bw], sx, d - 0.66, 3.82, 2.25, 0.62, seed=400 + int(sx * 10))
 
-    # ===== FLUTED OAK & HONED MARBLE SERVICE COUNTER =====
-    make_box("BCU_CtrBody", (3.64, 1.24, 1.06), (2.88, 5.10, 0.14), enamel_dark, col, root, origin_bottom=True, bevel=0.018)
+    # ===== EXACT HEAD EAST-SIDE FLUTED OAK & HONED MARBLE SERVICE COUNTER (flush beside east wall, snug 1.6m aisle!) =====
+    ctr_x, ctr_y = 2.85, 12.0
+    make_box("BCU_CtrBody", (3.64, 1.24, 1.06), (ctr_x, ctr_y, 0.14), enamel_dark, col, root, origin_bottom=True, bevel=0.018)
     for fi in range(44):
-        fx = 1.14 + fi * 0.08
-        make_cyl(f"BCU_Flute_{fi}", 0.032, 0.032, 0.92, (fx, 4.48, 0.21), walnut, col, root, segs=10)
-    make_box("BCU_CtrTop", (3.82, 1.42, 0.095), (2.88, 5.10, 1.20), marble, col, root, origin_bottom=True, bevel=0.024)
-    make_box("BCU_CtrTrimTop", (3.70, 0.05, 0.045), (2.88, 4.45, 1.18), brass, col, root, bevel=0.006)
-    make_box("BCU_CtrTrimBot", (3.70, 0.05, 0.048), (2.88, 4.45, 0.21), brass, col, root, bevel=0.006)
-    # Brass footrail on brackets
-    make_cyl("BCU_FootRail", 0.026, 0.026, 3.44, (2.88, 4.24, 0.30), brass, col, root, rot=(0, math.pi * 0.5, 0), origin_bottom=False, segs=12)
-    for bx in (1.28, 2.88, 4.48):
-        make_box(f"BCU_FootBrk_{bx}", (0.045, 0.26, 0.045), (bx, 4.35, 0.30), brass, col, root, bevel=0.006)
+        fx = ctr_x - 1.74 + fi * 0.08
+        make_cyl(f"BCU_Flute_{fi}", 0.032, 0.032, 0.92, (fx, ctr_y - 0.62, 0.21), walnut, col, root, segs=10)
+    make_box("BCU_CtrTop", (3.82, 1.42, 0.095), (ctr_x, ctr_y, 1.20), marble, col, root, origin_bottom=True, bevel=0.024)
+    make_box("BCU_CtrTrimTop", (3.70, 0.05, 0.045), (ctr_x, ctr_y - 0.65, 1.18), brass, col, root, bevel=0.006)
+    make_box("BCU_CtrTrimBot", (3.70, 0.05, 0.048), (ctr_x, ctr_y - 0.65, 0.21), brass, col, root, bevel=0.006)
+    make_cyl("BCU_FootRail", 0.026, 0.026, 3.44, (ctr_x, ctr_y - 0.86, 0.30), brass, col, root, rot=(0, math.pi * 0.5, 0), origin_bottom=False, segs=12)
+    for bx in (ctr_x - 1.6, ctr_x, ctr_x + 1.6):
+        make_box(f"BCU_FootBrk_{bx}", (0.045, 0.26, 0.045), (bx, ctr_y - 0.75, 0.30), brass, col, root, bevel=0.006)
 
-    # Hero brass-framed glass pastry showcase with sculpted croissants, berry & lemon tarts!
-    px0, py0, pz0 = 1.98, 5.05, 1.295
+    px0, py0, pz0 = ctr_x - 0.90, ctr_y - 0.05, 1.295
     make_box("BCU_CaseBase", (1.64, 0.86, 0.04), (px0, py0, pz0), brass, col, root, origin_bottom=True, bevel=0.008)
     for s_z in (0.34, 0.64):
         make_box(f"BCU_CaseSh_{s_z}", (1.58, 0.78, 0.022), (px0, py0, pz0 + s_z), marble, col, root, origin_bottom=True, bevel=0.004)
@@ -690,28 +742,23 @@ def build_bloom_cafe_ultra():
             make_box(f"BCU_CasePost_{cx}_{cy}", (0.032, 0.032, 0.78), (px0 + cx, py0 + cy, pz0), brass, col, root, origin_bottom=True, bevel=0.005)
     make_box("BCU_CaseTopTrim", (1.64, 0.86, 0.032), (px0, py0, pz0 + 0.78), brass, col, root, origin_bottom=True, bevel=0.006)
     make_box("BCU_CaseGlass", (1.59, 0.81, 0.75), (px0, py0, pz0 + 0.03), glass_case, col, root, origin_bottom=True)
-    # Berry tarts (lower shelf) + golden croissants (middle shelf) + lemon tarts (top shelf)
     for j in range(5):
         tx = px0 - 0.62 + j * 0.31
         for ty in (py0 - 0.19, py0 + 0.17):
-            # Berry tart
             make_cyl(f"BCU_Tart_{j}_{ty:.2f}", 0.105, 0.115, 0.068, (tx, ty, pz0 + 0.04), pastry_crust, col, root, segs=16)
             make_cyl(f"BCU_TartCream_{j}_{ty:.2f}", 0.095, 0.095, 0.022, (tx, ty, pz0 + 0.10), cream_fill, col, root, segs=16)
             for bi in range(6):
                 ba = bi * math.pi / 3
                 make_sphere(f"BCU_Berry_{j}_{ty:.2f}_{bi}", 0.028, (tx + math.cos(ba) * 0.052, ty + math.sin(ba) * 0.052, pz0 + 0.132), berry, col, root, segs=8, rings=6)
-            # Flaky croissant (curved 5-lobe crescent!)
             for seg in range(-2, 3):
                 r_c = 0.068 - abs(seg) * 0.015
                 make_sphere(f"BCU_Crois_{j}_{ty:.2f}_{seg}", r_c, (tx + seg * 0.042, ty + seg * seg * 0.012, pz0 + 0.40),
                             croissant, col, root, segs=10, rings=8, scale=(1.1, 0.82, 0.78))
-            # Lemon tart
             make_cyl(f"BCU_LTart_{j}_{ty:.2f}", 0.095, 0.105, 0.055, (tx, ty, pz0 + 0.665), pastry_crust, col, root, segs=16)
             make_cyl(f"BCU_LCurd_{j}_{ty:.2f}", 0.088, 0.088, 0.020, (tx, ty, pz0 + 0.715), lemon_curd, col, root, segs=16)
             make_sphere(f"BCU_LMer_{j}_{ty:.2f}", 0.032, (tx, ty, pz0 + 0.742), cream_fill, col, root, segs=8, rings=6)
 
-    # Hero dual-group brass & emerald espresso machine
-    ex, ey, ez = 3.72, 5.10, 1.295
+    ex, ey, ez = ctr_x + 0.84, ctr_y, 1.295
     make_box("BCU_EspTray", (0.98, 0.64, 0.08), (ex, ey, ez), brass, col, root, origin_bottom=True, bevel=0.014)
     make_box("BCU_EspBody", (0.92, 0.56, 0.54), (ex, ey + 0.04, ez + 0.08), enamel, col, root, origin_bottom=True, bevel=0.035)
     make_box("BCU_EspTrim", (0.94, 0.58, 0.04), (ex, ey + 0.04, ez + 0.60), brass, col, root, origin_bottom=True, bevel=0.012)
@@ -722,69 +769,123 @@ def build_bloom_cafe_ultra():
         make_cyl(f"BCU_EspDial_{gx}", 0.042, 0.042, 0.02, (ex + gx * 0.6, ey - 0.25, ez + 0.50), porcelain, col, root, rot=(math.pi * 0.5, 0, 0), origin_bottom=False, segs=12)
     for cx in (-0.26, 0.0, 0.26):
         make_cyl(f"BCU_EspCup_{cx}", 0.056, 0.065, 0.075, (ex + cx, ey + 0.04, ez + 0.635), porcelain, col, root, segs=14)
-    # Grinder + syrup bottles
-    make_cyl("BCU_Grinder", 0.12, 0.11, 0.42, (4.48, 5.10, ez), enamel_dark, col, root, segs=16)
-    make_cyl("BCU_GrinderHop", 0.055, 0.135, 0.24, (4.48, 5.10, ez + 0.42), glass_case, col, root, segs=16)
-    for sx_b in (4.78, 4.96):
-        make_cyl(f"BCU_Syrup_{sx_b}", 0.058, 0.058, 0.32, (sx_b, 5.16, ez), enamel, col, root, segs=12)
-        make_cyl(f"BCU_SyrupPump_{sx_b}", 0.018, 0.018, 0.12, (sx_b, 5.16, ez + 0.32), brass, col, root, segs=8)
+    make_cyl("BCU_Grinder", 0.12, 0.11, 0.42, (ctr_x + 1.56, ctr_y, ez), enamel_dark, col, root, segs=16)
+    make_cyl("BCU_GrinderHop", 0.055, 0.135, 0.24, (ctr_x + 1.56, ctr_y, ez + 0.42), glass_case, col, root, segs=16)
+    for sx_b in (ctr_x + 1.72, ctr_x + 1.88):
+        make_cyl(f"BCU_Syrup_{sx_b:.2f}", 0.058, 0.058, 0.32, (sx_b, ctr_y + 0.06, ez), enamel, col, root, segs=12)
+        make_cyl(f"BCU_SyrupPump_{sx_b:.2f}", 0.018, 0.018, 0.12, (sx_b, ctr_y + 0.06, ez + 0.32), brass, col, root, segs=8)
 
-    # ===== WARM MILK-GLASS & BRASS GLOBE PENDANT LIGHTS =====
-    for pid, px, py, drop in [
-        ("Win", -2.7, 2.0, 1.05),
-        ("Nook", -3.5, 4.25, 1.12),
-        ("Bar1", 1.7, 4.92, 0.96),
-        ("Bar2", 2.9, 4.92, 0.96),
-        ("Bar3", 4.1, 4.92, 0.96),
+    # Cozy rugs + sofas helper (fills every rear & loft gap cleanly!)
+    rug_burg = make_mat("BU_rug_burgundy", (0.42, 0.16, 0.19), roughness=0.92)
+    rug_teal = make_mat("BU_rug_emerald", (0.09, 0.26, 0.23), roughness=0.92)
+
+    def make_rug(tag, rx, ry, rz, rw, rd, rmat, par):
+        make_box(f"BCU_RugTrim_{tag}", (rw + 0.14, rd + 0.14, 0.014), (rx, ry, rz + 0.007), brass, col, par)
+        make_box(f"BCU_Rug_{tag}", (rw, rd, 0.016), (rx, ry, rz + 0.010), rmat, col, par)
+
+    def make_sofa_nook(tag, sx_n, sy_n, base_z, fab, pil, par):
+        make_box(f"BCU_SofaBase_{tag}", (2.06, 0.86, 0.28), (sx_n, sy_n, base_z + 0.10), fab, col, par, origin_bottom=True, bevel=0.05, smooth=True)
+        for ci in range(4):
+            make_box(f"BCU_SofaBack_{tag}_{ci}", (0.49, 0.24, 0.62), (sx_n - 0.735 + ci * 0.49, sy_n + 0.30, base_z + 0.30),
+                     fab, col, par, origin_bottom=True, bevel=0.075, smooth=True)
+        for arm in (-0.95, 0.95):
+            make_box(f"BCU_SofaArm_{tag}_{arm}", (0.20, 0.86, 0.46), (sx_n + arm, sy_n, base_z + 0.14), fab, col, par, origin_bottom=True, bevel=0.06, smooth=True)
+        make_box(f"BCU_Pillow_{tag}", (0.36, 0.16, 0.34), (sx_n + 0.56, sy_n + 0.08, base_z + 0.44), pil, col, par, rot=(0.18, 0.0, -0.22), bevel=0.06, smooth=True)
+        make_box(f"BCU_NookTop_{tag}", (1.36, 0.72, 0.055), (sx_n, sy_n - 1.18, base_z + 0.42), walnut, col, par, origin_bottom=True, bevel=0.018)
+        make_box(f"BCU_NookTrim_{tag}", (1.39, 0.75, 0.018), (sx_n, sy_n - 1.18, base_z + 0.41), brass, col, par, origin_bottom=True)
+        for lx in (-0.56, 0.56):
+            for ly in (-0.28, 0.28):
+                make_cyl(f"BCU_NookLeg_{tag}_{lx}_{ly}", 0.025, 0.025, 0.42, (sx_n + lx, sy_n - 1.18 + ly, base_z), iron, col, par, segs=10)
+        for cx_o in (-0.30, 0.30):
+            make_cyl(f"BCU_NSauc_{tag}_{cx_o}", 0.09, 0.11, 0.018, (sx_n + cx_o, sy_n - 1.18, base_z + 0.475), porcelain, col, par, segs=14)
+            make_cyl(f"BCU_NCup_{tag}_{cx_o}", 0.05, 0.064, 0.068, (sx_n + cx_o, sy_n - 1.18, base_z + 0.49), porcelain, col, par, segs=14)
+
+    # Helper to build a hero Ultra marble/brass table + 2 or 4 snug bentwood chairs + cups/rose + optional pendant
+    def make_table_setup(tag, tx, ty, base_z, ceil_z, drop, n_seats, c0, c1, par):
+        make_cyl(f"BCU_TBase_{tag}", 0.30, 0.18, 0.08, (tx, ty, base_z), iron, col, par, segs=18)
+        make_cyl(f"BCU_TStem_{tag}", 0.048, 0.042, 0.66, (tx, ty, base_z + 0.08), brass, col, par, segs=14)
+        make_cyl(f"BCU_TTop_{tag}", 0.59, 0.59, 0.055, (tx, ty, base_z + 0.73), marble, col, par, segs=28)
+        make_cyl(f"BCU_TRim_{tag}", 0.605, 0.605, 0.025, (tx, ty, base_z + 0.725), brass, col, par, segs=28)
+        for cx_o in (-0.25, 0.25):
+            make_cyl(f"BCU_TSauc_{tag}_{cx_o}", 0.095, 0.115, 0.018, (tx + cx_o, ty, base_z + 0.785), porcelain, col, par, segs=16)
+            make_cyl(f"BCU_TCup_{tag}_{cx_o}", 0.052, 0.068, 0.072, (tx + cx_o, ty, base_z + 0.802), porcelain, col, par, segs=16)
+            make_cyl(f"BCU_TLatte_{tag}_{cx_o}", 0.054, 0.054, 0.012, (tx + cx_o, ty, base_z + 0.862), espresso_col, col, par, segs=14)
+        make_cyl(f"BCU_TVase_{tag}", 0.042, 0.026, 0.16, (tx, ty, base_z + 0.785), glass_case, col, par, segs=12)
+        make_sphere(f"BCU_TRose_{tag}", 0.042, (tx, ty, base_z + 0.97), bl_pink, col, par, segs=10, rings=8)
+        seat_defs = [(-0.58, 0.0, math.pi * 0.5, c0), (0.58, 0.0, -math.pi * 0.5, c1)]
+        if n_seats == 4:
+            seat_defs += [(0.0, -0.58, math.pi, c1), (0.0, 0.58, 0.0, c0)]
+        for ci, (dx, dy, rz, ck) in enumerate(seat_defs):
+            make_bentwood_chair(f"BCU_Ch_{tag}_{ci}", (tx + dx, ty + dy, base_z), rz, walnut, ck, brass, col, par)
+        if drop > 0:
+            make_cyl(f"BCU_PendCord_{tag}", 0.012, 0.012, drop, (tx, ty, ceil_z - drop), iron, col, par, segs=8)
+            make_cyl(f"BCU_PendCap_{tag}", 0.085, 0.038, 0.14, (tx, ty, ceil_z - drop - 0.02), brass, col, par, segs=14)
+            make_sphere(f"BCU_PendGlobe_{tag}", 0.17, (tx, ty, ceil_z - drop - 0.16), bulb, col, par, segs=16, rings=12)
+
+    # Espresso bar pendant globes
+    for pid, px in [("Bar1", ctr_x - 1.15), ("Bar2", ctr_x), ("Bar3", ctr_x + 1.15)]:
+        make_cyl(f"BCU_PendCord_{pid}", 0.012, 0.012, 0.96, (px, ctr_y - 0.18, h - 0.96), iron, col, root, segs=8)
+        make_cyl(f"BCU_PendCap_{pid}", 0.085, 0.038, 0.14, (px, ctr_y - 0.18, h - 0.98), brass, col, root, segs=14)
+        make_sphere(f"BCU_PendGlobe_{pid}", 0.17, (px, ctr_y - 0.18, h - 1.12), bulb, col, root, segs=16, rings=12)
+
+    # Ground-floor rear-west cozy sofa nook + side console filling the back wall beside the bar!
+    make_rug("GRugNook", -3.2, 11.8, 0.14, 3.2, 2.6, rug_burg, root)
+    make_sofa_nook("GNook", -3.2, 12.6, 0.14, velvet_teal, velvet_blush, root)
+    make_box("BCU_SideConsole", (1.65, 0.55, 0.84), (-0.6, 13.1, 0.14), walnut, col, root, origin_bottom=True, bevel=0.018)
+    make_box("BCU_SideConsoleTop", (1.72, 0.60, 0.05), (-0.6, 13.1, 0.98), marble, col, root, origin_bottom=True, bevel=0.01)
+    make_flower_cluster(bm_leaf, bm_stem, [bm_bp, bm_bc, bm_bw], -0.6, 13.1, 1.03, 1.15, 0.25, seed=555)
+
+    # ===== GROUND-FLOOR MIX OF 2/4-SEATERS + 4-SEATER UNDER STAIRS =====
+    for tag, tx, ty, n_seats, c0, c1, p_drop in [
+        ("G1", -2.7, 2.0, 2, velvet_teal, velvet_blush, 1.05),
+        ("G2", 2.6, 2.0, 2, velvet_blush, velvet_teal, 1.05),
+        ("G3", -2.7, 5.4, 4, velvet_teal, enamel, 1.05),
+        ("G4", 1.1, 5.6, 2, velvet_blush, enamel, 1.05),
+        ("G5", -2.7, 8.8, 4, velvet_blush, velvet_teal, 1.05),
+        ("G6", 3.9, 9.8, 4, velvet_teal, velvet_blush, 0.0),
     ]:
-        make_cyl(f"BCU_PendCord_{pid}", 0.012, 0.012, drop, (px, py, 4.22 - drop), iron, col, root, segs=8)
-        make_cyl(f"BCU_PendCap_{pid}", 0.085, 0.038, 0.14, (px, py, 4.22 - drop - 0.02), brass, col, root, segs=14)
-        make_sphere(f"BCU_PendGlobe_{pid}", 0.17, (px, py, 4.22 - drop - 0.16), bulb, col, root, segs=16, rings=12)
+        make_table_setup(tag, tx, ty, 0.14, h, p_drop, n_seats, c0, c1, root)
 
-    # ===== HERO WINDOW TABLE (exact match with shared/scene.ts seats!) =====
-    tx, ty = -2.7, 2.0
-    make_cyl("BCU_WinBase", 0.30, 0.18, 0.08, (tx, ty, 0.14), iron, col, root, segs=18)
-    make_cyl("BCU_WinStem", 0.048, 0.042, 0.66, (tx, ty, 0.22), brass, col, root, segs=14)
-    make_cyl("BCU_WinTop", 0.56, 0.56, 0.055, (tx, ty, 0.87), marble, col, root, segs=28)
-    make_cyl("BCU_WinRim", 0.575, 0.575, 0.025, (tx, ty, 0.865), brass, col, root, segs=28)
-    # Latte cups + saucers + bud vase with pink rose!
-    for cx_o in (-0.25, 0.25):
-        make_cyl(f"BCU_Sauc_{cx_o}", 0.095, 0.115, 0.018, (tx + cx_o, ty, 0.925), porcelain, col, root, segs=16)
-        make_cyl(f"BCU_Cup_{cx_o}", 0.052, 0.068, 0.072, (tx + cx_o, ty, 0.942), porcelain, col, root, segs=16)
-        make_cyl(f"BCU_Latte_{cx_o}", 0.054, 0.054, 0.012, (tx + cx_o, ty, 1.002), espresso_col, col, root, segs=14)
-    make_cyl("BCU_Vase", 0.042, 0.026, 0.16, (tx, ty, 0.925), glass_case, col, root, segs=12)
-    make_sphere("BCU_Rose", 0.042, (tx, ty, 1.11), bl_pink, col, root, segs=10, rings=8)
+    # ===== DENSE GAP-FREE TOP-FLOOR LOFT (mixed 2/4-seaters + woven rugs + dual sofa lounge + bookshelf!) =====
+    make_rug("UFront", -0.2, 2.2, upper_y, 7.6, 2.8, rug_teal, upper_in)
+    make_rug("UMidW", -3.2, 7.4, upper_y, 3.4, 5.4, rug_burg, upper_in)
+    make_rug("UMidC", 1.2, 7.4, upper_y, 3.2, 5.6, rug_teal, upper_in)
+    make_rug("URear", -1.1, 11.9, upper_y, 6.8, 2.8, rug_burg, upper_in)
+    upper_ceil = h + h2 - 0.06
+    for tag, tx, ty, n_seats, c0, c1 in [
+        ("U1", -3.0, 2.2, 4, velvet_teal, velvet_blush),
+        ("U2", 0.0, 2.2, 2, velvet_blush, velvet_teal),
+        ("U3", 3.0, 2.2, 4, enamel, velvet_blush),
+        ("U4", -3.2, 5.8, 4, velvet_teal, velvet_blush),
+        ("U5", 1.4, 5.8, 2, enamel, velvet_teal),
+        ("U6", -3.2, 9.0, 2, velvet_blush, enamel),
+        ("U7", 1.2, 9.2, 4, velvet_teal, velvet_blush),
+    ]:
+        make_table_setup(tag, tx, ty, upper_y, upper_ceil, 0.92, n_seats, c0, c1, upper_in)
 
-    make_bentwood_chair("BCU_WinChair_0", (tx - 0.95, ty, 0.14), math.pi * 0.5, walnut, velvet_teal, brass, col, root)
-    make_bentwood_chair("BCU_WinChair_1", (tx + 0.95, ty, 0.14), -math.pi * 0.5, walnut, velvet_blush, brass, col, root)
+    make_sofa_nook("UNookW", -3.0, 12.6, upper_y, velvet_teal, velvet_blush, upper_in)
+    make_sofa_nook("UNookC", 0.8, 12.6, upper_y, velvet_blush, velvet_teal, upper_in)
+    # Rear bookshelf divider filling top-floor back wall between sofas & landing
+    make_box("BCU_UpperBook", (1.45, 0.42, 2.24), (-1.1, d - 0.44, upper_y), walnut, col, upper_in, origin_bottom=True, bevel=0.015)
+    for sy_b in (0.55, 1.05, 1.55, 2.02):
+        make_box(f"BCU_UpperBookSh_{sy_b}", (1.35, 0.40, 0.05), (-1.1, d - 0.43, upper_y + sy_b), brass, col, upper_in)
 
-    # ===== COZY TUFTED SOFA NOOK =====
-    sx_n, sy_n = -3.5, 5.4
-    make_box("BCU_SofaBase", (1.92, 0.86, 0.28), (sx_n, sy_n, 0.24), velvet_teal, col, root, origin_bottom=True, bevel=0.05, smooth=True)
-    for ci in range(4):
-        make_box(f"BCU_SofaBack_{ci}", (0.46, 0.24, 0.62), (sx_n - 0.69 + ci * 0.46, sy_n + 0.30, 0.44),
-                 velvet_teal, col, root, origin_bottom=True, bevel=0.075, smooth=True)
-    for arm in (-0.88, 0.88):
-        make_box(f"BCU_SofaArm_{arm}", (0.20, 0.86, 0.46), (sx_n + arm, sy_n, 0.28), velvet_teal, col, root, origin_bottom=True, bevel=0.06, smooth=True)
-    for lx in (-0.84, 0.84):
-        for ly in (-0.34, 0.34):
-            make_cyl(f"BCU_SofaLeg_{lx}_{ly}", 0.025, 0.036, 0.14, (sx_n + lx, sy_n + ly, 0.14), walnut, col, root, segs=10)
-    make_box("BCU_Pillow", (0.36, 0.16, 0.34), (sx_n + 0.56, sy_n + 0.08, 0.58), velvet_blush, col, root, rot=(0.18, 0.0, -0.22), bevel=0.06, smooth=True)
-    make_box("BCU_NookTop", (1.28, 0.72, 0.055), (sx_n, 4.25, 0.74), walnut, col, root, origin_bottom=True, bevel=0.018)
-    make_cyl("BCU_NookPed", 0.05, 0.042, 0.56, (sx_n, 4.25, 0.18), brass, col, root, segs=14)
-    make_cyl("BCU_NookBase", 0.26, 0.16, 0.06, (sx_n, 4.25, 0.14), iron, col, root, segs=16)
-    for cx_o in (-0.28, 0.28):
-        make_cyl(f"BCU_NSauc_{cx_o}", 0.09, 0.11, 0.018, (sx_n + cx_o, 4.25, 0.795), porcelain, col, root, segs=14)
-        make_cyl(f"BCU_NCup_{cx_o}", 0.05, 0.064, 0.068, (sx_n + cx_o, 4.25, 0.81), porcelain, col, root, segs=14)
+    # Framed wall artworks (both floors — face UV mapped [0..1] facing cleanly inward!)
+    for tag, side, y_pos, z_pos, amat, par in [
+        ("GL1", -1, 3.8, 2.38, art_l, root),
+        ("GL2", -1, 8.8, 2.38, art_r, root),
+        ("GR1", 1, 3.2, 2.38, art_r, root),
+        ("UL1", -1, 6.8, upper_y + 1.95, art_l, upper_in),
+    ]:
+        rz = side * math.pi * 0.5
+        make_box(f"BCU_ArtFrm_{tag}", (1.38, 0.08, 1.04), (side * (w * 0.5 - 0.22), y_pos, z_pos), brass, col, par, rot=(0, 0, rz), bevel=0.015)
+        make_box(f"BCU_ArtCanvas_{tag}", (1.24, 0.04, 0.90), (side * (w * 0.5 - 0.25), y_pos, z_pos), amat, col, par, rot=(0, 0, rz), fit_front_uv=True)
 
-    # Framed wall artworks
-    for side, amat in [(-1, art_l), (1, art_r)]:
-        make_box(f"BCU_ArtFrm_{side}", (0.08, 1.38, 1.04), (side * (w * 0.5 - 0.22), 3.4, 2.38), brass, col, root, bevel=0.015)
-        make_box(f"BCU_ArtCanvas_{side}", (0.04, 1.24, 0.90), (side * (w * 0.5 - 0.25), 3.4, 2.38), amat, col, root)
-
-    # Potted indoor ficus + outdoor urn planters
+    # Potted indoor ficus (both floors!) + outdoor urn planters
     make_potted_ficus("BCU_InPlantL", (-4.45, 0.95, 0.14), terracotta_pot, soil, bark, leaf_rich, col, root, scale=1.0, seed=11)
     make_potted_ficus("BCU_InPlantR", (4.45, 0.95, 0.14), terracotta_pot, soil, bark, leaf_rich, col, root, scale=0.95, seed=19)
+    make_potted_ficus("BCU_UPlantL", (-4.45, 12.8, upper_y), terracotta_pot, soil, bark, leaf_rich, col, upper_in, scale=0.96, seed=41)
+    make_potted_ficus("BCU_UPlantR", (2.6, 12.8, upper_y), terracotta_pot, soil, bark, leaf_rich, col, upper_in, scale=0.92, seed=43)
     make_potted_ficus("BCU_OutUrnL", (-5.02, -1.18, 0.08), terracotta_pot, soil, bark, leaf_rich, col, root, scale=0.92, seed=23)
     make_potted_ficus("BCU_OutUrnR", (5.02, -1.18, 0.08), terracotta_pot, soil, bark, leaf_rich, col, root, scale=0.92, seed=31)
 
@@ -797,7 +898,7 @@ def build_bloom_cafe_ultra():
 
     # Save editable .blend & export GLB
     blend_path = os.path.join(REPO, "assets", "blender", "interiors", "bloom_cafe_ultra.blend")
-    glb_path = os.path.join(REPO, "web", "public", "models", "interiors", "bloom_cafe_ultra.glb")
+    glb_path = os.path.join(REPO, "desktop-assets", "models", "interiors", "bloom_cafe_ultra.glb")
     os.makedirs(os.path.dirname(blend_path), exist_ok=True)
     os.makedirs(os.path.dirname(glb_path), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=blend_path)
@@ -952,8 +1053,9 @@ def build_branching_tree(species: str, height: float, seed: int):
 
 if __name__ == "__main__":
     build_bloom_cafe_ultra()
-    p_oak = build_branching_tree("oak", 6.2, seed=404)
-    bpy.ops.wm.save_as_mainfile(filepath=p_oak)
-    p_sak = build_branching_tree("sakura", 5.6, seed=707)
-    bpy.ops.wm.save_as_mainfile(filepath=p_sak)
+    if not os.environ.get("DATEE_CAFE_ONLY"):
+        p_oak = build_branching_tree("oak", 6.2, seed=404)
+        bpy.ops.wm.save_as_mainfile(filepath=p_oak)
+        p_sak = build_branching_tree("sakura", 5.6, seed=707)
+        bpy.ops.wm.save_as_mainfile(filepath=p_sak)
     print("ALL ULTRA BLENDER ASSETS COMPLETE")

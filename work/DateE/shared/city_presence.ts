@@ -10,7 +10,36 @@ export const cityOpcodes = {
 export const CITY_SHARD_CAPACITY = 20
 export const CITY_SEND_INTERVAL_MS = 120
 export const CITY_HEARTBEAT_MS = 2000
+export const CITY_NEARBY_RADIUS = 5.5
+export const CITY_NEARBY_TOLERANCE = 3.0
 export const CITY_BOUNDS = { minX: -166, maxX: 278, minZ: -166, maxZ: 166, minY: 0, maxY: 6 } as const
+
+export type NearbyInviteState = 'none' | 'pending_out' | 'pending_in' | 'active'
+
+export type NearbyPlayerDetails = {
+  slot: string
+  unavailable?: boolean
+  discoverable?: boolean
+  canInvite?: boolean
+  name?: string
+  online?: boolean
+  avatar?: Avatar
+  interests?: string
+  gender?: string
+  pronouns?: string
+  occupation?: string
+  attraction?: string
+  modes?: string[]
+  compatibility?: number | null
+  inviteState?: NearbyInviteState
+  inviteId?: string
+  dateId?: string
+  reason?: string
+}
+
+export function isNearbyPlayer(a: { x: number; z: number }, b: { x: number; z: number }, radius = CITY_NEARBY_RADIUS): boolean {
+  return Math.hypot(a.x - b.x, a.z - b.z) <= radius
+}
 
 export type CityPose = {
   x: number
@@ -58,4 +87,12 @@ export function canSeeCityPlayer(viewer: { userId: string; blocked: readonly str
 
 export function avatarKey(a: Avatar): string {
   return Object.keys(avatarOptions).map(k => a[k as keyof Avatar]).join(',')
+}
+
+export type CityMultiplayerMode = 'join' | 'verify' | 'guest'
+
+export function cityMultiplayerMode(signedIn: boolean, hasAuthHint: boolean): CityMultiplayerMode {
+  if (signedIn) return 'join'
+  if (hasAuthHint) return 'verify'
+  return 'guest'
 }

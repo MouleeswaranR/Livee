@@ -5,6 +5,16 @@ import {readAvatar,readRoom} from './draft'
 import {Portrait} from './Portrait'
 import {Matches} from './Cafe'
 import {PilotDashboard} from './Pilot'
+import {CityHub} from './City'
+import {HomeView,ShowroomDetail,ShowroomsView} from './Showroom'
+import {RelationshipsView} from './Relationships'
+import {DreamHomeQuiz,MailboxView,PetsView,SharedHomeView} from './SharedHome'
+import {FamilyView} from './Family'
+import {MemoriesView} from './Memories'
+import {WorldHub} from './WorldHub'
+import {EconomyView} from './Economy'
+import {PilotOpsView} from './PilotOps'
+import {DatesPanel} from './Guest'
 import {requestBrowserNotifications,triggerInstall,updateReminderPrefs,usePwa} from './pwa'
 import {categories,decisions,modes,options,textFields,type Account,type Case,type Person} from '../shared/resident'
 import './resident.css'
@@ -45,7 +55,7 @@ export function Resident({page}:{page:string}){
     return ()=>{active=false;clearInterval(timer);window.removeEventListener('pageshow',reload)}
   },[])
   if(!me)return <section className="panel narrow">{error?<><h2>Account unavailable</h2><a className="textLink" href="#join">Join or recover access</a></>:'Opening your account…'}</section>
-  const selected=page.startsWith('person/')?'people':page
+  const selected=page.startsWith('person/')?'people':page.startsWith('showroom/')?'showrooms':page==='dream-home'?'shared-home':page
   return <div className="res">
     <aside>
       <div className="identity">
@@ -54,9 +64,9 @@ export function Resident({page}:{page:string}){
       </div>
       <nav>{nav.filter(([k])=>(k!=='moderation'&&k!=='pilot')||me.moderator).map(([k,title,Icon])=>
         <a href={'#'+k} key={k} aria-current={k===selected?'page':undefined}><Icon size={19}/>{title}</a>)}
-        {lifeNav.map(([k,title,Icon])=><a href={'#'+k} key={k}><Icon size={19}/>{title}</a>)}</nav>
+        {lifeNav.map(([k,title,Icon])=><a href={'#'+k} key={k} aria-current={k===selected?'page':undefined}><Icon size={19}/>{title}</a>)}</nav>
       <div className="idbox"><label>Your invitation ID<input readOnly value={me.id} onFocus={e=>e.target.select()}/></label>
-      <a href="#date">Plan a dream date <ArrowRight size={16}/></a>
+      <a href="#date" aria-current={selected==='date'?'page':undefined}>Plan a dream date <ArrowRight size={16}/></a>
       {(me.contact||me.backup||me.email||me.oauth)&&<button type="button" className="res-signout" onClick={async()=>{try{await access({action:'logout'})}catch{/* clear local session regardless */}switchSession()}}><LogOut size={16}/>Sign out</button>}</div>
     </aside>
     <div className="content">
@@ -64,10 +74,25 @@ export function Resident({page}:{page:string}){
       {selected==='account'&&!me.suspended&&<Editor me={me} refresh={refresh}/>}
       {selected==='people'&&!me.suspended&&<Directory id={page.split('/')[1]} me={me} refresh={refresh}/>}
       {selected==='matches'&&!me.suspended&&<Matches me={me} refresh={refresh}/>}
+      {selected==='date'&&!me.suspended&&<DatesPanel/>}
       {selected==='safety'&&<Safety me={me} refresh={refresh}/>}
       {selected==='settings'&&<Settings me={me} refresh={refresh}/>}
       {selected==='moderation'&&(me.moderator?<Review moderator/>:<p>Moderator access required.</p>)}
       {selected==='pilot'&&(me.moderator?<PilotDashboard/>:<p>Moderator access required.</p>)}
+      {page==='city'&&<CityHub/>}
+      {page==='home'&&<HomeView/>}
+      {page==='showrooms'&&<ShowroomsView/>}
+      {page.startsWith('showroom/')&&<ShowroomDetail id={page.slice(9)}/>}
+      {page==='relationships'&&<RelationshipsView/>}
+      {page==='shared-home'&&<SharedHomeView/>}
+      {page==='dream-home'&&<DreamHomeQuiz/>}
+      {page==='pets'&&<PetsView/>}
+      {page==='mailbox'&&<MailboxView/>}
+      {page==='family'&&<FamilyView/>}
+      {page==='memories'&&<MemoriesView/>}
+      {page==='world'&&<WorldHub/>}
+      {page==='economy'&&<EconomyView/>}
+      {page==='pilot-ops'&&<PilotOpsView/>}
     </div>
   </div>
 }

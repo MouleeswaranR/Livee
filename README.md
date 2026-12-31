@@ -2,6 +2,10 @@
 
 DateE is a local-first, browser-based 3D social city built with React, TypeScript, Vite, Three.js / React Three Fiber, Nakama, and PostgreSQL. The application code and assets live under [`work/DateE`](work/DateE).
 
+## Desktop checkout
+
+This checkout uses branch `desktop-02`. Start in `C:\Users\ffmou\Desktop\plans\DateE-Desktop\work\DateE`. See [the desktop guide](work/DateE/desktop/README.md) for Windows setup, Ultra graphics, camera controls and verification. Use the sibling DateE checkout for web hosting.
+
 ## Test the app from the first page
 
 Follow the [numbered walkthrough](docs/WALKTHROUGH.md) for guest exploration, two-person visits, homes, privacy, simulated purchases and offline checks. Each step lists the browser profile and expected result.

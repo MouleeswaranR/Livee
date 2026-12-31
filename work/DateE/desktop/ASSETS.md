@@ -2,6 +2,19 @@
 
 Selection for Desktop 01, 31 December 2026. The working target is physically plausible outdoor lighting, scale and surface detail on the existing character and building silhouettes. The result remains a stylized city. No packs were purchased.
 
+## Desktop Ultra sources
+
+The four editable models are in assets/blender. These are project-generated Blender assets. Keep the source files, scripts and runtime files together in the desktop checkout.
+
+| Source | Generator in scripts/blender | Runtime files |
+| --- | --- | --- |
+| interiors/bloom_cafe_ultra.blend | build_bloom_ultra.py | desktop-assets/models/interiors/bloom_cafe_ultra.glb |
+| districts/plaza_surroundings_ultra.blend | build_plaza_surroundings_ultra.py | desktop-assets/models/districts/plaza_surroundings_ultra.glb |
+| vegetation/hero_oak_ultra.blend | build_bloom_ultra.py | web/public/models/vegetation/hero_oak_ultra.glb and hero_oak_sprigs.json |
+| vegetation/hero_sakura_ultra.blend | build_bloom_ultra.py | web/public/models/vegetation/hero_sakura_ultra.glb and hero_sakura_sprigs.json |
+
+From work/DateE run **node desktop/scripts/inventory.mjs** to check the combined model inventory. Use **node desktop/scripts/ultra.mjs** after packaging with **--graphics** to compare the runtime files byte for byte and capture the rendered result. The test uses the local asset files and an isolated Electron profile.
+
 ## Selected assets
 
 Every item below is [CC0 under Poly Haven's asset licence](https://polyhaven.com/license). The individual asset pages link to that licence. Files live under web/public/heritage. All 18 downloads matched the byte lengths and checksums in the provider's file manifests. The local build uses no runtime calls to the provider.

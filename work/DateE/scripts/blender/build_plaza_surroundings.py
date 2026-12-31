@@ -28,7 +28,7 @@ import bpy
 import bmesh
 from mathutils import Matrix, Vector, Euler
 
-REPO = r"C:\Users\ffmou\Desktop\plans\DateE\work\DateE"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def clear_scene():

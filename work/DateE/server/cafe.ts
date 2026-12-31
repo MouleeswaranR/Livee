@@ -35,7 +35,7 @@ function quietThreshold(ctx: nkruntime.Context) {
   const raw = Number(ctx.env.DATEE_QUIET_MS)
   return Number.isFinite(raw) && raw >= 500 ? raw : 60000
 }
-function getProfileRow(nk: NK, id: string) {
+export function getProfileRow(nk: NK, id: string) {
   const m = member(nk, id)
   if (!m) return null
   const row = get(nk, people, id)?.value
@@ -46,6 +46,73 @@ function getProfileRow(nk: NK, id: string) {
     muted: (row?.muted as string[] | undefined) || [],
     profile, designs: row?.designs
   }
+}
+
+export function isUserOnline(nk: NK, id: string) {
+  return isOnline(nk, id)
+}
+
+export function findPairInvite(nk: NK, me: string, target: string, now: number): {
+  state: 'none' | 'pending_out' | 'pending_in' | 'active'
+  inviteId?: string
+  dateId?: string
+} {
+  const epoch = pairEpoch(nk, me, target)
+  const existing = list(nk, social).find(x =>
+    x.key.startsWith('invite-') &&
+    ((x.value.from === me && x.value.to === target) || (x.value.from === target && x.value.to === me)) &&
+    ((x.value.state === 'pending' && Number(x.value.expiresAt) > now) || x.value.state === 'active') &&
+    (x.value.epoch || '') === epoch
+  )
+  if (!existing) return { state: 'none' }
+  if (existing.value.state === 'active') return { state: 'active', dateId: String(existing.value.id) }
+  return existing.value.from === me
+    ? { state: 'pending_out', inviteId: String(existing.value.id) }
+    : { state: 'pending_in', inviteId: String(existing.value.id) }
+}
+
+export function createPairInvite(
+  nk: NK,
+  me: string,
+  target: string,
+  now: number,
+  entrance?: string,
+  origin: 'invite' | 'stranger' = 'stranger'
+) {
+  if (!uid(target) || target === me) deny()
+  const mine = getProfileRow(nk, me)
+  const other = getProfileRow(nk, target)
+  if (!mine || !other || mine.suspended || !permitted(nk, me, target) || other.muted.includes(me)) deny()
+  const epoch = pairEpoch(nk, me, target)
+  const meeting = resolveMeetingMode(mine.profile.modes, other.profile.modes)
+  if (!meeting) deny()
+  const romance = mine.profile.modes.some(m => m !== 'Social living') && other.profile.modes.some(m => m !== 'Social living')
+  if (romance && Math.max(mine.profile.min, other.profile.min) > Math.min(mine.profile.max, other.profile.max)) deny()
+  const existing = list(nk, social).find(x =>
+    x.key.startsWith('invite-') &&
+    ((x.value.from === me && x.value.to === target) || (x.value.from === target && x.value.to === me)) &&
+    ((x.value.state === 'pending' && Number(x.value.expiresAt) > now) || x.value.state === 'active') &&
+    (x.value.epoch || '') === epoch
+  )
+  if (existing) return { id: String(existing.value.id), duplicate: true, meetingMode: String(existing.value.meetingMode || meeting.mode), realWorldAllowed: existing.value.realWorldAllowed === true }
+  const myPrefs = getPrefs(nk, me)
+  const fromEntrance = typeof entrance === 'string' && getEntrance(entrance) ? entrance : myPrefs.entrance
+  const toEntrance = getPrefs(nk, target).entrance
+  const planned = pickNearestCafe(fromEntrance, toEntrance)
+  const id = nk.uuidv4()
+  const invite: DateInvite = {
+    id, from: me, to: target, fromEntrance, toEntrance,
+    cafeId: planned.cafe.id, sceneSeed: planned.cafe.seed,
+    venue: 'cafe',
+    meetingMode: meeting.mode,
+    realWorldAllowed: meeting.realWorldAllowed,
+    origin,
+    state: 'pending', createdAt: now, expiresAt: now + dayMs, updatedAt: now,
+    epoch, poses: {}, messages: [], seq: 0, activities: emptyActivities()
+  }
+  nk.storageWrite([put(social, 'invite-' + id, invite)])
+  pushNotice(nk, target, 'invite', mine.profile.name, now)
+  return { id, duplicate: false, meetingMode: meeting.mode, realWorldAllowed: meeting.realWorldAllowed }
 }
 function getPrefs(nk: NK, id: string): CafePrefs {
   const stored = get(nk, social, 'prefs-' + id)?.value
@@ -689,35 +756,8 @@ export const cafe: nkruntime.RpcFunction = (ctx, _logger, nk, payload) => {
   }
 
   if (action === 'invite') {
-    const meeting = resolveMeetingMode(mine.profile.modes, other.profile.modes)
-    if (!meeting) deny()
-    const romance = mine.profile.modes.some(m => m !== 'Social living') && other.profile.modes.some(m => m !== 'Social living')
-    if (romance && Math.max(mine.profile.min, other.profile.min) > Math.min(mine.profile.max, other.profile.max)) deny()
-    const existing = list(nk, social).find(x =>
-      x.key.startsWith('invite-') &&
-      ((x.value.from === me && x.value.to === target) || (x.value.from === target && x.value.to === me)) &&
-      ((x.value.state === 'pending' && Number(x.value.expiresAt) > now) || x.value.state === 'active') &&
-      (x.value.epoch || '') === epoch
-    )
-    if (existing) return JSON.stringify({ id: existing.value.id, duplicate: true })
-    const fromEntrance = typeof req.entrance === 'string' && getEntrance(req.entrance) ? req.entrance : myPrefs.entrance
-    const toEntrance = getPrefs(nk, target).entrance
-    const planned = pickNearestCafe(fromEntrance, toEntrance)
-    const id = nk.uuidv4()
-    const origin = req.origin === 'invite' ? 'invite' : 'stranger'
-    const invite: DateInvite = {
-      id, from: me, to: target, fromEntrance, toEntrance,
-      cafeId: planned.cafe.id, sceneSeed: planned.cafe.seed,
-      venue: 'cafe',
-      meetingMode: meeting.mode,
-      realWorldAllowed: meeting.realWorldAllowed,
-      origin,
-      state: 'pending', createdAt: now, expiresAt: now + dayMs, updatedAt: now,
-      epoch, poses: {}, messages: [], seq: 0, activities: emptyActivities()
-    }
-    nk.storageWrite([put(social, 'invite-' + id, invite)])
-    pushNotice(nk, target, 'invite', mine.profile.name, now)
-    return JSON.stringify({ id, duplicate: false, meetingMode: meeting.mode, realWorldAllowed: meeting.realWorldAllowed })
+    const result = createPairInvite(nk, me, target, now, req.entrance, req.origin === 'invite' ? 'invite' : 'stranger')
+    return JSON.stringify(result)
   }
 
   deny()

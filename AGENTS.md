@@ -9,7 +9,19 @@ These instructions apply to the desktop checkout at `C:\Users\ffmou\Desktop\plan
 
 Verify which path and branch you are in before editing, staging, committing, or pushing. Run desktop application commands from `C:\Users\ffmou\Desktop\plans\DateE-Desktop\work\DateE`. Follow `DateE_Desktop_Map.md` for desktop graphics and keep desktop verification records in this checkout.
 
-Before developing any Ultra graphics version here, check the web version's Full graphics implementation under `C:\Users\ffmou\Desktop\plans\DateE\work` first. If a Full graphics version already exists there, use it as the baseline in this desktop checkout and then build the Ultra graphics version on top of it (without adding Ultra files to the web checkout).
+Before developing any Ultra graphics version here, check the web version's Full graphics implementation under `C:\Users\ffmou\Desktop\plans\DateE\work` first. If a Full graphics version already exists there,copy the full graphics into desktop, use that in desktop and  use it as the baseline in this desktop checkout and then build the Ultra graphics version on top of it separately (without adding Ultra files to the web checkout).
+
+Whenever any Low or Full graphics feature, model, texture, layout, collision fix, or test is created or updated here in `DateE-Desktop`, also copy those non-Ultra changes into the web version at `C:\Users\ffmou\Desktop\plans\DateE\work\DateE` (branch `prepare-free-web-hosting`) in the same task — never copy Ultra graphics files, `desktop-assets/`, `desktop/`, or desktop-only imports/helpers (such as `desktopWalk.ts` or `Ultra*`) into the web checkout. Do not blindly overwrite files with web/desktop wrapper differences (e.g., `web/CityWalk.tsx`, `web/obstacles.ts`); port only the shared Low/Full logic, then rebuild and confirm `dist/` contains zero Ultra files:
+
+```powershell
+$src = 'C:\Users\ffmou\Desktop\plans\DateE-Desktop\work\DateE'
+$dst = 'C:\Users\ffmou\Desktop\plans\DateE\work\DateE'
+foreach ($rel in @('<relative-path-1>', '<relative-path-2>')) {
+  Copy-Item -Force "$src\$rel" "$dst\$rel"
+}
+Set-Location $dst; npm.cmd run check; npm.cmd test; npm.cmd run build
+Get-ChildItem -Recurse "$dst\dist" -Include *ultra*,*Ultra* -ErrorAction SilentlyContinue
+```
 
 ## Build one iteration at a time
 

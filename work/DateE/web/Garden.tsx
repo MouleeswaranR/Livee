@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {ArrowRight,Compass,Eye,EyeOff,Heart,KeyRound,LockKeyhole,Mail,ShieldCheck,Sparkles,Sunset} from 'lucide-react'
-import {completeOAuthSignup,garden,guestGateKey,memberKey,signInWithEmail,signInWithGoogle,signUpWithEmail,type GardenResponse} from './session'
+import {completeOAuthSignup,garden,guestGateKey,markMemberSession,signInWithEmail,signInWithGoogle,signUpWithEmail,type GardenResponse} from './session'
 import {lowData,readAvatar,readRoom} from './draft'
 import {Resident} from './Resident'
 import {decodeDate} from '../shared/city'
@@ -244,9 +244,7 @@ export function Join({firstVisit=false}:{firstVisit?:boolean}){
             try{
               const designs=form.has('import')?{avatar:readAvatar(),room:readRoom()}:undefined
               const result=await garden({action:'join',code:String(form.get('code')).trim(),adult:form.has('adult'),intent:form.get('intent'),designs})
-              if(result.rememberToken)try{localStorage.setItem(location.hostname==='127.0.0.1'?'datee-remember-'+((import.meta.env.MODE==='test')?'17350':'7350'):'datee-remember-hosted',result.rememberToken)}catch{/* ignore */}
-              localStorage.setItem(memberKey,'yes')
-              localStorage.removeItem(guestGateKey)
+              markMemberSession(result.rememberToken)
               set(result)
               location.hash='account'
             }

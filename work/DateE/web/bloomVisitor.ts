@@ -150,7 +150,7 @@ export function portrait(a:Avatar){
 
 // Keep the plaza rig and its mobility equipment everywhere outside the café approach.
 export function atBloom(x:number,z:number,centre=2){
-  return Math.abs(x-centre)<7&&z>=-11.6&&z<7
+  return Math.abs(x-centre)<7&&z>=-18.0&&z<7
 }
 
 export function bloomVisitor(a:Avatar){

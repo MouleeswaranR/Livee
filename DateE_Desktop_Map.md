@@ -4,7 +4,7 @@
 
 **Start here** · Capture the existing walk from the striped awnings to a café seat. Fix the camera, then use the same walk to judge every graphics change. Finish one 100 × 100 m block before applying its design to the rest of the city.
 
-**Status** · Planning document. All implementation boxes start open. The street layout, IDs, budgets and test thresholds below are proposals. Keep working addresses and saved data from the existing project.
+**Status** · See docs/iteration-status.md for verified desktop work. The street layout, IDs, budgets and test thresholds below are proposals. Keep working addresses and saved data from the existing project.
 
 [City layout](#city-layout) · [Build sequence](#build-sequence) · [District production](#district-production) · [Desktop quality](#desktop-quality) · [Release checks](#release-checks) · [Resource directory](#resource-directory)
 
@@ -85,10 +85,10 @@ Work in order through 07. After that, all district builds reuse the same art kit
 
 ### 02 · Camera, controls and streaming
 
-- [ ] Support WASD, drag or mouse look, zoom, interact, sit, stand and Escape. Let players rebind keys. Suspend movement shortcuts while text input has focus.
-- [ ] Sweep a small collision shape from the avatar toward the desired camera position. Pull the camera forward before it hits the striped awnings, walls or trees. Smoothly restore distance after clearing them. Keep seated users and chat in frame.
-- [ ] Give each area a small manifest of visible scenery, collision meshes, neighbours, lighting and interaction IDs. Preload the next edge before crossing it. Retain shared resources until the last area releases them. Load private interiors only on authorized entry.
-- [ ] Save the last safe public position. If a load fails, keep collision active, offer retry and allow a return to the previous safe position.
+- [x] Support WASD, drag or mouse look, zoom, interact, sit, stand and Escape. Let players rebind keys. Suspend movement shortcuts while text input has focus.
+- [x] Sweep a small collision shape from the avatar toward the desired camera position. Pull the camera forward before it hits the striped awnings, walls or trees. Smoothly restore distance after clearing them. Keep seated users and chat in frame.
+- [x] Give each area a small manifest of visible scenery, collision meshes, neighbours, lighting and interaction IDs. Preload the next edge before crossing it. Retain shared resources until the last area releases them. Load private interiors only on authorized entry.
+- [x] Save the last safe public position. If a load fails, keep collision active, offer retry and allow a return to the previous safe position.
 
 **Pass** · Walk under both awnings, back into a wall, enter the café, type a message, stand and cross two district edges. No clipping through the floor, stuck controls, duplicated scenery or exposed private interior.
 

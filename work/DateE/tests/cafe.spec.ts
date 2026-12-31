@@ -153,7 +153,17 @@ test('two adults match, meet at nearest café, walk, sit, chat privately, reconn
   await pageA.keyboard.up('a')
 
   // Maya sits in seat 1; Noah sees seat 1 disabled and sits in seat 2.
+  // A transient history outage must leave the independent live socket usable.
+  const cafeUrl = '**/rpc/cafe_v3*'
+  await pageA.route(cafeUrl, route => route.request().postData()?.includes('history')
+    ? route.fulfill({ status: 503, body: '{}' }) : route.continue())
+  await expect(pageA.getByText('Chat history delayed. Retrying...')).toBeVisible()
+  await expect(pageA.locator('[data-conn=Live]')).toBeVisible()
+  const peerSeat = pageB.getByRole('button', { name: 'Sit seat 1' })
   await pageA.keyboard.press('q')
+  await expect(peerSeat).toBeDisabled()
+  await pageA.unroute(cafeUrl)
+  await expect(pageA.getByText('Chat history delayed. Retrying...')).toHaveCount(0)
   const seatOne = pageA.getByRole('button', { name: 'Sit seat 1' })
   await expect(seatOne).toHaveAttribute('aria-pressed','true')
   const message = pageA.getByLabel('Private message')
@@ -164,6 +174,7 @@ test('two adults match, meet at nearest café, walk, sit, chat privately, reconn
   await message.blur()
   await pageA.keyboard.press('r')
   await expect(seatOne).toHaveAttribute('aria-pressed','false')
+  await expect(peerSeat).toBeEnabled()
   await seatOne.click()
   await expect(pageB.getByRole('button', { name: 'Sit seat 1' })).toBeDisabled()
   await pageB.getByRole('button', { name: 'Sit seat 2' }).click()

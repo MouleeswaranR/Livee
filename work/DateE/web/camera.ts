@@ -1,4 +1,5 @@
 import type { Camera } from 'three'
+import { CAFE_BACK_Z } from '../shared/cafeLayout.ts'
 
 // A held direction has one fixed reference frame. Once a turn ends—or when the
 // user rolls straight from A/D into W before releasing A/D—forward continues
@@ -57,12 +58,16 @@ export function cutBloomFront(inside:boolean,playerZ:number,cameraZ:number){
 
 // Keep the trailing camera in front of the back wall and below the door
 // lintel on the way out. The camera may still cross the front when entering.
-export function frameBloom(camera:Camera,x:number,z:number,centre=2){
+export function frameBloom(camera:Camera,x:number,z:number,centre=2,y=0){
   const eye=camera.position
-  if(Math.abs(x-centre)>5.3||z< -11.6||z>5)return
+  if(Math.abs(x-centre)>5.3||z<CAFE_BACK_Z||z>5)return
   if(z< -4){
     eye.x=Math.max(centre-4.65,Math.min(centre+4.65,eye.x))
-    eye.z=Math.max(-10.7,eye.z)
+    eye.z=Math.max(CAFE_BACK_Z+0.9,eye.z)
+  }
+  if(y>=2.4){
+    eye.y=Math.min(eye.y,7.35)
+    return
   }
   if(eye.z<z&&eye.z< -1.6&&Math.abs(eye.x-centre)<5.3){
     eye.y=Math.min(eye.y,2.24+Math.max(0,-4-z)*.25)

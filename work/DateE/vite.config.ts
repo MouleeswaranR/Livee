@@ -7,6 +7,31 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseNakamaConfig } from './shared/hosting.ts'
 
+// Desktop models live outside web/public. Keep development and Electron's
+// built client on the same two URLs without serving the source directory.
+function desktopModels(): Plugin {
+  const files = ['models/interiors/bloom_cafe_ultra.glb', 'models/districts/plaza_surroundings_ultra.glb']
+  return {
+    name: 'desktop-models',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const file = files.find(name => '/' + name === req.url?.split('?')[0])
+        if (!file || !['GET', 'HEAD'].includes(req.method || '')) return next()
+        const data = readFileSync(resolve('desktop-assets', file))
+        res.setHeader('Content-Type', 'model/gltf-binary')
+        res.setHeader('Content-Length', data.length)
+        res.setHeader('Cache-Control', 'no-cache')
+        res.end(req.method === 'HEAD' ? undefined : data)
+      })
+    },
+    generateBundle() {
+      for (const fileName of files) {
+        this.emitFile({type: 'asset', fileName, source: readFileSync(resolve('desktop-assets', fileName))})
+      }
+    }
+  }
+}
+
 function dateeHostingPlugin(mode: string): Plugin {
   let isHosted = false
   return {
@@ -115,7 +140,7 @@ self.addEventListener("fetch", event => {
 }
 
 export default defineConfig(({ mode }) => ({
-  root: 'web', plugins: [dateeHostingPlugin(mode), cityAssets(), react(), tailwind(), dateeSwPlugin()], assetsInclude: ['**/*.glb'],
+  root: 'web', plugins: [dateeHostingPlugin(mode), mode !== 'hosted' && desktopModels(), cityAssets(), react(), tailwind(), dateeSwPlugin()], assetsInclude: ['**/*.glb'],
   server: {
     host: '127.0.0.1', port: 5173, strictPort: true,
     fs: { allow: ['web', 'shared', 'node_modules'], deny: ['**/.local/**','**/.env*','**/.git/**'] }

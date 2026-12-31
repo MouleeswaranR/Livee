@@ -10,7 +10,7 @@ const out=resolve(root,'.local/controls')
 mkdirSync(out,{recursive:true})
 delete process.env.ELECTRON_RUN_AS_NODE
 const app=await _electron.launch({
-  executablePath:resolve(root,'desktop/release/controls/DateE-win32-x64/DateE.exe'),
+  executablePath:resolve(root,'desktop/release',process.argv.includes('--graphics')?'graphics':'controls','DateE-win32-x64/DateE.exe'),
   args:['--user-data-dir='+resolve(out,'profile'),'--force-device-scale-factor=1','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding'],
   env:{...process.env,DATEE_DESKTOP_ROUTE:'#walk/d01_central',DATEE_DESKTOP_PORT:'0',DATEE_DESKTOP_URL:''},
   timeout:120000

@@ -114,7 +114,9 @@ function StageInner({
     const seated = current.seat !== null
     // The classic avatar's head is wider than the Bloom visitor's. Allow
     // headroom across a small table, then restore the walking projection.
-    const zoom = seated && isDesktopApp() ? (bloom ? .92 : .72) : 1
+    const desktopSeat = seated && isDesktopApp()
+    const classicSeat = desktopSeat && (!bloom || !!partnerAvatar['Mobility aid'])
+    const zoom = classicSeat ? .62 / Math.max(1, otherBody.body.scale.y) : desktopSeat ? .92 : 1
     if (camera.zoom !== zoom) {
       camera.zoom = zoom
       camera.updateProjectionMatrix()
@@ -130,7 +132,8 @@ function StageInner({
       const { fx, fz } = faceForward(camYaw.current)
       localBody.body.visible = false
       camera.position.set(current.x + fx * 0.25, seatY + (bloom&&seated&&!myAvatar['Mobility aid']?1.62*localBody.body.scale.y:1.48), current.z + fz * 0.25)
-      camera.lookAt(current.x + fx * 3.2, seatY + 1.2, current.z + fz * 3.2)
+      const focusHeight = classicSeat ? 1.48 * otherBody.body.scale.y : 1.2
+      camera.lookAt(current.x + fx * 3.2, seatY + focusHeight, current.z + fz * 3.2)
     } else {
       localBody.body.visible = true
     }

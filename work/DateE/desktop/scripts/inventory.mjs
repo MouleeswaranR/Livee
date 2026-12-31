@@ -12,13 +12,14 @@ process.chdir(fileURLToPath(new URL('../../',import.meta.url)))
 const read=path=>readFileSync(path,'utf8')
 const publicDir='web/public'
 const manifests=publicDir+'/world/manifests/'
-const models=readdirSync(publicDir+'/models',{recursive:true}).filter(f=>f.endsWith('.glb')).sort().map(path=>{
+const models=[publicDir,'desktop-assets'].flatMap(folder=>readdirSync(folder+'/models',{recursive:true}).filter(f=>f.endsWith('.glb')).sort().map(path=>{
   const file='/models/'+path.replaceAll('\\','/')
-  const bytes=readFileSync(publicDir+file)
+  const bytes=readFileSync(folder+file)
   const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString())
   const references=json.nodes.filter(n=>/COL_|collis|door|seat|entrance|spawn|bench|anchor|chair/i.test(n.name)||file.includes('collisions'))
-  return {file,sha256:createHash('sha256').update(bytes).digest('hex'),references}
-})
+  return {file,folder,sha256:createHash('sha256').update(bytes).digest('hex'),references}
+}))
+assert.equal(new Set(models.map(m=>m.file)).size,models.length,'Duplicate runtime model path')
 const map=districts.map(([id,x,z,dx,dz],i)=>{
   const manifest=JSON.parse(read(manifests+id+'_manifest.json'))
   assert.equal(manifest.districtId,id)

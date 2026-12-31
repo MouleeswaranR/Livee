@@ -4,7 +4,7 @@ import { PCFSoftShadowMap, SRGBColorSpace, NoToneMapping, ACESFilmicToneMapping,
 import { bounds, move, radius } from '../shared/scene'
 import { BlenderPlaza,clearPlazaLoad } from './BlenderPlaza'
 import { CityBlocks } from './Blocks'
-import { CityPlayers, CityPresenceBadge } from './CityPlayers'
+import { CityPlayers, CityPresenceBadge, NearbyPlayerCard } from './CityPlayers'
 import {clearPlazaDistance,followDistance} from './plazaCamera'
 import {bloomVisitor} from './bloomVisitor'
 import { useVisit } from './session'
@@ -161,6 +161,7 @@ export default function World(){
   </div>
   {edge&&<a className="plaza-continue" href="#walk/d01_central">Continue into Sunbeam City &rarr;</a>}
   <CityPresenceBadge className="plaza-presence"/>
+  <NearbyPlayerCard className="plaza-nearby"/>
   {failed&&<button className="plaza-retry" onClick={()=>{
     clearPlazaLoad()
     setFailed(false)

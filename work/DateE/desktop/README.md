@@ -1,16 +1,20 @@
 # DateE Desktop (Electron)
 
-Standalone Electron desktop wrapper located alongside [`../web`](../web) that reuses the existing DateE web app (`../dist` when built, or `http://127.0.0.1:5173` during live Vite development). No web source code is duplicated.
+Standalone Electron desktop wrapper located alongside [`../web`](../web) that reuses the existing DateE web app (`../dist` when built, or `http://127.0.0.1:5176` during live Vite development). No web source code is duplicated.
 
 ## Setup
 
-Run from `work\DateE\desktop` inside the desktop checkout. This machine uses a separate Git worktree. Its app and Electron dependencies are linked to the existing local installs. Skip installation here. On a fresh independent checkout, run `npm.cmd ci` in both the app and desktop folders.
+Run from `work\DateE\desktop` inside the desktop checkout. This worktree has separate local installs for the app and Electron. On a fresh checkout, run `npm.cmd ci` in both the app and desktop folders and build with `npm.cmd run package -- --graphics` from the desktop folder.
 
 ```powershell
-Set-Location C:\Users\ffmou\Desktop\plans\DateE\work\DateE-Desktop\work\DateE\desktop
+Set-Location C:\Users\ffmou\Desktop\plans\DateE-Desktop\work\DateE\desktop
 $env:DATEE_DESKTOP_ROUTE='#walk/d01_central'
-.\release\controls\DateE-win32-x64\DateE.exe
+.\release\graphics\DateE-win32-x64\DateE.exe
 ```
+
+## Ultra graphics
+
+Open Walk Sunbeam City with Ctrl+Shift+W, select Central Plaza and choose Ultra. The desktop client remembers this setting. Full and Low remain available. The detailed Bloom building and plaza assets are in desktop-assets/models. Oak and sakura geometry and leaf anchors are under web/public/models/vegetation in this checkout. The Blender sources are in assets/blender. The three plaza and Bloom export scripts use paths relative to their own checkout.
 
 ## Run Modes
 
@@ -19,7 +23,7 @@ In Walk city use WASD or arrows to walk, drag to turn, and scroll or use = and -
 Retry reloads a failed area. Return to safe spot moves you back to the last validated public position if one is available. The bookmark and key preferences belong to the local browser profile and loopback origin.
 
 ```powershell
-# Live development (starts Vite at http://127.0.0.1:5173 if not already running, then opens Electron)
+# Live development (starts Vite at http://127.0.0.1:5176 or the next free port, then opens Electron)
 npm.cmd run dev
 
 # Build ../dist from ../web and launch Electron against it
@@ -31,9 +35,10 @@ npm.cmd start
 # Package a standalone Windows folder at release/DateE-win32-x64/DateE.exe
 npm.cmd run package
 
-# Refresh the controls build after closing the test executable
-npm.cmd run package -- --controls
-node scripts/controls.mjs
+# Package and check the local Ultra build with the executable closed
+npm.cmd run package -- --graphics
+node scripts/ultra.mjs
+node scripts/controls.mjs --graphics
 
 # Syntax checks and headless smoke test (captures ../.local/desktop-smoke.png)
 npm.cmd run check

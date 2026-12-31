@@ -6,7 +6,7 @@ the editable datee_master_city.blend source file!).
 """
 import os, sys, json, bpy, bmesh
 
-REPO = r"C:\Users\ffmou\Desktop\plans\DateE\work\DateE"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(REPO, "assets", "blender", "generators"))
 from datee_utils import export_glb
 

@@ -9,7 +9,7 @@ import math
 import random
 import bpy
 
-REPO = r"C:\Users\ffmou\Desktop\plans\DateE\work\DateE"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GEN_DIR = os.path.join(REPO, "assets", "blender", "generators")
 if GEN_DIR not in sys.path:
     sys.path.insert(0, GEN_DIR)

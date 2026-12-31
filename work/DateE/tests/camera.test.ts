@@ -13,9 +13,9 @@ test('Bloom hides its front only between a street camera and an indoor player',(
 
 test('turning near a shifted Bloom wall and leaving keeps the camera clear',()=>{
   const c=new PerspectiveCamera()
-  placeBehindCamera(c,6.4,.14,-9.1,Math.PI*.75,4.4,3,3.6,1.05)
-  frameBloom(c,6.4,-9.1,2.5)
-  assert.ok(c.position.z>=-10.7&&c.position.x<=7.15)
+  placeBehindCamera(c,6.4,.14,-15.5,Math.PI*.75,4.4,3,3.6,1.05)
+  frameBloom(c,6.4,-15.5,2.5)
+  assert.ok(c.position.z>=-17.1&&c.position.x<=7.15)
   placeBehindCamera(c,2.5,0,-2,Math.PI,5.8,3.3,3.6,1.55)
   frameBloom(c,2.5,-2,2.5)
   assert.ok(c.position.y<2.7)

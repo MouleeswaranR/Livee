@@ -15,7 +15,7 @@ import type { Scene } from '../shared/scene'
 import type { Avatar } from '../shared/city'
 import type { Account, Person } from '../shared/resident'
 import { readAvatar, webGL } from './draft'
-import { accountRpc, cafeRpc, getLiveSocket } from './session'
+import { accountRpc, cafeRpc, getLiveSocket, resetSocket } from './session'
 import { Portrait } from './Portrait'
 import { Pad } from './main'
 import { formatReminderPreview } from '../shared/pwa'
@@ -281,6 +281,7 @@ export function Cafe({ id }: { id: string }) {
   const [draftId, setDraftId] = useState(makeUuid)
   const [status, setStatus] = useState('Opening your private room…')
   const [conn, setConn] = useState<'Connecting' | 'Live' | 'Offline'>('Connecting')
+  const [historyDelayed, setHistoryDelayed] = useState(false)
   const [toast, setToast] = useState('')
   const [closed, setClosed] = useState(false)
   const [showQuiet, setShowQuiet] = useState(false)
@@ -321,12 +322,25 @@ export function Cafe({ id }: { id: string }) {
     try {
       const res = await cafeRpc<Partial<EnterPayload> & { messages: ChatMessage[]; poses: Record<string, Pose>; state: string }>({ action: 'history', dateId: id })
       if (res.state !== 'active' && res.state !== 'completed') { clearPrivate('This date has ended.'); return }
+      if (closedRef.current) return
+      setHistoryDelayed(false)
       setMessages(prev => mergeMessages(prev, res.messages || []))
       applySessionSnapshot(res)
     } catch (err) {
       if (isAuthFailure(err)) clearPrivate('This date is unavailable or you do not have access.')
-      else { setConn('Offline'); setOnlineIds([]) }
+      // History retries over HTTP independently of the live match socket.
+      else setHistoryDelayed(true)
     }
+  }
+
+  function disconnectRoom(socket: NonNullable<typeof socketRef.current>) {
+    resetSocket(socket)
+    if (socketRef.current !== socket) return
+    socketRef.current = null
+    matchRef.current = ''
+    setOnlineIds([])
+    setConn('Offline')
+    setToast('Connection paused. Reconnect to resume live sync.')
   }
 
   async function enterRoom() {
@@ -368,19 +382,18 @@ export function Cafe({ id }: { id: string }) {
           clearPrivate('This date is no longer available.')
         }
       }
-      live.socket.ondisconnect = () => {
-        setConn('Offline')
-        setToast('Connection paused. Reconnect to resume live sync.')
-      }
+      socketRef.current = live.socket
+      live.socket.ondisconnect = () => disconnectRoom(live.socket)
       matchRef.current = entered.matchId
       const joined = await live.socket.joinMatch(entered.matchId)
+      if (socketRef.current !== live.socket || closedRef.current) return
       matchRef.current = joined.match_id
-      socketRef.current = live.socket
       setMyId(me.id); setRoom(entered); setPoses(entered.poses || {})
       setMessages(prev => mergeMessages(prev, entered.messages || []))
       applySessionSnapshot(entered)
       lastActivityRef.current = Date.now()
       setClosed(false); closedRef.current = false
+      setHistoryDelayed(false); setToast('')
       setConn('Live'); setStatus('')
     } catch (err) {
       if (isAuthFailure(err) || !room) clearPrivate('This date is unavailable or you do not have access.')
@@ -410,6 +423,8 @@ export function Cafe({ id }: { id: string }) {
       if (socketRef.current && matchRef.current) {
         socketRef.current.leaveMatch(matchRef.current).catch(() => {})
       }
+      socketRef.current = null
+      matchRef.current = ''
     }
   }, [id])
 
@@ -427,10 +442,10 @@ export function Cafe({ id }: { id: string }) {
   }, [messages.length])
 
   function sendPose(next: Pose) {
+    const socket = socketRef.current
+    if (!socket || !matchRef.current || conn !== 'Live' || closedRef.current) return
     setPoses(prev => ({ ...prev, [myId]: next }))
-    if (socketRef.current && matchRef.current && conn === 'Live') {
-      void socketRef.current.sendMatchState(matchRef.current, cafeOpcodes.pose, JSON.stringify(next)).catch(() => {})
-    }
+    void socket.sendMatchState(matchRef.current, cafeOpcodes.pose, JSON.stringify(next)).catch(() => disconnectRoom(socket))
   }
 
   async function sendChat(e: FormEvent) {
@@ -544,6 +559,7 @@ export function Cafe({ id }: { id: string }) {
       </div>
 
       {conn !== 'Live' && <button className="cta secondary" onClick={() => void enterRoom()}><RefreshCw size={15} /> Reconnect</button>}
+      {historyDelayed && conn === 'Live' && <div role="status">Chat history delayed. Retrying...</div>}
       {toast && <div className="cafe-toast" role="status">{toast}</div>}
       {showQuiet && !quietDismissed && <div className="quiet-prompt" role="status">
         <strong>Quiet for a moment — want an optional spark?</strong>
@@ -566,15 +582,15 @@ export function Cafe({ id }: { id: string }) {
         }}/>}
         {[0, 1].map(seat => <button key={seat}
           aria-pressed={myPose.seat === seat}
-          disabled={seatTakenByPartner(seat)}
+          disabled={conn !== 'Live' || seatTakenByPartner(seat)}
           onClick={() => sit(seat)}>
           Sit seat {seat + 1}
         </button>)}
-        {myPose.seat !== null && <button onClick={stand}>Stand up</button>}
+        {myPose.seat !== null && <button disabled={conn !== 'Live'} onClick={stand}>Stand up</button>}
       </div>}
 
       <div className="cafe-controls" aria-label="Gestures">
-        {gestures.filter(g => g !== 'None').map(g => <button key={g}
+        {gestures.filter(g => g !== 'None').map(g => <button key={g} disabled={conn !== 'Live'}
           aria-pressed={myPose.gesture === g}
           onClick={() => sendPose({ ...myPose, gesture: myPose.gesture === g ? 'None' : g, gestureAt: Date.now(), updatedAt: Date.now() })}>
           {g}
@@ -582,7 +598,7 @@ export function Cafe({ id }: { id: string }) {
       </div>
 
       <div className="cafe-controls" aria-label="Reactions">
-        {reactions.filter(r => r !== 'None').map(r => <button key={r}
+        {reactions.filter(r => r !== 'None').map(r => <button key={r} disabled={conn !== 'Live'}
           aria-pressed={myPose.reaction === r}
           onClick={() => sendPose({ ...myPose, reaction: myPose.reaction === r ? 'None' : r, updatedAt: Date.now() })}>
           {reactionGlyphs[r]} {r}

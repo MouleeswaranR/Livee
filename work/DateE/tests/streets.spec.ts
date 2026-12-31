@@ -11,10 +11,14 @@ test('city telemetry stays idle and the avatar stays where it walks',async({page
   const canvas=page.locator('canvas[data-model=d01_central]')
   await expect(canvas).toBeVisible()
   await page.keyboard.down('w')
-  await expect.poll(async()=>Number(await canvas.getAttribute('data-z'))).toBeLessThan(-3)
+  // Straight ahead at x=0 is Bloom's projecting window box. Its near
+  // edge is z=-3.15+.36, plus the avatar radius of .32. Movement is
+  // collision checked in increments of at most .25.
+  const planterLimit=-3.15+.36+.32
+  await expect.poll(async()=>Number(await canvas.getAttribute('data-z'))).toBeLessThanOrEqual(planterLimit+.25)
   await page.keyboard.up('w')
   const z=Number(await canvas.getAttribute('data-z'))
-  expect(z).toBeGreaterThan(-4)
+  expect(z).toBeGreaterThanOrEqual(planterLimit)
   // Wait beyond a stats update to catch stale effects resetting the camera and spawn.
   await page.waitForTimeout(1200)
   expect(Number(await canvas.getAttribute('data-z'))).toEqual(z)

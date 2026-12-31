@@ -8,7 +8,7 @@ import random
 import bpy
 import bmesh
 
-REPO = r"C:\Users\ffmou\Desktop\plans\DateE\work\DateE"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GEN_DIR = os.path.join(REPO, "assets", "blender", "generators")
 SCRIPT_DIR = os.path.join(REPO, "scripts", "blender")
 for p in (GEN_DIR, SCRIPT_DIR):

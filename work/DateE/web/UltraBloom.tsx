@@ -110,7 +110,7 @@ function CoffeeSteam() {
   const reduced = useVisit(s => s.reduced)
   const tex = useMemo(getGlowTexture, [])
   const spots: [number, number, number][] = [
-    [-0.95, 1.12, -6.0], [-0.45, 1.12, -6.0], [5.72, 1.72, -9.1], [5.95, 1.72, -9.1]
+    [-0.95, 1.12, -6.0], [-0.45, 1.12, -6.0], [5.45, 1.72, -16.0], [5.72, 1.72, -16.0]
   ]
   const refs = useRef<(Mesh | null)[]>([])
   useFrame(({ clock }) => {
@@ -174,7 +174,13 @@ export function filterLegacyBloomShell(root: Object3D): () => void {
   root.updateWorldMatrix(true, true)
   const v = new Vector3()
   root.traverse(obj => {
-    if (!(obj instanceof Mesh) || !obj.name.startsWith('Static_DE_')) return
+    if (!(obj instanceof Mesh)) return
+    if (obj.name.startsWith('BC_')) {
+      restored.push({ mesh: obj, geo: obj.geometry, vis: obj.visible })
+      obj.visible = false
+      return
+    }
+    if (!obj.name.startsWith('Static_DE_')) return
     const n = obj.name
     if (/^Static_DE_(menu_bloom_menu|sign_bloom_cafe|tex_awning_red_cream)/.test(n)) {
       restored.push({ mesh: obj, geo: obj.geometry, vis: obj.visible })
@@ -200,7 +206,7 @@ export function filterLegacyBloomShell(root: Object3D): () => void {
       const cx = (x0 + v.x) * 0.5, cy = (y0 + v.y) * 0.5, cz = (z0 + v.z) * 0.5
       v.fromBufferAttribute(pos, i2).applyMatrix4(mw)
       const mx = (cx * 2 + v.x) / 3, my = (cy * 2 + v.y) / 3, mz = (cz * 2 + v.z) / 3
-      const inCafe = mx > -3.8 && mx < 7.8 && mz > -12.0 && mz < -2.05 && my > 0.03 && my < 11.4
+      const inCafe = mx > -3.8 && mx < 7.8 && mz > -18.5 && mz < -2.05 && my > 0.03 && my < 12.2
       if (inCafe) { dropped++; continue }
       keep.push(i0, i1, i2)
     }
@@ -336,7 +342,7 @@ export function UltraBloom({
     const pos = getPlayerPos ? getPlayerPos() : playerPos
     if (!pos) return
     const inside = floorAt('d01_central', pos.x, pos.z) > 0
-    const hide = cutBloomFront(inside, pos.z, camera.position.z)
+    const hide = cutBloomFront(inside, pos.z, camera.position.z) && camera.position.y < 4.5
     if (lastHide.current !== hide) {
       lastHide.current = hide
       if (model.upper) model.upper.visible = !hide
@@ -360,12 +366,19 @@ export function UltraBloom({
     <>
       <primitive object={model.root} />
       <mesh position={[2.0, 4.35, -3.44]} material={signMat}><planeGeometry args={[6.12, 0.82]} /></mesh>
-      <mesh position={[2.0, 2.76, -11.24]} material={menuMat}><planeGeometry args={[3.88, 1.86]} /></mesh>
+      <mesh position={[2.0, 2.76, -17.64]} material={menuMat}><planeGeometry args={[3.88, 1.86]} /></mesh>
       <CoffeeSteam />
       <WindowLightShafts time={time} />
-      <pointLight position={[4.9, 3.05, -8.92]} color="#ffd294" intensity={18 * warmBoost} distance={9} decay={1.6} />
+      {/* Ground floor lighting: HEAD-style east bar + rear sofa nook + mixed 2/4-seaters + under-stair 4-seater */}
+      <pointLight position={[4.85, 3.05, -15.64]} color="#ffd294" intensity={20 * warmBoost} distance={10} decay={1.6} />
+      <pointLight position={[-1.2, 2.95, -15.4]} color="#ffc882" intensity={14 * warmBoost} distance={8} decay={1.6} />
       <pointLight position={[-0.7, 2.95, -6.0]} color="#ffc882" intensity={14 * warmBoost} distance={7.5} decay={1.6} />
-      <pointLight position={[-1.5, 2.95, -8.25]} color="#ffc684" intensity={10 * warmBoost} distance={7} decay={1.6} />
+      <pointLight position={[4.6, 2.95, -6.0]} color="#ffc882" intensity={13 * warmBoost} distance={7.5} decay={1.6} />
+      <pointLight position={[1.1, 2.95, -9.6]} color="#ffc684" intensity={14 * warmBoost} distance={9} decay={1.6} />
+      <pointLight position={[5.9, 2.65, -13.8]} color="#ffcf8c" intensity={11 * warmBoost} distance={6.5} decay={1.6} />
+      {/* 2nd-floor mezzanine loft warm lighting */}
+      <pointLight position={[1.5, 6.75, -6.4]} color="#ffcf8c" intensity={16 * warmBoost} distance={11} decay={1.6} />
+      <pointLight position={[0.0, 6.75, -12.6]} color="#ffc882" intensity={16 * warmBoost} distance={11} decay={1.6} />
       <pointLight position={[2.0, 2.85, -2.5]} color="#ffbe72" intensity={12 * warmBoost} distance={9} decay={1.8} />
     </>
   )

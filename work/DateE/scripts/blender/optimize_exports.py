@@ -3,7 +3,7 @@ without modifying the editable .blend source files!
 """
 import os, sys, json, bpy
 
-REPO = r"C:\Users\ffmou\Desktop\plans\DateE\work\DateE"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(REPO, "assets", "blender", "generators"))
 from datee_utils import export_glb
 
