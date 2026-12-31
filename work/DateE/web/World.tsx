@@ -1,6 +1,6 @@
 import { Canvas,useFrame,useThree,invalidate } from '@react-three/fiber'
 import { useEffect,useMemo,useRef,useState } from 'react'
-import { PCFSoftShadowMap, SRGBColorSpace, NoToneMapping, ACESFilmicToneMapping, Plane } from 'three'
+import { PCFSoftShadowMap, SRGBColorSpace, NoToneMapping, Plane } from 'three'
 import { bounds, move, radius } from '../shared/scene'
 import { BlenderPlaza,clearPlazaLoad } from './BlenderPlaza'
 import { CityBlocks } from './Blocks'
@@ -13,7 +13,6 @@ import { controls } from './controls'
 import { readAvatar } from './draft'
 import {streetMove,districts} from '../shared/streets'
 import { frameBloom,createHeading, angleDiff, placeBehindCamera, stepAngle } from './camera'
-import { isDesktopApp, readStreetQuality } from './desktop'
 const dirs:Record<string,string>={w:'up',a:'left',s:'down',d:'right',arrowup:'up',arrowleft:'left',arrowdown:'down',arrowright:'right'}
 function Stage({attempt,onFailure,onEdge}:{attempt:number;onFailure:()=>void;onEdge:(edge:boolean)=>void}){
   const canvas=useThree(state=>state.gl.domElement)
@@ -144,7 +143,6 @@ export default function World(){
   const [edge,setEdge]=useState(false)
   const drag=useRef<number|null>(null)
   const dragBase=useRef(0)
-  const ultra=useMemo(()=>isDesktopApp()&&readStreetQuality()==='ultra',[])
   return <><div className="world" aria-label="Walkable 3D plaza"
     onPointerDown={e=>{drag.current=e.clientX;dragBase.current=Number(e.currentTarget.querySelector('canvas')?.dataset.yaw)||0;e.currentTarget.setPointerCapture(e.pointerId)}}
     onLostPointerCapture={()=>drag.current=null}
@@ -153,8 +151,8 @@ export default function World(){
       controls.yaw=dragBase.current-(e.clientX-drag.current)*.006
       invalidate()
     }}>
-    <Canvas frameloop={ultra?'always':'demand'} camera={{fov:49,near:.08,far:240}} dpr={ultra?[1,2]:[1,1.5]}
-      shadows={{type:PCFSoftShadowMap}} gl={{localClippingEnabled:true,toneMapping:ultra?ACESFilmicToneMapping:NoToneMapping,outputColorSpace:SRGBColorSpace,antialias:true}}
+    <Canvas frameloop="demand" camera={{fov:49,near:.08,far:240}} dpr={[1,1.5]}
+      shadows={{type:PCFSoftShadowMap}} gl={{localClippingEnabled:true,toneMapping:NoToneMapping,outputColorSpace:SRGBColorSpace,antialias:true}}
       onCreated={({gl})=>{if(import.meta.env.PROD)gl.debug.checkShaderErrors=false}}>
       <Stage attempt={attempt} onFailure={()=>setFailed(true)} onEdge={setEdge}/>
     </Canvas>
