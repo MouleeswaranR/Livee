@@ -2,6 +2,15 @@
 
 These instructions apply to this workspace, including the DateE project under `C:\Users\ffmou\Desktop\plans\DateE`. Read [the browser-first roadmap](PLAN.md) before changing code. It defines the iteration order, scope, dependencies, and completion checks. Start at Iteration 0 for an empty project. When resuming, inspect the code, local changes, and most recent verification record to identify the earliest unfinished iteration.
 
+## Repository layout (web vs desktop)
+
+- **Web version:** local path `C:\Users\ffmou\Desktop\plans\DateE`, GitHub branch `prepare-free-web-hosting` (`origin/prepare-free-web-hosting`). Keep this branch focused on the hosted web version (Full and Low graphics only; do not add Ultra graphics files or desktop-only helpers here).
+- **Desktop version:** local path `C:\Users\ffmou\Desktop\plans\DateE-Desktop`, GitHub branch `desktop-02` (`origin/desktop-02`). Keep the Electron desktop app, Ultra graphics modules, `desktop-assets/`, and desktop Blender sources there.
+
+Verify which path and branch you are in before editing, staging, committing, or pushing.
+
+Before developing any Ultra graphics version in the desktop checkout (`desktop-02`), check the web version's Full graphics implementation under `C:\Users\ffmou\Desktop\plans\DateE\work` first. If a Full graphics version already exists there, use it as the baseline in `C:\Users\ffmou\Desktop\plans\DateE-Desktop` and then build the Ultra graphics version on top of it (keeping this web checkout at Full and Low graphics only).
+
 ## Build one iteration at a time
 
 1. Read the iteration’s checklist and its **Done when** statement. Translate every checklist item and completion criterion into observable behavior and a verification method. Record the intended checks in `C:\Users\ffmou\Desktop\plans\DateE/docs/iteration-status.md` when implementation starts.
