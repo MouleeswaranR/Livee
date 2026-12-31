@@ -1,0 +1,19 @@
+{
+  "name": "datee-desktop",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Electron desktop app wrapping DateE Sunbeam City web client",
+  "main": "main.cjs",
+  "scripts": {
+    "build:web": "npm.cmd --prefix .. run build",
+    "start": "electron .",
+    "start:built": "node scripts/start-built.mjs",
+    "dev": "node scripts/dev.mjs",
+    "package": "node scripts/package-win.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "check": "node --check main.cjs && node --check preload.cjs && node --check server.cjs && node --check scripts/dev.mjs && node --check scripts/start-built.mjs && node --check scripts/package-win.mjs && node --check scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.3"
+  }
+}
