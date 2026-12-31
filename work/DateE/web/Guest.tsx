@@ -22,34 +22,51 @@ const CityMapStage=lazy(()=>import('./CityMapStage'))
 
 function Shell({children,home=false}:{children:ReactNode;home?:boolean}){
   const light=lowData()
+  const signedIn=!!localStorage.getItem(memberKey)
   return <div className={'guest '+(home?'welcome ':'')+(light?'lite':'')}>
     <div className="topbar">
       <a className="wordmark" href="#" aria-label="DateE home"><span><Heart fill="currentColor" size={22}/></span>DateE</a>
       <div className="paths">
-        <a href="#avatar">Character</a><a href="#apartment">Apartment</a><a href="#date">Dream date</a><a href="#city">City</a>
+        {signedIn?<>
+          <a href="#avatar">Character</a><a href="#apartment">Apartment</a><a href="#date">Dream date</a><a href="#city">City</a>
+        </>:<>
+          <a href="#plaza">Sunbeam Plaza</a><a href="#walk/d01_central">Walk city</a><a href="#city3d">3D Explorer</a>
+        </>}
       </div>
       <div className="utility">
         <button className="light-switch" onClick={()=>{localStorage.setItem('datee.text',light?'no':'yes');location.reload()}}><Leaf size={16}/>{light?'Full view':'Low data'}</button>
-        <a className="join" href="#join">{localStorage.getItem(memberKey)?'My account':'Join DateE'} <ArrowRight size={17}/></a>
+        <a className="join" href="#join">{signedIn?'My account':'Sign in'} <ArrowRight size={17}/></a>
       </div>
     </div>
     {home?children:<div className="page"><a className="back" href="#"><ArrowLeft size={16}/>City home</a>{children}</div>}
-    {localStorage.getItem(memberKey)&&!home&&<QuickExit/>}
+    {signedIn&&!home&&<QuickExit/>}
   </div>
+}
+function GuestGate(){
+  return <Shell><section className="panel auth-gate">
+    <div className="kicker"><Heart size={16}/>Members only</div>
+    <h1>Sign in to unlock this</h1>
+    <p>Guests can freely wander Sunbeam City and explore every district. Sign in or create an account to customize characters, apartments, dates, and homes.</p>
+    <div className="buttons">
+      <a className="cta" href="#join">Sign in / Create account <ArrowRight/></a>
+      <a className="cta secondary" href="#walk/d01_central"><Compass/>Wander the city</a>
+    </div>
+  </section></Shell>
 }
 function Welcome(){
   const [mapView,setMapView]=useState<'aerial'|'top'>('top')
   const [canMap]=useState(()=>!lowData()&&webGL())
+  const signedIn=!!localStorage.getItem(memberKey)
   return <Shell home>
     {canMap&&<Suspense fallback={null}><CityMapStage view={mapView} showPins/></Suspense>}
     {canMap&&<div className="citymap-scrim" aria-hidden="true"/>}
     <div className="intro">
       <div className="kicker"><Sunset size={22}/> Sunbeam City · One connected map</div>
       <h1>Meet me<br/>at <em>sunset.</em></h1>
-      <p>Explore all twelve connected districts from above, walk every street, and plan a date for two.</p>
+      <p>{signedIn?'Explore all twelve connected districts from above, walk every street, and plan a date for two.':'Wander all twelve connected districts as a guest, or sign in to unlock homes, profiles, and dates.'}</p>
       <div className="buttons">
         <a className="cta" href="#plaza"><Compass/>Explore the city</a>
-        <a className="cta ghost" href="#avatar"><UserRound/>Create character</a>
+        {signedIn?<a className="cta ghost" href="#avatar"><UserRound/>Create character</a>:<a className="cta ghost" href="#join"><UserRound/>Sign in</a>}
       </div>
     </div>
     <div className="shortcuts">
@@ -58,8 +75,10 @@ function Welcome(){
         <div><small>Landing map</small>{mapView==='top'?'3D angle view':'Top-down view'}</div>
       </button>}
       <a href="#walk/d01_central"><span><MapIcon/></span><div><small>Connected city</small>Walk all districts</div><ArrowRight/></a>
-      <a href="#apartment"><span><House/></span><div><small>Make yourself at home</small>Design an apartment</div><ArrowRight/></a>
-      <a href="#date"><span><Heart/></span><div><small>Invite someone special</small>Plan a dream date</div><ArrowRight/></a>
+      {signedIn?<>
+        <a href="#apartment"><span><House/></span><div><small>Make yourself at home</small>Design an apartment</div><ArrowRight/></a>
+        <a href="#date"><span><Heart/></span><div><small>Invite someone special</small>Plan a dream date</div><ArrowRight/></a>
+      </>:<a href="#join"><span><Heart/></span><div><small>Unlock everything</small>Sign in or sign up</div><ArrowRight/></a>}
     </div>
   </Shell>
 }
@@ -151,12 +170,15 @@ function Dates({shared}:{shared?:string}){
   </div></Shell>
 }
 export function Guest({page}:{page:string}){
+  const signedIn=!!localStorage.getItem(memberKey)
+  if(page==='join'||page==='login')return signedIn?<Shell><Resident page="account"/></Shell>:<Join firstVisit={page==='login'}/>
+  if(page==='recover')return <Shell><Recovery/></Shell>
+  if(page.startsWith('preview/'))return <Dates shared={page.slice(8)}/>
+  if(page.startsWith('garden/'))return <Shell><Letter id={page.slice(7)}/></Shell>
+  if(!signedIn&&page)return <GuestGate/>
   if(page==='avatar')return <Character/>
   if(page==='apartment'||page==='apartment/meadow')return <ApartmentStudio meadow={page==='apartment/meadow'}/>
   if(page==='date')return <Dates/>
-  if(page.startsWith('preview/'))return <Dates shared={page.slice(8)}/>
-  if(page==='join'||page==='login')return <Shell><Join firstVisit={page==='login'}/></Shell>
-  if(page==='recover')return <Shell><Recovery/></Shell>
   if(page==='city')return <Shell><CityHub/></Shell>
   if(page==='home')return <Shell><HomeView/></Shell>
   if(page==='showrooms')return <Shell><ShowroomsView/></Shell>
@@ -173,7 +195,6 @@ export function Guest({page}:{page:string}){
   if(page.startsWith('showroom/'))return <Shell><ShowroomDetail id={page.slice(9)}/></Shell>
   if(['account','people','matches','safety','moderation','settings','pilot'].includes(page)||page.startsWith('person/'))return <Shell><Resident page={page}/></Shell>
   if(page.startsWith('cafe/'))return <Shell><Cafe id={page.slice(5)}/></Shell>
-  if(page.startsWith('garden/'))return <Shell><Letter id={page.slice(7)}/></Shell>
   if(page)return <Shell><PartyPopper/><h1>Find your way back</h1><a className="textLink" href="#">Visit Sunbeam City</a></Shell>
   return <Welcome/>
 }

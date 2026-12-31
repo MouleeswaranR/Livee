@@ -58,7 +58,7 @@ function Plaza(){
     </header>
     <div className="shade"/>
     {localStorage.getItem(memberKey)&&<QuickExit/>}
-    <div className="studio-link"><a href="#apartment">Sunset Terrace ↗</a><a href="#walk/d01_central">Walk city ↗</a></div>
+    <div className="studio-link">{localStorage.getItem(memberKey)&&<a href="#apartment">Sunset Terrace ↗</a>}<a href="#walk/d01_central">Walk city ↗</a></div>
     <section className="location">
       <div className="flex items-center gap-2"><Sun size={17}/> Golden hour</div>
       <h1 className="flex items-center gap-2"><MapPin/>{inside?'Bloom Café':'Sunbeam Plaza'}</h1>

@@ -56,7 +56,8 @@ export function Resident({page}:{page:string}){
         <a href={'#'+k} key={k} aria-current={k===selected?'page':undefined}><Icon size={19}/>{title}</a>)}
         {lifeNav.map(([k,title,Icon])=><a href={'#'+k} key={k}><Icon size={19}/>{title}</a>)}</nav>
       <div className="idbox"><label>Your invitation ID<input readOnly value={me.id} onFocus={e=>e.target.select()}/></label>
-      <a href="#date">Plan a dream date <ArrowRight size={16}/></a></div>
+      <a href="#date">Plan a dream date <ArrowRight size={16}/></a>
+      {(me.contact||me.backup||me.email||me.oauth)&&<button type="button" className="res-signout" onClick={async()=>{try{await access({action:'logout'})}catch{/* clear local session regardless */}switchSession()}}><LogOut size={16}/>Sign out</button>}</div>
     </aside>
     <div className="content">
       {me.suspended&&<p className="alert">Discovery and private invitations are suspended. Visit Safety to review or appeal the decision.</p>}

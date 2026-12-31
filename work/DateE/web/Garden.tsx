@@ -1,10 +1,11 @@
 import {useEffect,useRef,useState} from 'react'
-import {Heart,Mail,LockKeyhole} from 'lucide-react'
+import {ArrowRight,Compass,Eye,EyeOff,Heart,KeyRound,LockKeyhole,Mail,ShieldCheck,Sparkles,Sunset} from 'lucide-react'
 import {completeOAuthSignup,garden,guestGateKey,memberKey,signInWithEmail,signInWithGoogle,signUpWithEmail,type GardenResponse} from './session'
-import {readAvatar,readRoom} from './draft'
+import {lowData,readAvatar,readRoom} from './draft'
 import {Resident} from './Resident'
 import {decodeDate} from '../shared/city'
 import {Share,Postcard} from './Guest'
+import './auth.css'
 
 function usePilot(){
   const [profile,set]=useState<GardenResponse|null>(null)
@@ -82,9 +83,12 @@ function GoogleOAuthButton({ disabled, onToken, onError }: {
   }, [onError])
 
   if (!googleClientId) {
-    return <p><small>Google OAuth is ready — set <code>VITE_GOOGLE_CLIENT_ID</code> in Cloudflare Build variables to enable the button.</small></p>
+    return <div className="auth-oauth-hint">
+      <Sparkles size={16} />
+      <span>Google sign-in is ready — set <code>VITE_GOOGLE_CLIENT_ID</code> in Cloudflare Build variables to enable it.</span>
+    </div>
   }
-  return <div style={{ opacity: disabled ? 0.5 : 1, pointerEvents: disabled ? 'none' : 'auto', marginTop: 12, marginBottom: 8 }}>
+  return <div className="auth-oauth-box" style={{ opacity: disabled ? 0.5 : 1, pointerEvents: disabled ? 'none' : 'auto' }}>
     <div ref={hostRef} aria-label="Continue with Google" />
     {!ready && <small>Loading Google sign-in…</small>}
   </div>
@@ -94,124 +98,183 @@ export function Join({firstVisit=false}:{firstVisit?:boolean}){
   const {profile,set,error,report}=usePilot()
   const [busy,wait]=useState(false)
   const [tab,setTab]=useState<'signin'|'signup'|'pass'>('signin')
+  const [showPw,setShowPw]=useState(false)
   const [oauthOnboarding,setOauthOnboarding]=useState(false)
-  if(profile?.id)return <Resident page="account"/>
-  if(oauthOnboarding){
-    return <section className="panel narrow"><div className="kicker"><Heart/>Finish setup</div>
-      <h1>Welcome to DateE</h1>
-      <p>Signed in with Google. Choose your intention and confirm you&rsquo;re 18 or older to enter.</p>
-      <form onSubmit={async e=>{
-        e.preventDefault()
-        const form=new FormData(e.currentTarget)
-        wait(true);report('')
-        try{
-          const designs=form.has('import')?{avatar:readAvatar(),room:readRoom()}:undefined
-          const res=await completeOAuthSignup({adult:form.has('adult'),intent:String(form.get('intent')),designs})
-          set(res)
-          location.hash='account'
-        }catch(err){
-          const status=err&&typeof err==='object'&&'status' in err?Number((err as {status:unknown}).status):0
-          report(status===403?'Signups are currently paused or at capacity.':'Could not finish account setup. Try again.')
-        }finally{wait(false)}
-      }}>
-        <label>What are you looking for?<select name="intent"><option>Friendship</option><option>Dating</option><option>Both</option></select></label>
-        <label className="check"><input type="checkbox" required name="adult"/>I am 18 or older.</label>
-        <label className="check"><input type="checkbox" name="import"/>Save my character and apartment to my account</label>
-        <button className="cta" disabled={busy}>Enter DateE</button>
-      </form>
-      <p role="status">{error}</p>
-    </section>
+  const lite=lowData()
+  const wander=()=>{
+    localStorage.setItem(guestGateKey,'yes')
+    if(firstVisit)window.dispatchEvent(new Event('datee:guest'))
   }
-  return <section className="panel narrow"><div className="kicker"><Heart/>{firstVisit?'Welcome to DateE':'DateE Account'}</div>
-    <h1>{tab==='signin'?'Sign in':tab==='pass'?'Join with a pass':'Create your account'}</h1>
-    <p>{tab==='signin'?'Sign in with Google or email. This browser stays signed in securely for 30 days.':tab==='pass'?'Use an adult pilot pass from your host.':'Create your account with Google or email. You choose when to appear in discovery.'}</p>
-    <div className="tools" role="tablist" aria-label="Sign in options">
-      <button type="button" role="tab" aria-selected={tab==='signin'} className={tab==='signin'?'cta':undefined} onClick={()=>{setTab('signin');report('')}}>Sign in</button>
-      <button type="button" role="tab" aria-selected={tab==='signup'} className={tab==='signup'?'cta':undefined} onClick={()=>{setTab('signup');report('')}}>Create account</button>
-      <button type="button" role="tab" aria-selected={tab==='pass'} className={tab==='pass'?'cta':undefined} onClick={()=>{setTab('pass');report('')}}>Pilot pass</button>
+  if(profile?.id)return <Resident page="account"/>
+  return <div className="auth-page">
+    <div className="auth-shell">
+      <aside className={'auth-hero '+(lite?'lite':'')}>
+        <div className="auth-brand"><span><Heart size={20} fill="currentColor"/></span>DateE</div>
+        <div className="auth-hero-copy">
+          <div className="auth-hero-kicker"><Sunset size={16}/> Sunbeam City</div>
+          <h2>Meet me at <em>golden hour.</em></h2>
+          <p>Step into a cozy 3D coastal city made for real adults — wander twelve districts, meet over coffee, and shape your own home.</p>
+          <div className="auth-pills">
+            <span className="auth-pill"><Compass size={13}/> 12 walkable districts</span>
+            <span className="auth-pill"><ShieldCheck size={13}/> Private by default</span>
+            <span className="auth-pill"><KeyRound size={13}/> Remembered for 30 days</span>
+          </div>
+          <a href="#walk/d01_central" className="auth-wander" onClick={wander}>Wander the city first <ArrowRight size={16}/></a>
+        </div>
+      </aside>
+      <section className="auth-card">
+        {oauthOnboarding?<>
+          <div className="kicker"><Heart size={16}/>Finish setup</div>
+          <h1>Welcome to DateE</h1>
+          <p className="auth-subtitle">Signed in with Google. Choose what you&rsquo;re looking for and confirm you&rsquo;re 18 or older.</p>
+          <form className="auth-form" onSubmit={async e=>{
+            e.preventDefault()
+            const form=new FormData(e.currentTarget)
+            wait(true);report('')
+            try{
+              const designs=form.has('import')?{avatar:readAvatar(),room:readRoom()}:undefined
+              const res=await completeOAuthSignup({adult:form.has('adult'),intent:String(form.get('intent')),designs})
+              set(res)
+              location.hash='account'
+            }catch(err){
+              const status=err&&typeof err==='object'&&'status' in err?Number((err as {status:unknown}).status):0
+              report(status===403?'Signups are currently paused or at capacity.':'Could not finish account setup. Try again.')
+            }finally{wait(false)}
+          }}>
+            <label className="auth-field">What are you looking for?
+              <select name="intent"><option>Friendship</option><option>Dating</option><option>Both</option></select>
+            </label>
+            <label className="auth-check"><input type="checkbox" required name="adult"/>I am 18 or older.</label>
+            <label className="auth-check"><input type="checkbox" name="import"/>Save my character and apartment to my account</label>
+            <button className="auth-submit" disabled={busy}>Enter DateE <ArrowRight size={17}/></button>
+          </form>
+          <p className="auth-error" role="alert">{error}</p>
+        </>:<>
+          <div className="kicker"><Heart size={16}/>{firstVisit?'Welcome back':'DateE Account'}</div>
+          <h1>{tab==='signin'?'Sign in':tab==='pass'?'Pilot pass':'Create account'}</h1>
+          <p className="auth-subtitle">{tab==='signin'?'Sign in with Google or email. This browser stays remembered for 30 days.':tab==='pass'?'Enter an adult pilot pass issued by your host.':'Join with Google or email. Your profile stays private until you opt in.'}</p>
+          <div className="auth-tabs" role="tablist" aria-label="Sign in options">
+            <button type="button" className="auth-tab" role="tab" aria-selected={tab==='signin'} onClick={()=>{setTab('signin');report('')}}>Sign in</button>
+            <button type="button" className="auth-tab" role="tab" aria-selected={tab==='signup'} onClick={()=>{setTab('signup');report('')}}>Create account</button>
+            <button type="button" className="auth-tab" role="tab" aria-selected={tab==='pass'} onClick={()=>{setTab('pass');report('')}}>Pilot pass</button>
+          </div>
+          {tab!=='pass'&&<>
+            <GoogleOAuthButton disabled={busy} onError={report} onToken={async credential=>{
+              wait(true);report('')
+              try{
+                const res=await signInWithGoogle(credential)
+                if(res.needsOnboarding)setOauthOnboarding(true)
+                else{set(res);location.hash='account'}
+              }catch{report('Google sign-in failed or host is unavailable.')}
+              finally{wait(false)}
+            }}/>
+            <div className="auth-divider">or continue with email</div>
+          </>}
+          {tab==='signin'&&<form className="auth-form" onSubmit={async e=>{
+            e.preventDefault()
+            const form=new FormData(e.currentTarget)
+            const email=String(form.get('email')||'').trim()
+            const password=String(form.get('password')||'')
+            wait(true);report('')
+            try{
+              const result=await signInWithEmail({email,password})
+              if(result.id){set(result);location.hash='account'}
+              else{setTab('signup');report('Signed in! Complete your profile setup under Create account.')}
+            }catch{report('Invalid email or password, or host is unavailable.')}
+            finally{wait(false)}
+          }}>
+            <label className="auth-field">Email
+              <span className="auth-input-wrap">
+                <Mail size={17} className="auth-input-icon"/>
+                <input name="email" type="email" required autoComplete="email" placeholder="you@example.com"/>
+              </span>
+            </label>
+            <label className="auth-field">Password
+              <span className="auth-input-wrap">
+                <LockKeyhole size={17} className="auth-input-icon"/>
+                <input name="password" type={showPw?'text':'password'} required autoComplete="current-password" placeholder="Your password"/>
+                <button type="button" className="auth-eye" aria-label={showPw?'Hide password':'Show password'} onClick={()=>setShowPw(v=>!v)}>{showPw?<EyeOff size={17}/>:<Eye size={17}/>}</button>
+              </span>
+            </label>
+            <button className="auth-submit" disabled={busy}>Sign in <ArrowRight size={17}/></button>
+          </form>}
+          {tab==='signup'&&<form className="auth-form" onSubmit={async e=>{
+            e.preventDefault()
+            const form=new FormData(e.currentTarget)
+            const email=String(form.get('email')||'').trim()
+            const password=String(form.get('password')||'')
+            if(password.length<8){report('Password must be at least 8 characters.');return}
+            wait(true);report('')
+            try{
+              const designs=form.has('import')?{avatar:readAvatar(),room:readRoom()}:undefined
+              const result=await signUpWithEmail({email,password,adult:form.has('adult'),intent:String(form.get('intent')),designs})
+              set(result)
+              location.hash='account'
+            }catch(err){
+              const status=err&&typeof err==='object'&&'status' in err?Number((err as {status:unknown}).status):0
+              if(status===409)report('An account with that email already exists. Try Sign in instead.')
+              else if(status===403)report('Signups are currently paused or at capacity. Please try again later.')
+              else report('Could not create account. Check your email, password (8+ chars), and connection.')
+            }finally{wait(false)}
+          }}>
+            <label className="auth-field">Email
+              <span className="auth-input-wrap">
+                <Mail size={17} className="auth-input-icon"/>
+                <input name="email" type="email" required autoComplete="email" placeholder="you@example.com"/>
+              </span>
+            </label>
+            <label className="auth-field">Password
+              <span className="auth-input-wrap">
+                <LockKeyhole size={17} className="auth-input-icon"/>
+                <input name="password" type={showPw?'text':'password'} required minLength={8} autoComplete="new-password" placeholder="At least 8 characters"/>
+                <button type="button" className="auth-eye" aria-label={showPw?'Hide password':'Show password'} onClick={()=>setShowPw(v=>!v)}>{showPw?<EyeOff size={17}/>:<Eye size={17}/>}</button>
+              </span>
+            </label>
+            <label className="auth-field">What are you looking for?
+              <select name="intent"><option>Friendship</option><option>Dating</option><option>Both</option></select>
+            </label>
+            <label className="auth-check"><input type="checkbox" required name="adult"/>I am 18 or older.</label>
+            <label className="auth-check"><input type="checkbox" name="import"/>Save my character and apartment to my account</label>
+            <button className="auth-submit" disabled={!profile||busy}>Create account <ArrowRight size={17}/></button>
+          </form>}
+          {tab==='pass'&&<form className="auth-form" onSubmit={async e=>{
+            e.preventDefault()
+            const form=new FormData(e.currentTarget)
+            wait(true);report('')
+            try{
+              const designs=form.has('import')?{avatar:readAvatar(),room:readRoom()}:undefined
+              const result=await garden({action:'join',code:String(form.get('code')).trim(),adult:form.has('adult'),intent:form.get('intent'),designs})
+              if(result.rememberToken)try{localStorage.setItem(location.hostname==='127.0.0.1'?'datee-remember-'+((import.meta.env.MODE==='test')?'17350':'7350'):'datee-remember-hosted',result.rememberToken)}catch{/* ignore */}
+              localStorage.setItem(memberKey,'yes')
+              localStorage.removeItem(guestGateKey)
+              set(result)
+              location.hash='account'
+            }
+            catch{report('Check your pass. It may have expired or already been used.')}
+            finally{wait(false)}
+          }}>
+            <label className="auth-field">Adult pilot pass
+              <span className="auth-input-wrap">
+                <KeyRound size={17} className="auth-input-icon"/>
+                <input name="code" type="password" required autoComplete="off" placeholder="Paste single-use pass"/>
+              </span>
+            </label>
+            <label className="auth-field">What are you looking for?
+              <select name="intent"><option>Friendship</option><option>Dating</option><option>Both</option></select>
+            </label>
+            <label className="auth-check"><input type="checkbox" required name="adult"/>I am 18 or older.</label>
+            <label className="auth-check"><input type="checkbox" name="import"/>Save my character and apartment to my account</label>
+            <button className="auth-submit" disabled={!profile||busy}>Join the pilot <ArrowRight size={17}/></button>
+          </form>}
+          <p className="auth-error" role="alert">{error}</p>
+          <div className="auth-links">
+            <a href="#recover">Recover my account</a>
+            <a href={firstVisit?'#':'#walk/d01_central'} onClick={wander}>Continue as a guest</a>
+          </div>
+        </>}
+      </section>
     </div>
-    {tab!=='pass'&&<GoogleOAuthButton disabled={busy} onError={report} onToken={async credential=>{
-      wait(true);report('')
-      try{
-        const res=await signInWithGoogle(credential)
-        if(res.needsOnboarding)setOauthOnboarding(true)
-        else{set(res);location.hash='account'}
-      }catch{report('Google sign-in failed or host is unavailable.')}
-      finally{wait(false)}
-    }}/>}
-    {tab==='signin'&&<form onSubmit={async e=>{
-      e.preventDefault()
-      const form=new FormData(e.currentTarget)
-      const email=String(form.get('email')||'').trim()
-      const password=String(form.get('password')||'')
-      wait(true);report('')
-      try{
-        const result=await signInWithEmail({email,password})
-        if(result.id){
-          set(result)
-          location.hash='account'
-        }else{
-          setTab('signup');report('Signed in! Complete your profile setup under Create account.')
-        }
-      }catch{report('Invalid email or password, or host is unavailable.')}
-      finally{wait(false)}
-    }}>
-      <label>Email<input name="email" type="email" required autoComplete="email"/></label>
-      <label>Password<input name="password" type="password" required autoComplete="current-password"/></label>
-      <button className="cta" disabled={busy}>Sign in</button>
-    </form>}
-    {tab==='signup'&&<form onSubmit={async e=>{
-      e.preventDefault()
-      const form=new FormData(e.currentTarget)
-      const email=String(form.get('email')||'').trim()
-      const password=String(form.get('password')||'')
-      if(password.length<8){report('Password must be at least 8 characters.');return}
-      wait(true);report('')
-      try{
-        const designs=form.has('import')?{avatar:readAvatar(),room:readRoom()}:undefined
-        const result=await signUpWithEmail({email,password,adult:form.has('adult'),intent:String(form.get('intent')),designs})
-        set(result)
-        location.hash='account'
-      }catch(err){
-        const status=err&&typeof err==='object'&&'status' in err?Number((err as {status:unknown}).status):0
-        if(status===409)report('An account with that email already exists. Try Sign in instead.')
-        else if(status===403)report('Signups are currently paused or at capacity. Please try again later.')
-        else report('Could not create account. Check your email, password (8+ chars), and connection.')
-      }finally{wait(false)}
-    }}>
-      <label>Email<input name="email" type="email" required autoComplete="email"/></label>
-      <label>Password<input name="password" type="password" required minLength={8} autoComplete="new-password"/></label>
-      <label>What are you looking for?<select name="intent"><option>Friendship</option><option>Dating</option><option>Both</option></select></label>
-      <label className="check"><input type="checkbox" required name="adult"/>I am 18 or older.</label>
-      <label className="check"><input type="checkbox" name="import"/>Save my character and apartment to my account</label>
-      <button className="cta" disabled={!profile||busy}>Create account</button>
-    </form>}
-    {tab==='pass'&&<form onSubmit={async e=>{
-      e.preventDefault()
-      const form=new FormData(e.currentTarget)
-      wait(true);report('')
-      try{
-        const designs=form.has('import')?{avatar:readAvatar(),room:readRoom()}:undefined
-        const result=await garden({action:'join',code:String(form.get('code')).trim(),adult:form.has('adult'),intent:form.get('intent'),designs})
-        if(result.rememberToken)try{localStorage.setItem(location.hostname==='127.0.0.1'?'datee-remember-'+((import.meta.env.MODE==='test')?'17350':'7350'):'datee-remember-hosted',result.rememberToken)}catch{/* ignore */}
-        localStorage.setItem(memberKey,'yes')
-        localStorage.removeItem(guestGateKey)
-        set(result)
-        location.hash='account'
-      }
-      catch{report('Check your pass. It may have expired or already been used.')}
-      finally{wait(false)}
-    }}>
-      <label>Adult pilot pass<input name="code" type="password" required autoComplete="off"/></label>
-      <label>What are you looking for?<select name="intent"><option>Friendship</option><option>Dating</option><option>Both</option></select></label>
-      <label className="check"><input type="checkbox" required name="adult"/>I am 18 or older.</label>
-      <label className="check"><input type="checkbox" name="import"/>Save my character and apartment to my account</label>
-      <button className="cta" disabled={!profile||busy}>Join the pilot</button>
-    </form>}
-    <a href="#recover" className="textLink">Recover my account</a>
-    <a href={firstVisit?'#':'#date'} className="textLink" onClick={()=>{localStorage.setItem(guestGateKey,'yes');if(firstVisit){window.dispatchEvent(new Event('datee:guest'))}}}>Continue as a guest</a>
-    <p role="status">{error}</p>
-  </section>
+  </div>
 }
 
 export function Seal({code}:{code:string}){
