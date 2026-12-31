@@ -1,7 +1,7 @@
 import { plaza, walkable, type Checkpoint, type Snapshot } from '../shared/scene'
 export { garden,issue } from './garden'
 export { resident } from './residents'
-export { access,authDevice,authEmail,operator } from './access'
+export { access,authDevice,authEmail,authGoogle,authCustom,operator } from './access'
 export { cafe,cafeMatch } from './cafe'
 export { life } from './life'
 export { relationship } from './relationship'

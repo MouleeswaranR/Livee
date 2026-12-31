@@ -1,6 +1,7 @@
 import { decodeDate } from '../shared/city'
 import {initial} from './residents'
 import {assertSession,get,put,people,auth,permitted,pairKey,list,pilot14Store} from './store'
+import {mintRememberToken} from './access'
 import {canAdmitSignup} from '../shared/pilot_ops'
 const system='00000000-0000-0000-0000-000000000000'
 const day=86400000
@@ -34,7 +35,7 @@ export const garden:nkruntime.RpcFunction=(ctx,_log,nk,payload)=>{
     if(ctx.env.DATEE_ALLOW_SELF_SIGNUP==='false')deny()
     if(mine||req.adult!==true||!['Dating','Friendship','Both'].includes(req.intent))deny()
     const acct=nk.accountGetId(me)
-    if(!acct.email)deny()
+    if(!acct.email&&!acct.user?.googleId)deny()
     if(ctx.env.DATEE_MODE==='pilot'){
       const p14=get(nk,pilot14Store,'state')?.value as {cap?:number;paused?:boolean}|undefined
       const cap=typeof p14?.cap==='number'?p14.cap:50
@@ -42,7 +43,8 @@ export const garden:nkruntime.RpcFunction=(ctx,_log,nk,payload)=>{
       if(!canAdmitSignup(list(nk,people).length,cap,paused).allowed)deny()
     }
     nk.storageWrite([write('adult-'+me,{intent:req.intent,version:1}),put(people,me,initial(req.intent,req.designs))])
-    return JSON.stringify({id:me,intent:req.intent})
+    const tok=mintRememberToken(nk,ctx,me,'web')
+    return JSON.stringify({id:me,intent:req.intent,rememberToken:tok.rememberToken,rememberExpiresAt:tok.expiresAt})
   }
   if(req.action==='join'){
     if(mine||!uid(req.code)||req.adult!==true||!['Dating','Friendship','Both'].includes(req.intent))deny()
@@ -55,7 +57,13 @@ export const garden:nkruntime.RpcFunction=(ctx,_log,nk,payload)=>{
     const key='pass-'+req.code,pass=read(key)
     if(!pass||pass.value.used||pass.value.expires<=now)deny()
     nk.storageWrite([write(key,{used:true},pass.version),write('adult-'+me,{intent:req.intent,version:1}),put(people,me,initial(req.intent,req.designs))])
-    return JSON.stringify({id:me,intent:req.intent})
+    const tok=mintRememberToken(nk,ctx,me,'web')
+    return JSON.stringify({id:me,intent:req.intent,rememberToken:tok.rememberToken,rememberExpiresAt:tok.expiresAt})
+  }
+  if(req.action==='rememberToken'){
+    if(!mine)deny()
+    const tok=mintRememberToken(nk,ctx,me,'web')
+    return JSON.stringify({id:me,intent:mine.intent,rememberToken:tok.rememberToken,rememberExpiresAt:tok.expiresAt})
   }
   if(req.action==='profile')return JSON.stringify(mine?{id:me,intent:mine.intent}:{})
   if(!mine)deny()

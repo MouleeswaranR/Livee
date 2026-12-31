@@ -303,7 +303,8 @@ function Settings({me,refresh}:{me:Account;refresh:Update}){
       {me.designs&&<button onClick={()=>manage('restore')}>Restore saved designs</button>}</div>
     <p role="status">{msg}</p>
     <h2>Optional verification</h2>
-    {me.email&&<p>Sign-in email · {me.email} (password-reset emails are not connected yet — save a recovery key below).</p>}
+    {me.oauth&&<p>Google sign-in connected.</p>}
+    {me.email&&<p>Sign-in email · {me.email} (save a recovery key below in case you lose access).</p>}
     {me.contact?<p>Verified local contact · {me.contact}</p>:<><p>Use a synthetic email or mobile for local recovery. No email or SMS is sent.</p><Contact done={refresh}/></>}
     <h2>Reminders &amp; app install</h2>
     <p>In-app reminders work in browser and installed mode and hide private message details by default.</p>
@@ -329,7 +330,7 @@ function Settings({me,refresh}:{me:Account;refresh:Update}){
     <p>Keep a recovery key or verify a contact before signing out. Signing out clears local designs on this browser. Save them first if you want to keep them.</p>
     <button className="textLink" onClick={()=>manage('backup')}>{me.backup?'Replace recovery key':'Create recovery key'}</button>
     {key&&<label>Single-use recovery key<input readOnly value={key} onFocus={e=>e.target.select()}/></label>}
-    <div className="tools"><button disabled={!me.contact&&!me.backup&&!me.email} onClick={()=>manage('logout')}>Sign out</button>
+    <div className="tools"><button disabled={!me.contact&&!me.backup&&!me.email&&!me.oauth} onClick={()=>manage('logout')}>Sign out</button>
       <button onClick={()=>remove(true)}>Delete account</button></div>
     {removing&&<form onSubmit={e=>{e.preventDefault();void manage('delete')}}>
       <p>This permanently removes your account, designs and invitations. Restricted moderation records remain.</p>

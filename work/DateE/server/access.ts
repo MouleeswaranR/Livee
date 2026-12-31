@@ -1,4 +1,5 @@
 import {assertSession,auth,clock,deny,get,put,member,uid,people,key,gardenStore,list,lifeStore} from './store'
+import {REMEMBER_TTL_MS,parseRememberToken} from '../shared/auth'
 import {revokeAllUserSocial} from './cafe'
 import {releaseUserHome} from './life'
 import {revokeAllRelationships} from './relationship'
@@ -44,6 +45,76 @@ export const authEmail:nkruntime.BeforeHookFunction<nkruntime.AuthenticateEmailR
   // Strip any client-supplied vars.epoch and stamp the authoritative session epoch.
   data.account.vars={epoch}
   return data
+}
+function googleSubject(nk:NK,token:string):string{
+  const parts=token.split('.')
+  if(parts.length!==3)return ''
+  try{
+    const raw=nk.binaryToString(nk.base64UrlDecode(parts[1],false))
+    const parsed=JSON.parse(raw) as {sub?:unknown}
+    return typeof parsed.sub==='string'?parsed.sub:''
+  }catch{return ''}
+}
+export const authGoogle:nkruntime.BeforeHookFunction<nkruntime.AuthenticateGoogleRequest>=(_ctx,_logger,nk,data)=>{
+  if(!data.account)return data
+  const sub=typeof data.account.token==='string'?googleSubject(nk,data.account.token):''
+  let epoch=''
+  if(sub){
+    // Lookup only: Nakama still cryptographically verifies the Google ID token right after this hook.
+    const rows=nk.sqlQuery('SELECT id::text AS id FROM users WHERE google_id = $1',[sub])
+    const userId=rows[0]?.id
+    if(typeof userId==='string')epoch=String(get(nk,auth,'security-'+userId)?.value.epoch||'')
+  }
+  data.account.vars={epoch}
+  return data
+}
+export const authCustom:nkruntime.BeforeHookFunction<nkruntime.AuthenticateCustomRequest>=(ctx,_logger,nk,data)=>{
+  if(data.create)deny()
+  const parsed=parseRememberToken(data.account?.id)
+  if(!parsed)deny()
+  const rec=get(nk,auth,'remember-'+parsed.id)
+  const v=rec?.value
+  const hash=nk.sha256Hash(parsed.token)
+  const now=clock(ctx)
+  if(!rec||!v||v.revoked||v.hash!==hash||Number(v.expiresAt)<=now||!uid(v.userId)||!member(nk,v.userId))deny()
+  const epoch=String(get(nk,auth,'security-'+v.userId)?.value.epoch||'')
+  if(String(v.epoch||'')!==epoch)deny()
+  const anchor=get(nk,auth,'anchor-'+v.userId)?.value
+  if(!anchor||typeof anchor.customId!=='string'||!anchor.customId)deny()
+  nk.storageWrite([put(auth,'remember-'+parsed.id,{...v,lastUsedAt:now},rec.version)])
+  data.account={id:anchor.customId,vars:{epoch}}
+  return data
+}
+export function mintRememberToken(nk:NK,ctx:nkruntime.Context,userId:string,label='web'){
+  const now=clock(ctx)
+  const existingAnchor=get(nk,auth,'anchor-'+userId)?.value
+  let customId=typeof existingAnchor?.customId==='string'?existingAnchor.customId:''
+  if(!customId){
+    customId='u1:'+nk.sha256Hash(nk.uuidv4()+':'+nk.uuidv4())
+    nk.linkCustom(userId,customId)
+    nk.storageWrite([put(auth,'anchor-'+userId,{customId,createdAt:now})])
+  }
+  const tokenId=nk.uuidv4()
+  const secret=(nk.uuidv4()+nk.uuidv4()).replace(/-/g,'')
+  const token=tokenId+'.'+secret
+  const hash=nk.sha256Hash(token)
+  const epoch=String(get(nk,auth,'security-'+userId)?.value.epoch||'')
+  const expiresAt=now+REMEMBER_TTL_MS
+  // Store only the SHA-256 hash — never the plaintext remember token.
+  nk.storageWrite([put(auth,'remember-'+tokenId,{userId,hash,label,epoch,createdAt:now,lastUsedAt:now,expiresAt,revoked:false})])
+  return {rememberToken:token,expiresAt}
+}
+export function revokeAllRememberTokens(nk:NK,userId:string){
+  const removals:nkruntime.StorageDeleteRequest[]=[]
+  for(const row of list(nk,auth)){
+    if(row.key.startsWith('remember-')&&row.value.userId===userId)removals.push(key(auth,row.key))
+  }
+  const anchor=get(nk,auth,'anchor-'+userId)?.value
+  if(anchor&&typeof anchor.customId==='string'&&anchor.customId){
+    try{nk.unlinkCustom(userId,anchor.customId)}catch{/* already unlinked */}
+    removals.push(key(auth,'anchor-'+userId))
+  }
+  if(removals.length)nk.storageDelete(removals)
 }
 export const operator:nkruntime.RpcFunction=(ctx,_logger,nk,payload)=>{
   if(ctx.userId)deny()
@@ -110,8 +181,9 @@ export const access:nkruntime.RpcFunction=(ctx,_logger,nk,payload)=>{
     return JSON.stringify({code})
   }
   if(req.action==='logout'){
-    const hasEmail=!!nk.accountGetId(me).email
-    if(!data.address&&!data.backup&&!hasEmail)deny()
+    const acct=nk.accountGetId(me)
+    if(!data.address&&!data.backup&&!acct.email&&!acct.user?.googleId)deny()
+    revokeAllRememberTokens(nk,me)
     nk.storageWrite([put(auth,'security-'+me,{...data,epoch:nk.uuidv4()},settings?.version)])
     rotate(nk,me,bearer(ctx))
     return '{}'
@@ -119,9 +191,10 @@ export const access:nkruntime.RpcFunction=(ctx,_logger,nk,payload)=>{
   if(req.action==='delete'&&req.confirm==='DELETE'){
     const removed=[key(people,me),key(gardenStore,'adult-'+me),key(auth,'moderator-'+me),key(auth,'security-'+me),key(lifeStore,me)]
     if(data.address)removed.push(key(auth,index(nk,data.address)))
-    for(const row of list(nk,auth))if(row.value.id===me||row.value.requester===me)removed.push(key(auth,row.key))
+    for(const row of list(nk,auth))if(row.value.id===me||row.value.requester===me||row.value.userId===me)removed.push(key(auth,row.key))
     for(const row of list(nk,gardenStore))if(row.value.from===me||row.value.to===me)removed.push(key(gardenStore,row.key))
     const unique=removed.filter((r,i)=>removed.findIndex(x=>x.key===r.key&&x.collection===r.collection)===i)
+    revokeAllRememberTokens(nk,me)
     revokeAllUserSocial(nk,me,now,true)
     revokeAllRelationships(nk,me,now)
     revokeAllUserMemories(nk,me,now,'account_deleted')

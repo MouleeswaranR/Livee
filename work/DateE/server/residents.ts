@@ -36,8 +36,8 @@ export const resident:nkruntime.RpcFunction=(ctx,_logger,nk,payload)=>{
   }
   if(action==='self'){
     const secure=get(nk,auth,'security-'+me)?.value
-    const email=nk.accountGetId(me).email||undefined
-    return JSON.stringify({...self,id:me,moderator,contact:secure?.address,email,backup:!!secure?.backup,revision:row?.version||'*'})
+    const acct=nk.accountGetId(me)
+    return JSON.stringify({...self,id:me,moderator,contact:secure?.address,email:acct.email||undefined,oauth:!!acct.user?.googleId,backup:!!secure?.backup,revision:row?.version||'*'})
   }
   if(action==='myCases'||action==='queue'){
     if(action==='queue'&&!moderator)deny()

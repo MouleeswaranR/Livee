@@ -11,6 +11,8 @@ test('landing page renders top-down 3D connected city map and skips GLBs in low 
 
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
+  await expect(page.getByRole('tab', { name: 'Sign in' })).toBeVisible()
+  await page.getByRole('link', { name: 'Continue as a guest' }).click()
   await expect(page.locator('canvas[data-citymap="ready"]')).toBeVisible({ timeout: 30_000 })
   await page.waitForTimeout(1000)
   await page.screenshot({ path: '.local/landing-top.png' })
@@ -24,6 +26,7 @@ test('landing page renders top-down 3D connected city map and skips GLBs in low 
   await expect(page.locator('.citymap-pin')).toHaveCount(12)
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  await mobile.addInitScript(() => localStorage.setItem('datee.guest.v1', 'yes'))
   await mobile.goto('/')
   await expect(mobile.locator('canvas[data-citymap="ready"]')).toBeVisible({ timeout: 30_000 })
   await mobile.waitForTimeout(800)

@@ -58,7 +58,26 @@ export async function connect() {
 }
 const deviceKey = cfg.hosted ? 'datee-device-hosted' : 'datee-device-' + port
 const sessionKey = cfg.hosted ? 'datee-session-hosted' : 'datee-session-' + port
+const rememberKey = cfg.hosted ? 'datee-remember-hosted' : 'datee-remember-' + port
+export const guestGateKey = 'datee.guest.v1'
 export const memberKey = cfg.hosted ? 'datee-pilot-hosted' : 'datee-pilot-' + port
+function saveRememberToken(token?: string) {
+  try {
+    if (token) localStorage.setItem(rememberKey, token)
+  } catch { /* ignore storage quota errors */ }
+}
+function readRememberToken(): string | null {
+  try {
+    const raw = localStorage.getItem(rememberKey)
+    return raw && raw.includes('.') ? raw : null
+  } catch { return null }
+}
+export function hasRememberToken() {
+  return !!readRememberToken()
+}
+function clearRememberToken() {
+  try { localStorage.removeItem(rememberKey) } catch { /* ignore */ }
+}
 function saveStoredSession(session: Session) {
   try {
     if (session.token && session.refresh_token) {
@@ -115,13 +134,26 @@ async function openSession() {
     try {
       const saved = readStoredSession()
       let session: Session | undefined
-      let isEmailSession = false
+      let isAccountSession = false
       if (saved) {
         try {
           session = await client.sessionRefresh(saved)
-          isEmailSession = true
+          isAccountSession = true
         } catch {
           clearStoredSession()
+        }
+      }
+      if (!session) {
+        const remember = readRememberToken()
+        if (remember) {
+          try {
+            session = await client.authenticateCustom(remember, false)
+            isAccountSession = true
+            localStorage.setItem(memberKey, 'yes')
+          } catch {
+            clearRememberToken()
+            localStorage.removeItem(memberKey)
+          }
         }
       }
       if (!session) {
@@ -132,7 +164,7 @@ async function openSession() {
           session = await client.authenticateDevice(device, true)
         }
       }
-      await attachSession(session, isEmailSession)
+      await attachSession(session, isAccountSession)
       return
     } catch {
       if (cancelRequested || attempt + 1 >= maxAttempts) { offline(); return }
@@ -151,7 +183,9 @@ export async function signUpWithEmail(input: { email: string; password: string; 
     intent: input.intent,
     designs: input.designs
   })).payload as GardenResponse
+  saveRememberToken(result.rememberToken)
   localStorage.setItem(memberKey, 'yes')
+  localStorage.removeItem(guestGateKey)
   return result
 }
 export async function signInWithEmail(input: { email: string; password: string }): Promise<GardenResponse> {
@@ -159,8 +193,40 @@ export async function signInWithEmail(input: { email: string; password: string }
   const session = await client.authenticateEmail(email, input.password, false)
   await attachSession(session, true)
   const profile = (await client.rpc(session, 'garden_v1', { action: 'profile' })).payload as GardenResponse
-  if (profile.id) localStorage.setItem(memberKey, 'yes')
+  if (profile.id) {
+    const tok = (await client.rpc(session, 'garden_v1', { action: 'rememberToken' })).payload as GardenResponse
+    saveRememberToken(tok.rememberToken)
+    localStorage.setItem(memberKey, 'yes')
+    localStorage.removeItem(guestGateKey)
+    return { ...profile, rememberExpiresAt: tok.rememberExpiresAt }
+  }
   return profile
+}
+export async function signInWithGoogle(idToken: string): Promise<GardenResponse & { needsOnboarding?: boolean }> {
+  const session = await client.authenticateGoogle(idToken, true)
+  await attachSession(session, true)
+  const profile = (await client.rpc(session, 'garden_v1', { action: 'profile' })).payload as GardenResponse
+  if (profile.id) {
+    const tok = (await client.rpc(session, 'garden_v1', { action: 'rememberToken' })).payload as GardenResponse
+    saveRememberToken(tok.rememberToken)
+    localStorage.setItem(memberKey, 'yes')
+    localStorage.removeItem(guestGateKey)
+    return { ...profile, rememberExpiresAt: tok.rememberExpiresAt, needsOnboarding: false }
+  }
+  return { needsOnboarding: true }
+}
+export async function completeOAuthSignup(input: { intent: string; adult: boolean; designs?: unknown }): Promise<GardenResponse> {
+  if (!current) throw Error('Sign in with Google first.')
+  const result = (await client.rpc(current, 'garden_v1', {
+    action: 'selfSignup',
+    adult: input.adult,
+    intent: input.intent,
+    designs: input.designs
+  })).payload as GardenResponse
+  saveRememberToken(result.rememberToken)
+  localStorage.setItem(memberKey, 'yes')
+  localStorage.removeItem(guestGateKey)
+  return result
 }
 export type Result={items:Person[];code:string;ticket:string;device:string;verified:boolean}
 export async function accountRpc<T=Result>(input:Record<string,unknown>,route='resident_v2'):Promise<T>{
@@ -190,6 +256,7 @@ export function resetSocket(){
 export function switchSession(device?:string){
   lastSession=undefined
   clearStoredSession()
+  clearRememberToken()
   socket?.disconnect(false)
   localStorage.removeItem('datee.avatar.v1')
   localStorage.removeItem('datee.room.v1')
@@ -203,7 +270,7 @@ export function switchSession(device?:string){
   history.replaceState(null,'',location.pathname+(device?'#account':'#join'))
   location.reload()
 }
-export type GardenResponse={id?:string;intent?:string;recipient?:boolean;state?:string;plan?:string;message?:string;closed?:boolean}
+export type GardenResponse={id?:string;intent?:string;recipient?:boolean;state?:string;plan?:string;message?:string;closed?:boolean;rememberToken?:string;rememberExpiresAt?:number}
 export async function garden(input:Record<string,unknown>):Promise<GardenResponse>{
   if(!current)await connect()
   if(!current)throw Error('The local host is offline.')

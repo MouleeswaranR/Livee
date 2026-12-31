@@ -1,6 +1,6 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {Heart,Mail,LockKeyhole} from 'lucide-react'
-import {garden,memberKey,signInWithEmail,signUpWithEmail,type GardenResponse} from './session'
+import {completeOAuthSignup,garden,guestGateKey,memberKey,signInWithEmail,signInWithGoogle,signUpWithEmail,type GardenResponse} from './session'
 import {readAvatar,readRoom} from './draft'
 import {Resident} from './Resident'
 import {decodeDate} from '../shared/city'
@@ -17,19 +17,149 @@ function usePilot(){
   return {profile,set,error,report}
 }
 
-export function Join(){
+type GoogleIdentityApi = {
+  accounts?: {
+    id?: {
+      initialize: (cfg: { client_id: string; callback: (res: { credential?: string }) => void }) => void
+      renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void
+    }
+  }
+}
+
+const googleClientId = String((import.meta.env as Record<string, string | undefined>).VITE_GOOGLE_CLIENT_ID || '').trim()
+
+function GoogleOAuthButton({ disabled, onToken, onError }: {
+  disabled: boolean
+  onToken: (credential: string) => void
+  onError: (msg: string) => void
+}) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const [ready, setReady] = useState(false)
+  const cbRef = useRef(onToken)
+  useEffect(() => { cbRef.current = onToken }, [onToken])
+
+  useEffect(() => {
+    if (!googleClientId || !hostRef.current) return
+    let active = true
+    const mount = () => {
+      const api = (window as unknown as { google?: GoogleIdentityApi }).google
+      if (!active || !hostRef.current || !api?.accounts?.id) return
+      hostRef.current.innerHTML = ''
+      api.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: (res) => {
+          if (res.credential) cbRef.current(res.credential)
+          else onError('Google sign-in did not return a credential.')
+        }
+      })
+      api.accounts.id.renderButton(hostRef.current, {
+        theme: 'outline',
+        size: 'large',
+        shape: 'pill',
+        text: 'continue_with',
+        width: 280
+      })
+      setReady(true)
+    }
+    const existing = document.querySelector('script[data-datee-gsi="true"]') as HTMLScriptElement | null
+    if ((window as unknown as { google?: GoogleIdentityApi }).google?.accounts?.id) {
+      mount()
+      return () => { active = false }
+    }
+    if (existing) {
+      existing.addEventListener('load', mount)
+      return () => { active = false; existing.removeEventListener('load', mount) }
+    }
+    const script = document.createElement('script')
+    script.src = 'https://accounts.google.com/gsi/client'
+    script.async = true
+    script.defer = true
+    script.dataset.dateeGsi = 'true'
+    script.onload = mount
+    script.onerror = () => { if (active) onError('Could not load Google sign-in. Check your connection or try email sign-in.') }
+    document.head.appendChild(script)
+    return () => { active = false }
+  }, [onError])
+
+  if (!googleClientId) {
+    return <p><small>Google OAuth is ready — set <code>VITE_GOOGLE_CLIENT_ID</code> in Cloudflare Build variables to enable the button.</small></p>
+  }
+  return <div style={{ opacity: disabled ? 0.5 : 1, pointerEvents: disabled ? 'none' : 'auto', marginTop: 12, marginBottom: 8 }}>
+    <div ref={hostRef} aria-label="Continue with Google" />
+    {!ready && <small>Loading Google sign-in…</small>}
+  </div>
+}
+
+export function Join({firstVisit=false}:{firstVisit?:boolean}){
   const {profile,set,error,report}=usePilot()
   const [busy,wait]=useState(false)
-  const [tab,setTab]=useState<'signup'|'signin'|'pass'>('signup')
+  const [tab,setTab]=useState<'signin'|'signup'|'pass'>('signin')
+  const [oauthOnboarding,setOauthOnboarding]=useState(false)
   if(profile?.id)return <Resident page="account"/>
-  return <section className="panel narrow"><div className="kicker"><Heart/>DateE Account</div>
+  if(oauthOnboarding){
+    return <section className="panel narrow"><div className="kicker"><Heart/>Finish setup</div>
+      <h1>Welcome to DateE</h1>
+      <p>Signed in with Google. Choose your intention and confirm you&rsquo;re 18 or older to enter.</p>
+      <form onSubmit={async e=>{
+        e.preventDefault()
+        const form=new FormData(e.currentTarget)
+        wait(true);report('')
+        try{
+          const designs=form.has('import')?{avatar:readAvatar(),room:readRoom()}:undefined
+          const res=await completeOAuthSignup({adult:form.has('adult'),intent:String(form.get('intent')),designs})
+          set(res)
+          location.hash='account'
+        }catch(err){
+          const status=err&&typeof err==='object'&&'status' in err?Number((err as {status:unknown}).status):0
+          report(status===403?'Signups are currently paused or at capacity.':'Could not finish account setup. Try again.')
+        }finally{wait(false)}
+      }}>
+        <label>What are you looking for?<select name="intent"><option>Friendship</option><option>Dating</option><option>Both</option></select></label>
+        <label className="check"><input type="checkbox" required name="adult"/>I am 18 or older.</label>
+        <label className="check"><input type="checkbox" name="import"/>Save my character and apartment to my account</label>
+        <button className="cta" disabled={busy}>Enter DateE</button>
+      </form>
+      <p role="status">{error}</p>
+    </section>
+  }
+  return <section className="panel narrow"><div className="kicker"><Heart/>{firstVisit?'Welcome to DateE':'DateE Account'}</div>
     <h1>{tab==='signin'?'Sign in':tab==='pass'?'Join with a pass':'Create your account'}</h1>
-    <p>{tab==='signin'?'Welcome back to Sunbeam City.':tab==='pass'?'Use an adult pilot pass from your host.':'Sign up with your email and password. You choose when to appear in discovery.'}</p>
+    <p>{tab==='signin'?'Sign in with Google or email. This browser stays signed in securely for 30 days.':tab==='pass'?'Use an adult pilot pass from your host.':'Create your account with Google or email. You choose when to appear in discovery.'}</p>
     <div className="tools" role="tablist" aria-label="Sign in options">
-      <button type="button" role="tab" aria-selected={tab==='signup'} className={tab==='signup'?'cta':undefined} onClick={()=>{setTab('signup');report('')}}>Create account</button>
       <button type="button" role="tab" aria-selected={tab==='signin'} className={tab==='signin'?'cta':undefined} onClick={()=>{setTab('signin');report('')}}>Sign in</button>
+      <button type="button" role="tab" aria-selected={tab==='signup'} className={tab==='signup'?'cta':undefined} onClick={()=>{setTab('signup');report('')}}>Create account</button>
       <button type="button" role="tab" aria-selected={tab==='pass'} className={tab==='pass'?'cta':undefined} onClick={()=>{setTab('pass');report('')}}>Pilot pass</button>
     </div>
+    {tab!=='pass'&&<GoogleOAuthButton disabled={busy} onError={report} onToken={async credential=>{
+      wait(true);report('')
+      try{
+        const res=await signInWithGoogle(credential)
+        if(res.needsOnboarding)setOauthOnboarding(true)
+        else{set(res);location.hash='account'}
+      }catch{report('Google sign-in failed or host is unavailable.')}
+      finally{wait(false)}
+    }}/>}
+    {tab==='signin'&&<form onSubmit={async e=>{
+      e.preventDefault()
+      const form=new FormData(e.currentTarget)
+      const email=String(form.get('email')||'').trim()
+      const password=String(form.get('password')||'')
+      wait(true);report('')
+      try{
+        const result=await signInWithEmail({email,password})
+        if(result.id){
+          set(result)
+          location.hash='account'
+        }else{
+          setTab('signup');report('Signed in! Complete your profile setup under Create account.')
+        }
+      }catch{report('Invalid email or password, or host is unavailable.')}
+      finally{wait(false)}
+    }}>
+      <label>Email<input name="email" type="email" required autoComplete="email"/></label>
+      <label>Password<input name="password" type="password" required autoComplete="current-password"/></label>
+      <button className="cta" disabled={busy}>Sign in</button>
+    </form>}
     {tab==='signup'&&<form onSubmit={async e=>{
       e.preventDefault()
       const form=new FormData(e.currentTarget)
@@ -56,23 +186,6 @@ export function Join(){
       <label className="check"><input type="checkbox" name="import"/>Save my character and apartment to my account</label>
       <button className="cta" disabled={!profile||busy}>Create account</button>
     </form>}
-    {tab==='signin'&&<form onSubmit={async e=>{
-      e.preventDefault()
-      const form=new FormData(e.currentTarget)
-      const email=String(form.get('email')||'').trim()
-      const password=String(form.get('password')||'')
-      wait(true);report('')
-      try{
-        const result=await signInWithEmail({email,password})
-        if(result.id){set(result);location.hash='account'}
-        else{setTab('signup');report('Signed in! Complete your profile setup under Create account.')}
-      }catch{report('Invalid email or password, or host is unavailable.')}
-      finally{wait(false)}
-    }}>
-      <label>Email<input name="email" type="email" required autoComplete="email"/></label>
-      <label>Password<input name="password" type="password" required autoComplete="current-password"/></label>
-      <button className="cta" disabled={busy}>Sign in</button>
-    </form>}
     {tab==='pass'&&<form onSubmit={async e=>{
       e.preventDefault()
       const form=new FormData(e.currentTarget)
@@ -80,7 +193,9 @@ export function Join(){
       try{
         const designs=form.has('import')?{avatar:readAvatar(),room:readRoom()}:undefined
         const result=await garden({action:'join',code:String(form.get('code')).trim(),adult:form.has('adult'),intent:form.get('intent'),designs})
+        if(result.rememberToken)try{localStorage.setItem(location.hostname==='127.0.0.1'?'datee-remember-'+((import.meta.env.MODE==='test')?'17350':'7350'):'datee-remember-hosted',result.rememberToken)}catch{/* ignore */}
         localStorage.setItem(memberKey,'yes')
+        localStorage.removeItem(guestGateKey)
         set(result)
         location.hash='account'
       }
@@ -93,7 +208,8 @@ export function Join(){
       <label className="check"><input type="checkbox" name="import"/>Save my character and apartment to my account</label>
       <button className="cta" disabled={!profile||busy}>Join the pilot</button>
     </form>}
-    <a href="#recover" className="textLink">Recover my account</a><a href="#date" className="textLink">Continue as a guest</a>
+    <a href="#recover" className="textLink">Recover my account</a>
+    <a href={firstVisit?'#':'#date'} className="textLink" onClick={()=>{localStorage.setItem(guestGateKey,'yes');if(firstVisit){window.dispatchEvent(new Event('datee:guest'))}}}>Continue as a guest</a>
     <p role="status">{error}</p>
   </section>
 }

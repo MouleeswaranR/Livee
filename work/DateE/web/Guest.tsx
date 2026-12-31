@@ -155,7 +155,7 @@ export function Guest({page}:{page:string}){
   if(page==='apartment'||page==='apartment/meadow')return <ApartmentStudio meadow={page==='apartment/meadow'}/>
   if(page==='date')return <Dates/>
   if(page.startsWith('preview/'))return <Dates shared={page.slice(8)}/>
-  if(page==='join')return <Shell><Join/></Shell>
+  if(page==='join'||page==='login')return <Shell><Join firstVisit={page==='login'}/></Shell>
   if(page==='recover')return <Shell><Recovery/></Shell>
   if(page==='city')return <Shell><CityHub/></Shell>
   if(page==='home')return <Shell><HomeView/></Shell>

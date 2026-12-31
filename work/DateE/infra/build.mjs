@@ -11,6 +11,8 @@ function AccessRpc(ctx, logger, nk, payload) { return DateE.access(ctx, logger, 
 function OperatorRpc(ctx, logger, nk, payload) { return DateE.operator(ctx, logger, nk, payload); }
 function AuthDeviceHook(ctx, logger, nk, data) { return DateE.authDevice(ctx, logger, nk, data); }
 function AuthEmailHook(ctx, logger, nk, data) { return DateE.authEmail(ctx, logger, nk, data); }
+function AuthGoogleHook(ctx, logger, nk, data) { return DateE.authGoogle(ctx, logger, nk, data); }
+function AuthCustomHook(ctx, logger, nk, data) { return DateE.authCustom(ctx, logger, nk, data); }
 function CafeRpc(ctx, logger, nk, payload) { return DateE.cafe(ctx, logger, nk, payload); }
 function LifeRpc(ctx, logger, nk, payload) { return DateE.life(ctx, logger, nk, payload); }
 function RelRpc(ctx, logger, nk, payload) { return DateE.relationship(ctx, logger, nk, payload); }
@@ -37,6 +39,8 @@ function DisabledRoute() { throw {code:7,message:"Use the private DateE interfac
 function InitModule(ctx, logger, nk, initializer) {
   initializer.registerBeforeAuthenticateDevice(AuthDeviceHook);
   initializer.registerBeforeAuthenticateEmail(AuthEmailHook);
+  initializer.registerBeforeAuthenticateGoogle(AuthGoogleHook);
+  initializer.registerBeforeAuthenticateCustom(AuthCustomHook);
   initializer.registerRpc("resident_v2", ResidentRpc);
   initializer.registerRpc("access_v2", AccessRpc);
   initializer.registerRpc("operator_v2", OperatorRpc);

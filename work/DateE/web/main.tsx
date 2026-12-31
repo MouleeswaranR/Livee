@@ -4,11 +4,10 @@ import { Bookmark, ChevronUp, CircleHelp, Compass, Heart, MapPin, Mouse, RotateC
 import '@fontsource-variable/fraunces'
 import '@fontsource-variable/nunito-sans'
 import './style.css'
-import { cancelConnect,connect,useVisit,save } from './session'
+import { cancelConnect,connect,guestGateKey,hasRememberToken,memberKey,useVisit,save } from './session'
 import { controls } from './controls'
 import { Guest } from './Guest'
 import { QuickExit } from './Resident'
-import { memberKey } from './session'
 import { webGL } from './draft'
 import { initPwa } from './pwa'
 import { PwaBanner } from './PwaBanner'
@@ -96,12 +95,16 @@ function Plaza(){
 }
 function App(){
   const [page,setPage]=useState(location.hash.slice(1))
+  const [guestOk,setGuestOk]=useState(()=>!!localStorage.getItem(guestGateKey))
   useEffect(()=>{
     initPwa()
     function navigate(){ setPage(location.hash.slice(1)) }
+    function allowGuest(){ setGuestOk(true) }
     window.addEventListener('hashchange',navigate)
-    return ()=>window.removeEventListener('hashchange',navigate)
+    window.addEventListener('datee:guest',allowGuest)
+    return ()=>{window.removeEventListener('hashchange',navigate);window.removeEventListener('datee:guest',allowGuest)}
   },[])
-  return <>{page==='plaza'?<Plaza/>:page.startsWith('walk/')?<Suspense fallback={<output>Opening Sunbeam City…</output>}><CityWalk key={page} route={page}/></Suspense>:page==='city3d'?<Suspense fallback={<output>Opening 3D city explorer…</output>}><CityExplorer/></Suspense>:<Guest key={page} page={page}/>}<PwaBanner/></>
+  const needsLogin=!page&&!localStorage.getItem(memberKey)&&!hasRememberToken()&&!guestOk
+  return <>{page==='plaza'?<Plaza/>:page.startsWith('walk/')?<Suspense fallback={<output>Opening Sunbeam City…</output>}><CityWalk key={page} route={page}/></Suspense>:page==='city3d'?<Suspense fallback={<output>Opening 3D city explorer…</output>}><CityExplorer/></Suspense>:needsLogin?<Guest key="login" page="login"/>:<Guest key={page} page={page}/>}<PwaBanner/></>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
