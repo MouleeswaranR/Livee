@@ -440,7 +440,7 @@ function HeroSpeciesGroup({
             bumpScale: 0.045,
             roughness: 0.90,
             metalness: 0.0,
-            clippingPlanes: clearance ? [clearance] : undefined,
+            clippingPlanes: clearance ? [clearance] : null,
           })
           o.material = mat
           o.name = `HeroBark_${species}_${i}`

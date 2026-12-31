@@ -112,6 +112,8 @@ test('two adults match, meet at nearest café, walk, sit, chat privately, reconn
     }, dev)
   }
 
+  // One desktop participant and a regular web partner share the same live room.
+  await pageA.addInitScript(()=>Object.defineProperty(window,'dateeDesktop',{value:{isDesktop:true}}))
   await pageA.goto('/#matches')
   await expect(pageA.getByText('Noah ' + suffix).first()).toBeVisible()
   await pageA.screenshot({ path: '.local/matches.png', fullPage: true })
@@ -151,7 +153,18 @@ test('two adults match, meet at nearest café, walk, sit, chat privately, reconn
   await pageA.keyboard.up('a')
 
   // Maya sits in seat 1; Noah sees seat 1 disabled and sits in seat 2.
-  await pageA.getByRole('button', { name: 'Sit seat 1' }).click()
+  await pageA.keyboard.press('q')
+  const seatOne = pageA.getByRole('button', { name: 'Sit seat 1' })
+  await expect(seatOne).toHaveAttribute('aria-pressed','true')
+  const message = pageA.getByLabel('Private message')
+  await message.pressSequentially('wasd qer')
+  await expect(message).toHaveValue('wasd qer')
+  await expect(seatOne).toHaveAttribute('aria-pressed','true')
+  await message.fill('')
+  await message.blur()
+  await pageA.keyboard.press('r')
+  await expect(seatOne).toHaveAttribute('aria-pressed','false')
+  await seatOne.click()
   await expect(pageB.getByRole('button', { name: 'Sit seat 1' })).toBeDisabled()
   await pageB.getByRole('button', { name: 'Sit seat 2' }).click()
   await pageA.getByRole('button', { name: 'Wave', exact: true }).click()

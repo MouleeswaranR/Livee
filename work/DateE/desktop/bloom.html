@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloom Café · Design review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#102925;color:#ffecd8;font:16px system-ui}
+main{width:min(96%,1280px);margin:2rem auto}
+header,nav,label,footer{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font:500 clamp(1.5rem,4vw,2.5rem) Georgia;margin:.25rem 0 1rem}
+small{color:#efc883;text-transform:uppercase;letter-spacing:.16em}
+button,select{border:1px solid #587168;background:#1c3832;color:inherit;padding:.6rem .95rem;border-radius:2rem;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#f6d49b;color:#112920}
+figure{position:relative;margin:1rem 0;aspect-ratio:16/9;overflow:hidden;border-radius:1rem;background:#19322b;cursor:ew-resize;touch-action:pan-y}
+img{position:absolute;width:100%;height:100%}
+#split{position:absolute;top:0;bottom:0;width:2px;background:#fff6dd}
+input{flex:1;accent-color:#efc883;cursor:ew-resize}
+label{width:100%}p{color:#b7cbc4}
+</style>
+<style>
+details{margin:1rem 0;padding:1rem;border-radius:1rem;background:#1c3832}
+summary{cursor:pointer;font-weight:600}
+details img{position:static;width:100%;height:auto;margin-top:1rem;border-radius:.7rem}
+</style>
+<main>
+<header><div><small>DateE · Central Plaza</small><h1>Bloom Café remodel</h1></div>
+<nav aria-label="Camera and lighting"><button>Dawn</button><button>Noon</button><button>Dusk</button><button>Night</button><button data-view="door">Entrance</button><button data-view="inside">Inside</button>
+<select aria-label="Graphics"><option value="full">Full graphics</option><option value="low">Low graphics</option></select></nav></header>
+<figure><img id="old" alt="Before remodel"><img id="next" alt="Updated walk"><span id="split"></span></figure>
+<label>Before<input type="range" value="27" aria-label="Share of original image">After</label>
+<p>Drag across the image or use the slider’s arrow keys. Both runs follow the same route in the Windows app. The interior camera stops a few steps inside the door and can vary slightly between runs.</p>
+<details><summary>Looking out · Central Plaza</summary>
+<p>After a half turn inside the café, the street is visible through the doorway and windows.</p>
+<img src="../.local/bloom-lookout/full-outside.png" alt="The café storefront and plaza viewed from inside">
+</details>
+<details><summary>Window seat · Private room</summary>
+<p>Two local test accounts in Chrome. The window looks onto the same plaza scenery.</p>
+<img src="../.local/bloom-seated.png" alt="Seated perspective across the café table"></details>
+
+<p id="error" hidden>The comparison needs both local benchmark folders.</p>
+</main>
+<script>
+const get = id=>document.getElementById(id)
+const range=document.querySelector('input'),quality=document.querySelector('select')
+const buttons=document.querySelectorAll('button')
+let time='Dusk'
+function update(){
+  get('old').src='../.local/bloom-before/'+quality.value+'-'+time+'.png'
+  get('next').src='../.local/after/'+quality.value+'-'+time+'.png'
+  for(const button of buttons)button.setAttribute('aria-pressed',(button.dataset.view||button.textContent)===time)
+  range.oninput()
+}
+for(const img of document.images)img.onerror=()=>get('error').hidden=false
+for(const button of buttons)button.onclick=()=>{time=button.dataset.view||button.textContent;update()}
+const view=document.querySelector('figure')
+function slide(e){
+  const rect=view.getBoundingClientRect()
+  range.value=100*(e.clientX-rect.left)/rect.width
+  range.oninput()
+}
+view.ondragstart=()=>false
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);slide(e)}
+view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId))slide(e)}
+range.oninput=()=>{
+  get('next').style.clipPath='inset(0 0 0 '+range.value+'%)'
+  get('split').style.left=range.value+'%'
+}
+quality.onchange=update
+update()
+</script>
+</html>

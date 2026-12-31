@@ -1,3 +1,5 @@
+import { WalkControls } from './WalkControls'
+import { isDesktopApp } from './desktop'
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, BellOff, Check, Coffee, Heart, LogOut, RefreshCw, Send, ShieldBan, Sparkles, Sunset, UserPlus } from 'lucide-react'
 import {
@@ -474,10 +476,15 @@ export function Cafe({ id }: { id: string }) {
   const myLastMsg = [...messages].reverse().find(m => m.from === myId)?.text
   const partnerLastMsg = [...messages].reverse().find(m => m.from === otherId)?.text
   const partnerOnline = onlineIds.includes(otherId)
+  const sit = (seat: number) => sendPose({
+    ...myPose, seat, x: room.scene.seats[seat].x, z: room.scene.seats[seat].z,
+    yaw: room.scene.seats[seat].yaw, updatedAt: Date.now()
+  })
+  const stand = () => sendPose({ ...myPose, seat: null, x: room.scene.entrance.x, z: -5, updatedAt: Date.now() })
   const seatTakenByPartner = (s: number) => partnerPose?.seat === s
   const venueTitle = venue === 'beach' ? 'Sunset Beach' : room.cafe.name
 
-  return <div className="cafe-grid" data-match-id={matchRef.current} data-cafe={room.cafe.id} data-venue={venue} data-conn={conn}>
+  return <div className="cafe-grid" data-desktop={isDesktopApp()||undefined} data-match-id={matchRef.current} data-cafe={room.cafe.id} data-venue={venue} data-conn={conn}>
     <div className="cafe-stage">
       {canRender ? <Suspense fallback={<p className="fallback-room">Opening {venueTitle}…</p>}>
         {venue === 'beach' ? <BeachStage
@@ -549,17 +556,21 @@ export function Cafe({ id }: { id: string }) {
       </div>}
 
       {venue === 'cafe' && <div className="cafe-controls" aria-label="Seating controls">
+        {isDesktopApp() && <WalkControls room action={cmd => {
+          if (myPose.seat !== null) {
+            if (cmd !== 'sit') stand()
+          } else if (cmd !== 'stand') {
+            const seat = [0, 1].find(s => !seatTakenByPartner(s))
+            if (seat !== undefined) sit(seat)
+          }
+        }}/>}
         {[0, 1].map(seat => <button key={seat}
           aria-pressed={myPose.seat === seat}
           disabled={seatTakenByPartner(seat)}
-          onClick={() => sendPose({
-            ...myPose, seat,
-            x: room.scene.seats[seat].x, z: room.scene.seats[seat].z, yaw: room.scene.seats[seat].yaw,
-            updatedAt: Date.now()
-          })}>
+          onClick={() => sit(seat)}>
           Sit seat {seat + 1}
         </button>)}
-        {myPose.seat !== null && <button onClick={() => sendPose({ ...myPose, seat: null, x: room.scene.entrance.x, z: -5.0, updatedAt: Date.now() })}>Stand up</button>}
+        {myPose.seat !== null && <button onClick={stand}>Stand up</button>}
       </div>}
 
       <div className="cafe-controls" aria-label="Gestures">

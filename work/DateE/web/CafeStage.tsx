@@ -8,6 +8,8 @@ import type { Avatar } from '../shared/city'
 import { BlenderPlaza } from './BlenderPlaza'
 import {portrait} from './bloomVisitor'
 import { visitor } from './geometry'
+import { editing, walkDirection } from './WalkControls'
+import { isDesktopApp } from './desktop'
 import { controls } from './controls'
 import { useVisit } from './session'
 import { angleDiff, faceForward, placeBehindCamera, stepAngle } from './camera'
@@ -45,8 +47,8 @@ function StageInner({
   useEffect(() => {
     const dirs: Record<string, string> = { w: 'up', a: 'left', s: 'down', d: 'right', arrowup: 'up', arrowleft: 'left', arrowdown: 'down', arrowright: 'right' }
     const key = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.ctrlKey || e.metaKey || e.altKey) return
-      const d = dirs[e.key.toLowerCase()]
+      if (e.type === 'keydown' && editing(e)) return
+      const d = walkDirection(e.key, dirs)
       if (!d) return
       e.preventDefault()
       if (e.type === 'keydown') controls.keys.add(d)
@@ -110,6 +112,13 @@ function StageInner({
     camYaw.current = stepAngle(camYaw.current, targetYaw, delta, 8, reduced)
     if (Math.abs(angleDiff(targetYaw, camYaw.current)) > 0.002) invalidate()
     const seated = current.seat !== null
+    // The classic avatar's head is wider than the Bloom visitor's. Allow
+    // headroom across a small table, then restore the walking projection.
+    const zoom = seated && isDesktopApp() ? (bloom ? .92 : .72) : 1
+    if (camera.zoom !== zoom) {
+      camera.zoom = zoom
+      camera.updateProjectionMatrix()
+    }
     placeBehindCamera(camera, current.x, seatY, current.z, camYaw.current, seated ? 2.5 : 3.6, seated ? 2.05 : 2.85, 3.0, seated ? 1.2 : 1.3)
     // Keep camera inside Bloom Café interior walls; when tight (e.g. seated by a window),
     // step cleanly into eye-level view facing the same direction so the avatar head never blocks.

@@ -1,0 +1,11 @@
+dialog.walk-controls{position:fixed;inset:0;margin:auto;width:min(420px,94vw);max-height:92dvh;overflow:auto;padding:24px;border:0;border-radius:24px;background:#fff8ef;color:#40243b;box-shadow:0 18px 72px #32142355;text-align:left}
+.walk-controls::backdrop{background:#28152687}
+.walk-controls header{position:static;display:flex;align-items:center;justify-content:space-between;padding:0;background:none;pointer-events:auto}
+.walk-controls h2{margin:0;font-size:24px}
+.walk-controls p{margin:14px 0;font-size:14px;line-height:1.45}
+.walk-controls>div{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+dialog.walk-controls button{display:flex;align-items:center;justify-content:space-between;background:#f4e6dd;color:inherit;padding:8px 12px;font-size:14px;font-weight:700;border-radius:12px;min-height:40px}
+dialog.walk-controls button:is(:hover,[aria-pressed=true]),dialog.walk-controls>button{background:#ad2f49;color:white}
+.walk-controls kbd{display:grid;place-items:center;width:28px;height:28px;background:#fffcf7;color:#40243b;border-radius:7px;box-shadow:0 2px #36162525}
+.walk-controls button:focus-visible{outline:3px solid #126054;outline-offset:2px}
+

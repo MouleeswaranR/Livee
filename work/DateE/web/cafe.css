@@ -43,3 +43,11 @@
   .cafe-stage{height:360px}
 }
 @media(prefers-reduced-motion:reduce){.cafe-stage,.cafe-bubble{transition:none}}
+@media(min-width:900px){
+  .cafe-grid[data-desktop]{grid-template-columns:minmax(0,1.35fr) minmax(325px,.9fr)}
+  .cafe-grid[data-desktop] .cafe-stage{position:sticky;top:16px;height:clamp(340px,65vh,650px)}
+  .cafe-grid[data-desktop] .cafe-panel{min-width:0;gap:10px;padding:16px;grid-template-columns:minmax(0,1fr)}
+  .cafe-grid[data-desktop] [aria-label="Seating controls"]{grid-row:2}
+  .cafe-grid[data-desktop] .cafe-log{grid-row:3;min-height:100px;height:clamp(100px,20vh,220px)}
+  .cafe-grid[data-desktop] .cafe-form{grid-row:4}
+}

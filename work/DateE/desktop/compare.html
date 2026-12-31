@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DateE · Bloom Café &amp; city map</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#201a23;color:#ffecd8;font:16px system-ui}
+main{width:min(96%,1280px);margin:2rem auto}
+header,nav,label,footer{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font:500 clamp(1.5rem,4vw,2.5rem) Georgia;margin:.25rem 0 1rem}
+small{color:#efab95;text-transform:uppercase;letter-spacing:.16em}
+button,select{border:1px solid #806661;background:#352938;color:inherit;padding:.7rem 1rem;border-radius:2rem;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#fac19c;color:#271f28}
+figure{position:relative;margin:1rem 0;aspect-ratio:16/9;overflow:hidden;border-radius:1rem;background:#362838}
+img{position:absolute;width:100%;height:100%}
+#split{position:absolute;top:0;bottom:0;width:2px;background:#fff6dd}
+input{flex:1;accent-color:#efab95;cursor:ew-resize}
+label{width:100%}p{color:#cbb9bd}
+</style>
+<style>
+details{margin:1rem 0;padding:1rem;border-radius:1rem;background:#352938}
+summary{cursor:pointer;font-weight:600}
+details img{position:static;width:100%;height:auto;margin-top:1rem;border-radius:.7rem}
+</style>
+<main>
+<header><div><small>DateE · Central Plaza</small><h1>Bloom Café at street level</h1></div>
+<nav aria-label="Lighting"><button>Dawn</button><button>Noon</button><button>Dusk</button><button>Night</button>
+<select aria-label="Graphics"><option value="full">Full graphics</option><option value="low">Low graphics</option></select></nav></header>
+<figure><img id="old" alt="Original sunset walk"><img id="next" alt="Updated walk"><span id="split"></span></figure>
+<label>Original sunset<input type="range" value="30" aria-label="Share of original image"><span id="name"></span></label>
+<p>Drag the divider with the slider, or use the arrow keys. Both sides show the same spawn in the packaged Windows app.</p>
+<details><summary>Walking map · Bloom Café to Market Hall</summary>
+<img id="atlas" alt="Route from Central through Community to Business in the desktop map">
+<p>Open Map during a city walk to select any of 52 public destinations. Via district hubs adds the intermediate stops on the route.</p></details>
+<p id="error" hidden>Run both benchmark commands in GRAPHICS.md to generate the local captures.</p>
+</main>
+<script>
+const get = id=>document.getElementById(id)
+const range=document.querySelector('input'),quality=document.querySelector('select')
+const buttons=document.querySelectorAll('button')
+let time='Dusk'
+function update(){
+  get('old').src='../.local/before/'+quality.value+'-spawn.png'
+  get('next').src='../.local/after/'+quality.value+'-'+time+'.png'
+  get('atlas').src='../.local/after/'+quality.value+'-map.png'
+  get('name').textContent=time
+  for(const button of buttons)button.setAttribute('aria-pressed',button.textContent===time)
+  range.oninput()
+}
+for(const img of document.images)img.onerror=()=>get('error').hidden=false
+for(const button of buttons)button.onclick=()=>{time=button.textContent;update()}
+range.oninput=()=>{
+  get('next').style.clipPath='inset(0 0 0 '+range.value+'%)'
+  get('split').style.left=range.value+'%'
+}
+quality.onchange=update
+update()
+</script>
+</html>

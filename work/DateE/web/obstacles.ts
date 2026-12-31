@@ -1,3 +1,4 @@
+import {collisionFile} from './desktopWalk'
 import {useMemo} from 'react'
 import {useLoader} from '@react-three/fiber'
 import {CityLoader} from './cityAssets'
@@ -6,7 +7,7 @@ import type {Block} from '../shared/streets'
 
 // Use the same sliding footprint test as the rest of DateE, including rotated buildings.
 export function useCentralBlocks(){
-  const {scene}=useLoader(CityLoader,'/models/districts/d01_central_collisions.glb')
+  const {scene}=useLoader(CityLoader,collisionFile)
   return useMemo(()=>{
     const blocks:Block[]=[]
     scene.updateMatrixWorld()
