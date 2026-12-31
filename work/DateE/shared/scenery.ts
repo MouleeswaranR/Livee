@@ -1,5 +1,6 @@
 import type {Block} from './streets.ts'
 import {sites} from './sites.ts'
+import {boards,docks,patio} from './fixtures.ts'
 
 // Local coordinates shared with the street renderer and all path queries.
 export const streetTrees:{district:number;x:number;z:number;pine:boolean}[]=[]
@@ -28,6 +29,10 @@ for(const [i,list] of sites.entries()){
 }
 
 // Furniture, kiosks, hedge rows and trunks at the Blender anchors.
+for(const [x,z] of patio)add(0,x,z,1.22,2.12)
+for(const [i,[x,z]] of boards.entries())add(i,x,z,3,.42)
+for(const {i,x,z} of docks)add(i,x,z+1.15,3,1.7)
+add(6,8,6,2,2)
 props[0].push([7.6,2.9,2.65,.84,-.22],[-8.8,2.5,2.65,.84,.45],[-5.8,-5.2,2.65,.84],
   [-11.5,5.2,3.4,1.62,.45],[12.2,-1.8,3.4,1.62,-.65],[11.5,6.5,3,2.8],
   [15.5,-4.5,1,5],[-14.5,-1.5,1,6],[-1.8,8.8,2,.5,.25],[-5.8,-1,4.8,4.8])

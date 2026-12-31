@@ -494,6 +494,7 @@ export function Cafe({ id }: { id: string }) {
           muralDrawing={muralVisible ? muralDrawing : null}
           onMove={sendPose}
         /> : <CafeStage
+          bloom={room.cafe.id==='bloom'}
           scene={room.scene}
           myId={myId}
           myAvatar={room.myAvatar || readAvatar()}

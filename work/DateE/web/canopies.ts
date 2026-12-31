@@ -63,7 +63,10 @@ export function modelCrowns(root:Object3D){
   const inv=root.matrixWorld.clone().invert()
   const a=new Vector3(),ab=new Vector3(),ac=new Vector3(),n=new Vector3(),p=new Vector3()
   root.traverse(o=>{
-    if(!(o instanceof Mesh)||!o.visible||!(o.material instanceof MeshStandardMaterial))return
+    if(!(o instanceof Mesh)||!(o.material instanceof MeshStandardMaterial))return
+    // Bloom replaces its window plants. Advance the original sampling sequence
+    // without drawing their cards, so nearby tree crowns stay in place.
+    if(!o.visible&&!/^BC_UBox_\d+_(F|Bl)/.test(o.name))return
     const species=accent&&o.material.name==='DE_foliage_oak_c'?accent:kind(o.material.name)
     if(!species)return
     const world=new Matrix4().multiplyMatrices(inv,o.matrixWorld)
@@ -88,8 +91,9 @@ export function modelCrowns(root:Object3D){
         if(p.y<minY)continue
         p.addScaledVector(n,.13)
         const yaw=Math.atan2(n.x,n.z)+rand()-.5
-        card(groups,species,p,yaw,-Math.asin(Math.max(-1,Math.min(1,n.y)))*.76+rand()*.4-.2,rand()*.9-.45,
-          (palm?1.84:1.42)+rand()*.77)
+        const pitch=-Math.asin(Math.max(-1,Math.min(1,n.y)))*.76+rand()*.4-.2
+        const roll=rand()*.9-.45,size=(palm?1.84:1.42)+rand()*.77
+        if(o.visible)card(groups,species,p,yaw,pitch,roll,size)
       }
     }
   })

@@ -35,6 +35,16 @@ export const authDevice:nkruntime.BeforeHookFunction<nkruntime.AuthenticateDevic
   data.account.vars={epoch}
   return data
 }
+export const authEmail:nkruntime.BeforeHookFunction<nkruntime.AuthenticateEmailRequest>=(_ctx,_logger,nk,data)=>{
+  const email=data.account?.email?.trim().toLowerCase()
+  if(!data.account||!email)return data
+  const rows=nk.sqlQuery('SELECT id::text AS id FROM users WHERE email = $1',[email])
+  const userId=rows[0]?.id
+  const epoch=typeof userId==='string'?String(get(nk,auth,'security-'+userId)?.value.epoch||''):''
+  // Strip any client-supplied vars.epoch and stamp the authoritative session epoch.
+  data.account.vars={epoch}
+  return data
+}
 export const operator:nkruntime.RpcFunction=(ctx,_logger,nk,payload)=>{
   if(ctx.userId)deny()
   const req=JSON.parse(payload)
@@ -100,7 +110,8 @@ export const access:nkruntime.RpcFunction=(ctx,_logger,nk,payload)=>{
     return JSON.stringify({code})
   }
   if(req.action==='logout'){
-    if(!data.address&&!data.backup)deny()
+    const hasEmail=!!nk.accountGetId(me).email
+    if(!data.address&&!data.backup&&!hasEmail)deny()
     nk.storageWrite([put(auth,'security-'+me,{...data,epoch:nk.uuidv4()},settings?.version)])
     rotate(nk,me,bearer(ctx))
     return '{}'

@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, invalidate, useFrame, useThree } from '@react-three/fiber'
-import { Html } from '@react-three/drei'
-import { NoToneMapping, PCFSoftShadowMap, SRGBColorSpace, type Object3D } from 'three'
-import { reactionGlyphs, type Pose } from '../shared/cafe'
+import {StageBubbles,useBubbles,type Labels} from './StageBubbles'
+import { NoToneMapping, PCFSoftShadowMap, SRGBColorSpace } from 'three'
+import { type Pose } from '../shared/cafe'
 import { move, type Scene } from '../shared/scene'
 import type { Avatar } from '../shared/city'
 import { BlenderPlaza } from './BlenderPlaza'
+import {portrait} from './bloomVisitor'
 import { visitor } from './geometry'
 import { controls } from './controls'
 import { useVisit } from './session'
 import { angleDiff, faceForward, placeBehindCamera, stepAngle } from './camera'
 
 export type CafeStageProps = {
+  bloom: boolean
   scene: Scene
   myId: string
   myAvatar: Avatar
@@ -26,16 +28,14 @@ export type CafeStageProps = {
 }
 
 function StageInner({
-  scene, myId, myAvatar, partnerName, partnerAvatar, myPose, partnerPose,
-  myBubble, partnerBubble, partnerOnline, onMove
-}: CafeStageProps) {
-  const localBody = useMemo(() => visitor(myAvatar), [myAvatar])
-  const otherBody = useMemo(() => visitor(partnerAvatar), [partnerAvatar])
+  scene, myId, myAvatar, partnerAvatar, myPose, partnerPose,
+  labels, onMove, bloom
+}: CafeStageProps & Labels) {
+  const localBody = useMemo(() => bloom&&!myAvatar['Mobility aid']?portrait(myAvatar):visitor(myAvatar), [myAvatar,bloom])
+  const otherBody = useMemo(() => bloom&&!partnerAvatar['Mobility aid']?portrait(partnerAvatar):visitor(partnerAvatar), [partnerAvatar,bloom])
   const canvas = useThree(s => s.gl.domElement)
   const localRef = useRef(myPose)
   const partnerRef = useRef(partnerPose)
-  const myAnchor = useRef<Object3D>(null)
-  const otherAnchor = useRef<Object3D>(null)
   const lastSent = useRef(0)
   const stride = useRef(0)
   const camYaw = useRef(myPose.seat === 0 ? -Math.PI / 2 : myPose.seat === 1 ? Math.PI / 2 : myPose.yaw)
@@ -87,23 +87,24 @@ function StageInner({
       invalidate()
     }
     const waving = current.gesture === 'Wave' || current.gesture === 'Cheers'
-    const lift = localBody.animate(stride.current, !!len && current.seat === null && !reduced)
-    const seatY = current.seat !== null ? 0.4 : 0.17 + lift
+    const lift = localBody.animate(stride.current, !!len && current.seat === null && !reduced,current.seat!==null)
+    const seatY = current.seat !== null ? (bloom&&!myAvatar['Mobility aid'] ? .68-.76*localBody.body.scale.y : .4) : .17 + lift
     localBody.body.position.set(current.x, seatY, current.z)
     // Avatar faces -z, so turn seated avatars inward toward each other across the table.
     localBody.body.rotation.y = current.seat === 0 ? -Math.PI / 2 : current.seat === 1 ? Math.PI / 2 : current.yaw
     if (waving) localBody.body.position.y += reduced ? 0 : Math.sin(clock.elapsedTime * 5) * 0.02
-    myAnchor.current?.position.set(current.x, seatY + 2.35, current.z)
+    labels.mine.position.set(current.x, seatY + 2.35, current.z)
     canvas.dataset.x = current.x.toFixed(2)
     canvas.dataset.z = current.z.toFixed(2)
     canvas.dataset.seat = current.seat === null ? '' : String(current.seat)
 
     const p = partnerRef.current
     if (p) {
-      const pSeatY = p.seat !== null ? 0.4 : 0.17
+      if(bloom)otherBody.animate(0,false,p.seat!==null)
+      const pSeatY = p.seat !== null ? (bloom&&!partnerAvatar['Mobility aid'] ? .68-.76*otherBody.body.scale.y : .4) : .17
       otherBody.body.position.set(p.x, pSeatY, p.z)
       otherBody.body.rotation.y = p.seat === 0 ? -Math.PI / 2 : p.seat === 1 ? Math.PI / 2 : p.yaw
-      otherAnchor.current?.position.set(p.x, pSeatY + 2.35, p.z)
+      labels.other.position.set(p.x, pSeatY + 2.35, p.z)
     }
     const targetYaw = localBody.body.rotation.y
     camYaw.current = stepAngle(camYaw.current, targetYaw, delta, 8, reduced)
@@ -119,42 +120,30 @@ function StageInner({
     if (seated || camDist < 2.2) {
       const { fx, fz } = faceForward(camYaw.current)
       localBody.body.visible = false
-      camera.position.set(current.x + fx * 0.25, seatY + 1.48, current.z + fz * 0.25)
+      camera.position.set(current.x + fx * 0.25, seatY + (bloom&&seated&&!myAvatar['Mobility aid']?1.62*localBody.body.scale.y:1.48), current.z + fz * 0.25)
       camera.lookAt(current.x + fx * 3.2, seatY + 1.2, current.z + fz * 3.2)
     } else {
       localBody.body.visible = true
     }
+    camera.updateMatrixWorld()
+    labels.mine.project(camera)
+    if(partnerPose)labels.other.project(camera)
   })
 
   return <>
     <fog attach="fog" args={['#ffd6bc', 12, 38]} />
     <hemisphereLight intensity={1.9} color="#ffefe5" groundColor="#ffc0ab" />
     <directionalLight position={[-6, 10, 6]} intensity={2.0} color="#ffebca" castShadow shadow-normalBias={0.02} />
-    <BlenderPlaza scene={scene} cafe />
+    <BlenderPlaza scene={scene} cafe bloom={bloom} />
     <primitive object={localBody.body} />
-    <group ref={myAnchor}>
-      {(myBubble || myPose.gesture !== 'None' || myPose.reaction !== 'None') && <Html center>
-        <div className="cafe-bubble">
-          <small>You{myPose.reaction !== 'None' ? ' ' + (reactionGlyphs[myPose.reaction] || '') : ''}{myPose.gesture !== 'None' ? ' · ' + myPose.gesture : ''}</small>
-          {myBubble || ''}
-        </div>
-      </Html>}
-    </group>
     {partnerPose && <primitive object={otherBody.body} />}
-    <group ref={otherAnchor}>
-      {partnerPose && (partnerBubble || partnerPose.gesture !== 'None' || partnerPose.reaction !== 'None' || partnerOnline) && <Html center>
-        <div className="cafe-bubble partner">
-          <small>{partnerName}{partnerPose.reaction !== 'None' ? ' ' + (reactionGlyphs[partnerPose.reaction] || '') : ''}{partnerPose.gesture !== 'None' ? ' · ' + partnerPose.gesture : ''}</small>
-          {partnerBubble || (partnerOnline ? 'Here with you' : 'Stepped away')}
-        </div>
-      </Html>}
-    </group>
   </>
 }
 
 export default function CafeStage(props: CafeStageProps) {
-  return <Canvas frameloop="demand" camera={{ fov: 49, near: 0.08, far: 100 }} dpr={[1, 1.5]}
+  const labels=useBubbles()
+  return <><Canvas frameloop="demand" camera={{ fov: 49, near: 0.08, far: 100 }} dpr={[1, 1.5]}
     shadows={{ type: PCFSoftShadowMap }} gl={{ toneMapping: NoToneMapping, outputColorSpace: SRGBColorSpace, antialias: true }}>
-    <StageInner {...props} />
-  </Canvas>
+    <StageInner {...props} labels={labels} />
+  </Canvas><StageBubbles {...props} labels={labels}/></>
 }

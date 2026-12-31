@@ -3,18 +3,18 @@ import { useEffect,useMemo,useRef } from 'react'
 import { PCFSoftShadowMap, SRGBColorSpace, NoToneMapping } from 'three'
 import { move } from '../shared/scene'
 import { BlenderPlaza } from './BlenderPlaza'
-import { visitor } from './geometry'
+import {atBloom,bloomVisitor} from './bloomVisitor'
 import { useVisit } from './session'
 
 import { controls } from './controls'
 import { readAvatar } from './draft'
 import {streetMove,districts} from '../shared/streets'
-import { createHeading, angleDiff, placeBehindCamera, stepAngle } from './camera'
+import { frameBloom,createHeading, angleDiff, placeBehindCamera, stepAngle } from './camera'
 const dirs:Record<string,string>={w:'up',a:'left',s:'down',d:'right',arrowup:'up',arrowleft:'left',arrowdown:'down',arrowright:'right'}
 function Stage(){
   const canvas=useThree(state=>state.gl.domElement)
   const scene=useVisit(s=>s.scene)
-  const player=useMemo(()=>visitor(readAvatar()),[])
+  const player=useMemo(()=>bloomVisitor(readAvatar()),[])
   const stride=useRef(0)
   const camYaw=useRef(0)
   const heading=useMemo(createHeading,[])
@@ -69,7 +69,7 @@ function Stage(){
     }
     const distanceWalked=Math.hypot(point.x-position.x,point.z-position.z)
     stride.current+=distanceWalked*2.25
-    const lift=player.animate(stride.current,distanceWalked>.0001&&!reduced)
+    const lift=player.animate(stride.current,distanceWalked>.0001&&!reduced,atBloom(point.x,point.z,scene.entrance.x))
     player.body.position.set(point.x,.03+lift,point.z)
     const indoors=point.z< -3.83&&Math.abs(point.x-scene.entrance.x)<5
     if(indoors)player.body.position.y+=.14
@@ -82,6 +82,7 @@ function Stage(){
     const eyeH=indoors?3.0:mobile?4.1:3.3
     const lookH=indoors?1.05:mobile?1.75:1.55
     placeBehindCamera(camera,point.x,indoors?.14:0,point.z,camYaw.current,distance,eyeH,3.6,lookH)
+    frameBloom(camera,point.x,point.z,scene.entrance.x)
   })
   return <>
     <fog attach="fog" args={['#ffd6bc',10,37]}/>

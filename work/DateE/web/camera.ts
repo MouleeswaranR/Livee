@@ -49,6 +49,27 @@ export function faceForward(yaw: number) {
   return { fx: -Math.sin(yaw), fz: -Math.cos(yaw) }
 }
 
+// Only a camera on the plaza side looking in needs to see through the
+// storefront. The same clipping plane also cuts the plaza's merged geometry.
+export function cutBloomFront(inside:boolean,playerZ:number,cameraZ:number){
+  return inside && cameraZ > -4.4 && cameraZ > playerZ
+}
+
+// Keep the trailing camera in front of the back wall and below the door
+// lintel on the way out. The camera may still cross the front when entering.
+export function frameBloom(camera:Camera,x:number,z:number,centre=2){
+  const eye=camera.position
+  if(Math.abs(x-centre)>5.3||z< -11.6||z>5)return
+  if(z< -4){
+    eye.x=Math.max(centre-4.65,Math.min(centre+4.65,eye.x))
+    eye.z=Math.max(-10.7,eye.z)
+  }
+  if(eye.z<z&&eye.z< -1.6&&Math.abs(eye.x-centre)<5.3){
+    eye.y=Math.min(eye.y,2.24+Math.max(0,-4-z)*.25)
+    if(z< -4&&Math.hypot(eye.x-x,eye.z-z)<1.35)eye.y=2.58
+  }
+}
+
 export function placeBehindCamera(
   camera: Camera,
   x: number,

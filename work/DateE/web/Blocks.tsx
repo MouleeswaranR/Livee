@@ -1,11 +1,14 @@
 import {CanopyLayer,finishStreetParts,streetFinish} from './PetShelterRealism'
 import {useEffect,useMemo} from 'react'
 import {InstancedMesh,Mesh,MeshStandardMaterial,PlaneGeometry} from 'three'
+import {boards,docks,patio,ramps} from '../shared/fixtures'
+import {hubs} from '../shared/corridors'
+import {floorAt} from '../shared/streets'
 import {districts} from '../shared/streets'
 import {streetTrees,terraces} from '../shared/scenery'
 import {sites} from '../shared/sites'
 import {Painter} from './geometry'
-import {createFloorMaterial,disposeFloorMaterial,floorForDistrict} from './floors'
+import {centralPaving,createFloorMaterial,disposeFloorMaterial,floorForDistrict,floorTileMeters} from './floors'
 import {createBermudaTurfMaterial} from './GrassField'
 
 const trim='#ffe2b4', wood='#824431', clay='#b74929',roof='#484351'
@@ -64,6 +67,46 @@ export function blockModel(i:number,mini=false,detailed=false){
     if(pine){
       for(let j=0;j<3;j++)p.part('cone',['#22564c','#32705c','#538050'][j],x,h*(.44+.24*j),z,4.8-.81*j,h*.57,4.8-.81*j)
     }else for(let j=0;j<4;j++)p.leaf((x+z)%4?['#54782b','#709539','#8fa841','#739734'][j]:['#d56776','#e98778','#ffaf9f','#ee9682'][j],x+Math.sin(j*2),h-j*.67,z+Math.cos(j*2),3.94,3.52,3.94,.3,j)
+  }
+  if(!mini){
+    for(const ramp of ramps)if(ramp.i===i){
+      const {x,z,end,width,startY,endY}=ramp
+      const slope=Math.atan2(startY-endY,end-z)
+      const length=Math.hypot(end-z,endY-startY)
+      p.box('#c48a5e',x,(startY+endY)/2-.045,(z+end)/2,width,.09,length,slope)
+      for(const s of [-1,1])p.box('#f4cc93',x+s*(width/2-.1),(startY+endY)/2,(z+end)/2,.12,.018,length,slope)
+    }
+    const [x,z]=boards[i],y=floorAt(districts[i][0],x,z)
+    for(const s of [-1,1])p.tube('#433834',x+s*1.25,y+1.18,z,.11,2.36,.11)
+    p.box('#b28551',x,y+2,z,3,.78,.19)
+    p.box('#205053',x,y+2,z+.1,2.9,.69,.06)
+    p.sign(hubs[i][1],'#fff4cb',x,y+2,z+.14,2.66,.45)
+    if(docks.some(d=>d.i===i)){
+      for(const dx of [-1,0,1]){
+        for(const dz of [.55,1.55])p.tube('#254947',x+dx,y+.46,z+dz,.076,.92,.076)
+        p.box('#df9f54',x+dx,y+.92,z+1.05,.095,.1,1.1)
+      }
+      p.sign('CYCLE DOCK','#fff9d6',x,y+1.51,z+.15,1.76,.22)
+    }
+    if(i===0&&!detailed)for(const [px,pz] of patio){
+      p.tube(wood,px,.8,pz,.8,.065,.8)
+      p.tube('#263834',px,.4,pz,.1,.8,.1)
+      for(const s of [-1,1]){
+        p.box('#af7042',px,.45,pz+s*.64,.46,.06,.4)
+        for(const a of [-1,1]){
+          p.box('#243532',px+a*.18,.24,pz+s*.47,.04,.47,.04)
+          p.box('#243532',px+a*.18,.48,pz+s*.81,.04,.92,.04)
+        }
+        for(const h of [.69,.84])p.box('#af7042',px,h,pz+s*.82,.45,.11,.05)
+      }
+    }
+    if(i===6){
+      p.box('#a45c40',8,7,6,2,14,2)
+      for(const h of [1,12,14])p.box(trim,8,h,6,2.5,.32,2.5)
+      p.part('cone','#23505b',8,15.7,6,3,3,3)
+      p.sign('STATION',trim,8,10,7.03,1.86,.4)
+      p.ball('!#ffdd98',8,13,7,.94,.94,.14)
+    }
   }
   if(mini){
     for(const [name,x,z,width,angle=0,floors=1] of sites[i]){
@@ -161,7 +204,14 @@ export function streetsModel(mini=false){
     // Apply appropriate Poly Haven floor PBR slab for walkable street pads, or Bermuda turf on grass parks.
     if(i!==8&&i!==3&&i!==9&&i!==11){
       const f=floorForDistrict(id)
-      const slab=new Mesh(new PlaneGeometry(112,112),createFloorMaterial(f.id,112,112,{tint:f.tint,normalStrength:mini?.45:.8}))
+      const plane=new PlaneGeometry(112,112)
+      const central=id==='d01_central'
+      if(central){
+        const {uv,position}=plane.attributes
+        const step=floorTileMeters.cobblestone_floor_001
+        for(let j=0;j<uv.count;j++)uv.setXY(j,(x+position.getX(j))/step,(z-position.getY(j))/step)
+      }
+      const slab=new Mesh(plane,central?centralPaving():createFloorMaterial(f.id,112,112,{tint:f.tint,normalStrength:mini?.45:.8}))
       slab.rotation.x=-Math.PI/2
       slab.position.set(x,.008,z)
       slab.receiveShadow=true
@@ -209,6 +259,13 @@ export function streetsModel(mini=false){
       p.group.add(blocks)
     }
   }
+  // Distant ridge and ocean sit outside the playable street bounds.
+  for(let i=0;i<23;i++){
+    const h=22+17*Math.sin(i*2.7)+i%4*5
+    p.part('cone','#807e8a',-175+i*22,h/2-3,-194-i%3*8,65,h,72)
+    if(h>34)p.part('cone','#ebe1d3',-175+i*22,h*.9-3,-194-i%3*8,26,h*.24,28)
+  }
+  p.box('#347e89',56,-.5,233,760,.38,128)
   // A visible tree line bounds the town instead of a flat, empty green horizon.
   for(let i=-1;i<=1;i+=2)for(let j=0;j<90;j++){
     const h=6+j*11%7
@@ -220,15 +277,18 @@ export function streetsModel(mini=false){
   return p.finish()
 }
 
-export function CityBlocks({index,detailed=false}:{index?:number;detailed?:boolean}){
+export function CityBlocks({index,detailed=false,light=1}:{index?:number;detailed?:boolean;light?:number}){
   const model=useMemo(()=>index===undefined?streetsModel():blockModel(index,false,detailed),[index,detailed])
   useEffect(()=>()=>model.traverse(o=>{
     if(o instanceof InstancedMesh)o.dispose()
     if(o instanceof Mesh){
-      if(!(o instanceof InstancedMesh))o.geometry.dispose()
+      if(!(o instanceof InstancedMesh)){
+        o.geometry.dispose()
+        if(!(o.material instanceof MeshStandardMaterial))o.material.map?.dispose()
+      }
       if(o.material instanceof MeshStandardMaterial&&!o.material.userData.citySurface)disposeFloorMaterial(o.material)
       else o.material.dispose()
     }
   }),[model])
-  return <><primitive object={model}/>{detailed&&<CanopyLayer crowns={model.userData.crowns}/>}</>
+  return <><primitive object={model}/>{detailed&&<CanopyLayer crowns={model.userData.crowns} light={light}/>}</>
 }

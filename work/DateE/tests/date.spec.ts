@@ -169,7 +169,9 @@ test('quiet prompt never sends auto messages, move_on stays private, and activit
   await expect(pageA.locator('[data-conn=Live]')).toBeVisible()
   // Test stack runs with DATEE_QUIET_MS=1500 so the optional spark banner appears with zero auto messages.
   const quiet = pageA.getByText(/Quiet for a moment/)
-  await quiet.waitFor({ timeout: 5000 })
+  // The live socket can precede first WebGL compilation. Use the suite's
+  // visibility timeout while still checking the real banner and empty log.
+  await expect(quiet).toBeVisible()
   await expect(pageA.getByRole('log').locator('.cafe-msg')).toHaveCount(0)
   await pageA.getByRole('button', { name: 'Dismiss' }).click()
   await expect(quiet).toHaveCount(0)

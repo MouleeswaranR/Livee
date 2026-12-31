@@ -1,7 +1,9 @@
+import {Bloom,bloomFront} from './Bloom'
 import { Component, Suspense, useEffect, useMemo, type ReactNode } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { Mesh, MeshStandardMaterial, Plane, Vector3, type Object3D } from 'three'
+import {cutBloomFront} from './camera'
 import { Painter } from './geometry'
 import { buildWorld } from './plaza'
 import { useVisit } from './session'
@@ -45,7 +47,10 @@ export function stageModel(source:Object3D, shadows:boolean, worldHint?:string) 
   return {root,materials:[...materials.values()]}
 }
 
-export function bloomCutaway(model:ReturnType<typeof stageModel>){
+export function bloomCutaway(model:ReturnType<typeof stageModel>,remodel=false){
+  model.root.traverse(o=>{
+    if(/^BC_UBox_\d+_(F|Bl)/.test(o.name))o.visible=!remodel
+  })
   const upper=model.root.getObjectByName('BC_UpperRoof')
   // Cut the merged front wall away while looking through it from the south.
   const wall=new Plane(new Vector3(0,0,-1),-4.32)
@@ -69,31 +74,34 @@ export function bloomSign(){
   return p.finish()
 }
 
-function Exported({scene,cafe}:{scene:Scene;cafe:boolean}){
+function Exported({scene,cafe,bloom}:{scene:Scene;cafe:boolean;bloom:boolean}){
   const gl=useThree(s=>s.gl)
-  const file=useLoader(GLTFLoader,cafe?cafeUrl:centralUrl)
+  const file=useLoader(GLTFLoader,cafe&&!bloom?cafeUrl:centralUrl)
   const model=useMemo(()=>stageModel(file.scene,true,cafe?'cafe':'d01_central'),[file,cafe])
-  const cut=useMemo(()=>bloomCutaway(model),[model])
-  const sign=useMemo(bloomSign,[])
+  const cut=useMemo(()=>bloomCutaway(model,bloom),[model,bloom])
+  const sign=useMemo(()=>bloom?bloomFront():bloomSign(),[bloom])
   useEffect(()=>{
     gl.localClippingEnabled=true
+    gl.domElement.dataset.bloomFinish=bloom?'brasserie':'standard'
     gl.domElement.dataset.model=cafe?'bloom_cafe':'d01_central'
     return ()=>{
+      delete gl.domElement.dataset.bloomFinish
       delete gl.domElement.dataset.model
       model.materials.forEach(m=>m.dispose())
     }
-  },[gl,cafe,model])
-  useFrame(()=>{
+  },[gl,cafe,model,bloom])
+  useFrame(({camera})=>{
     const {position}=useVisit.getState()
     const inside=cafe||(position.z< -3.83&&Math.abs(position.x-scene.entrance.x)<5)
-    cut(inside)
-    sign.visible=!inside
+    const hide=cafe?!bloom:cutBloomFront(inside,position.z,camera.position.z)
+    cut(hide)
+    sign.visible=!hide
   })
   // Public scene origins vary by seed. Keep both window seats on their server anchors.
   return <group position={[scene.entrance.x-2,0,0]}>
     <primitive object={model.root}/>
     {!cafe&&<CanopyLayer root={model.root}/>}
-    <primitive object={sign}/>
+    {bloom?<Bloom front={sign} lit={false} seated={cafe}/>:<primitive object={sign}/>}
     <pointLight position={[-.7,3,-6]} color="#ffce96" intensity={7} distance={10}/>
     <pointLight position={[4.8,3,-8.8]} color="#ffdfa8" intensity={8} distance={10}/>
   </group>
@@ -108,9 +116,9 @@ function Simple({scene,cafe}:{scene:Scene;cafe:boolean}){
   return <><primitive object={world.ground}/><primitive object={world.front}/><primitive object={world.top}/></>
 }
 
-export function BlenderPlaza({scene,cafe=false}:{scene:Scene;cafe?:boolean}){
+export function BlenderPlaza({scene,cafe=false,bloom=!cafe}:{scene:Scene;cafe?:boolean;bloom?:boolean}){
   const fallback=<Simple scene={scene} cafe={cafe}/>
   return <ModelFallback fallback={fallback}>
-    <Suspense fallback={fallback}><Exported scene={scene} cafe={cafe}/></Suspense>
+    <Suspense fallback={fallback}><Exported scene={scene} cafe={cafe} bloom={bloom}/></Suspense>
   </ModelFallback>
 }

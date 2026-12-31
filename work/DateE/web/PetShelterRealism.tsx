@@ -1,3 +1,4 @@
+import {daylight,type Daylight} from './daylight'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
@@ -251,7 +252,8 @@ function getCloudNoiseTex() {
 }
 
 /** Realistic Sunset Sky Dome shader with glowing multi-layered drifting clouds & Rayleigh/Mie scattering! */
-export function RealisticSunsetSky() {
+export function RealisticSunsetSky({time='Dusk'}:{time?:Daylight}) {
+  const sky=daylight[time]
   const cloudTex = useMemo(getCloudNoiseTex, [])
   const mat = useMemo(() => new ShaderMaterial({
     side: BackSide,
@@ -260,14 +262,14 @@ export function RealisticSunsetSky() {
     uniforms: {
       uTime: { value: 0 },
       uCloud: { value: cloudTex },
-      uSunDir: { value: new Vector3(-0.46, 0.24, -0.85).normalize() },
-      uHorizon: { value: new Color('#ffd9b4') },
-      uMidSky: { value: new Color('#f6aa90') },
-      uZenith: { value: new Color('#a696c6') },
-      uSunGlow: { value: new Color('#ffd89c') },
-      uSunDisk: { value: new Color('#fff6d8') },
-      uCloudShadow: { value: new Color('#df9fa4') },
-      uCloudLit: { value: new Color('#ffecd0') },
+      uSunDir: { value: new Vector3().fromArray(sky.direction).normalize() },
+      uHorizon: { value: new Color(sky.horizon) },
+      uMidSky: { value: new Color(sky.mid) },
+      uZenith: { value: new Color(sky.zenith) },
+      uSunGlow: { value: new Color(sky.key) },
+      uSunDisk: { value: new Color(sky.cloud) },
+      uCloudShadow: { value: new Color(sky.shade) },
+      uCloudLit: { value: new Color(sky.cloud) },
     },
     vertexShader: `
       varying vec3 vDir;
@@ -301,7 +303,7 @@ export function RealisticSunsetSky() {
           float n1 = texture2D(uCloud, uv + drift).r;
           float n2 = texture2D(uCloud, uv * 2.15 - drift * 0.7 + vec2(0.37, 0.19)).r;
           float density = smoothstep(0.49, 0.74, n1 * 0.72 + n2 * 0.32);
-          float fade = smoothstep(0.025, 0.18, d.y) * smoothstep(0.92, 0.36, d.y);
+          float fade = smoothstep(0.025, 0.18, d.y) * (1.0 - smoothstep(0.36, 0.92, d.y));
           float litN = texture2D(uCloud, uv + drift + uSunDir.xz * 0.032).r;
           float edgeLit = clamp(0.48 + (n1 - litN) * 4.2 + sunAmt * 0.45, 0.0, 1.0);
           vec3 cloudCol = mix(uCloudShadow, uCloudLit, edgeLit);
@@ -312,7 +314,7 @@ export function RealisticSunsetSky() {
         #include <colorspace_fragment>
       }
     `,
-  }), [cloudTex])
+  }), [cloudTex,sky])
 
   const skyRef = useRef<Mesh>(null)
   const reduced = useVisit(s => s.reduced)
@@ -744,7 +746,7 @@ export function CanopyLayer({root,crowns,light=1}:{root?:Object3D;crowns?:Crown[
   return <>{trees.map(tree=><primitive key={tree.uuid} object={tree}/>)}</>
 }
 
-export function WarmEntrances({id}:{id:string}){
+export function WarmEntrances({id,glow=.72}:{id:string;glow?:number}){
   const reduced=useVisit(s=>s.reduced)
   const lamps=useMemo(()=>{
     const points:[number,number,number][]=[]
@@ -775,6 +777,7 @@ export function WarmEntrances({id}:{id:string}){
     map: glowTex, blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.72
   }), [glowTex])
 
+  useEffect(()=>{sconceMat.opacity=glow},[glow,sconceMat])
   useFrame(({ clock }) => {
     if (reduced) return
     const t = clock.elapsedTime
@@ -792,7 +795,7 @@ export function WarmEntrances({id}:{id:string}){
       <sprite key={'sc' + i} ref={el => { haloRefs.current[i] = el }} position={[x, y, z]} scale={[1.75, 1.75, 1]} material={sconceMat} />
     ))}
     {id==='d11_community'&&<>
-    <GoldenSunbeams />
+    {glow<.7&&<GoldenSunbeams />}
     <FloatingSakuraAndDust />
     <pointLight position={[-28, 2.6, 0.2]} color="#ffc87d" intensity={6.0} distance={9.5} decay={1.6} />
     </>}

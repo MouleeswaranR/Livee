@@ -1,4 +1,4 @@
-import { Client } from '@heroiclabs/nakama-js'
+import { Client, Session } from '@heroiclabs/nakama-js'
 import { create } from 'zustand'
 import { plaza, type Point, type Snapshot } from '../shared/scene'
 import { parseNakamaConfig, retryDelayMs } from '../shared/hosting'
@@ -57,7 +57,27 @@ export async function connect() {
   return pending
 }
 const deviceKey = cfg.hosted ? 'datee-device-hosted' : 'datee-device-' + port
+const sessionKey = cfg.hosted ? 'datee-session-hosted' : 'datee-session-' + port
 export const memberKey = cfg.hosted ? 'datee-pilot-hosted' : 'datee-pilot-' + port
+function saveStoredSession(session: Session) {
+  try {
+    if (session.token && session.refresh_token) {
+      localStorage.setItem(sessionKey, JSON.stringify({ token: session.token, refreshToken: session.refresh_token }))
+    }
+  } catch { /* ignore storage quota errors */ }
+}
+function readStoredSession(): Session | null {
+  try {
+    const raw = localStorage.getItem(sessionKey)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { token?: string; refreshToken?: string }
+    if (!parsed.token || !parsed.refreshToken) return null
+    return Session.restore(parsed.token, parsed.refreshToken)
+  } catch { return null }
+}
+function clearStoredSession() {
+  try { localStorage.removeItem(sessionKey) } catch { /* ignore */ }
+}
 window.addEventListener('storage', e => {
   if (e.key === deviceKey && e.oldValue && e.oldValue !== e.newValue) {
     history.replaceState(null, '', location.pathname + '#join')
@@ -69,6 +89,20 @@ function waitBackoff(ms: number) {
     sleepTimer = window.setTimeout(() => { sleepTimer = undefined; resolve() }, ms)
   })
 }
+async function attachSession(session: Session, persist: boolean) {
+  const snap = (await client.rpc(session, 'plaza_v1', { action: 'read' })).payload as Snapshot
+  socket?.disconnect(false)
+  const nextSocket = client.createSocket(cfg.useSSL, false)
+  nextSocket.ondisconnect = offline
+  await nextSocket.connect(session, false)
+  socket = nextSocket
+  current = session
+  lastSession = session
+  if (persist) saveStoredSession(session)
+  const point = snap.checkpoint?.position || snap.scene.spawn
+  update({ scene: snap.scene, status: 'Connected', position: { x: point.x, z: point.z }, saved: snap.checkpoint?.savedAt ?? null, wakeAttempt: 0 })
+  if (snap.checkpoint) notice('Returned to your saved spot')
+}
 async function openSession() {
   if (current) return
   const key = deviceKey
@@ -79,22 +113,26 @@ async function openSession() {
     if (cancelRequested) { offline(); return }
     update({ status: attempt === 0 ? 'Connecting' : 'Waking', wakeAttempt: attempt + 1, maxWakeAttempts: maxAttempts })
     try {
-      let session: Awaited<ReturnType<typeof client.authenticateDevice>>
-      if (lastSession?.refresh_token) {
-        try { session = await client.sessionRefresh(lastSession) }
-        catch { session = await client.authenticateDevice(device, true) }
-      } else {
-        session = await client.authenticateDevice(device, true)
+      const saved = readStoredSession()
+      let session: Session | undefined
+      let isEmailSession = false
+      if (saved) {
+        try {
+          session = await client.sessionRefresh(saved)
+          isEmailSession = true
+        } catch {
+          clearStoredSession()
+        }
       }
-      const snap = (await client.rpc(session, 'plaza_v1', { action: 'read' })).payload as Snapshot
-      socket = client.createSocket(cfg.useSSL, false)
-      socket.ondisconnect = offline
-      await socket.connect(session, false)
-      current = session
-      lastSession = session
-      const point = snap.checkpoint?.position || snap.scene.spawn
-      update({ scene: snap.scene, status: 'Connected', position: { x: point.x, z: point.z }, saved: snap.checkpoint?.savedAt ?? null, wakeAttempt: 0 })
-      if (snap.checkpoint) notice('Returned to your saved spot')
+      if (!session) {
+        if (lastSession?.refresh_token) {
+          try { session = await client.sessionRefresh(lastSession) }
+          catch { session = await client.authenticateDevice(device, true) }
+        } else {
+          session = await client.authenticateDevice(device, true)
+        }
+      }
+      await attachSession(session, isEmailSession)
       return
     } catch {
       if (cancelRequested || attempt + 1 >= maxAttempts) { offline(); return }
@@ -102,6 +140,27 @@ async function openSession() {
     }
   }
   offline()
+}
+export async function signUpWithEmail(input: { email: string; password: string; intent: string; adult: boolean; designs?: unknown }): Promise<GardenResponse> {
+  const email = input.email.trim().toLowerCase()
+  const session = await client.authenticateEmail(email, input.password, true)
+  await attachSession(session, true)
+  const result = (await client.rpc(session, 'garden_v1', {
+    action: 'selfSignup',
+    adult: input.adult,
+    intent: input.intent,
+    designs: input.designs
+  })).payload as GardenResponse
+  localStorage.setItem(memberKey, 'yes')
+  return result
+}
+export async function signInWithEmail(input: { email: string; password: string }): Promise<GardenResponse> {
+  const email = input.email.trim().toLowerCase()
+  const session = await client.authenticateEmail(email, input.password, false)
+  await attachSession(session, true)
+  const profile = (await client.rpc(session, 'garden_v1', { action: 'profile' })).payload as GardenResponse
+  if (profile.id) localStorage.setItem(memberKey, 'yes')
+  return profile
 }
 export type Result={items:Person[];code:string;ticket:string;device:string;verified:boolean}
 export async function accountRpc<T=Result>(input:Record<string,unknown>,route='resident_v2'):Promise<T>{
@@ -130,6 +189,7 @@ export function resetSocket(){
 }
 export function switchSession(device?:string){
   lastSession=undefined
+  clearStoredSession()
   socket?.disconnect(false)
   localStorage.removeItem('datee.avatar.v1')
   localStorage.removeItem('datee.room.v1')

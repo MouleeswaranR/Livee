@@ -174,7 +174,7 @@ function Shuttle({id}:{id:string}){
   return <group ref={ref}><primitive object={vehicle}/></group>
 }
 
-export function StreetLife({id,low=false,light=1}:{id:string;low?:boolean;light?:number}){
+export function StreetLife({id,low=false,light=1,glow}:{id:string;low?:boolean;light?:number;glow?:number}){
   const detail=useMemo(()=>landscape(id,low),[id,low])
   useEffect(()=>()=>detail.traverse(obj=>{
     if(!(obj instanceof Mesh))return
@@ -217,7 +217,7 @@ export function StreetLife({id,low=false,light=1}:{id:string;low?:boolean;light?
   })
   return <>
     <primitive object={detail}/>
-    {!low&&<><CanopyLayer crowns={detail.userData.crowns} light={light}/><WarmEntrances id={id}/></>}
+    {!low&&<><CanopyLayer crowns={detail.userData.crowns} light={light}/><WarmEntrances id={id} glow={glow}/></>}
     <BermudaGrassTufts id={id} low={low}/>
     {!low&&['f_forest','d04_nature','d09_romantic'].includes(id)&&<group ref={fireflies}><primitive object={glints}/></group>}
     <group ref={shimmer}><primitive object={waves}/></group>

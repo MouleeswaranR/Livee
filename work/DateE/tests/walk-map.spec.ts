@@ -1,0 +1,27 @@
+import {expect,test} from '@playwright/test'
+
+test('map plots a public entrance, starts walking, and releases input on close',async({page})=>{
+  const failures:string[]=[]
+  page.on('pageerror',e=>failures.push(e.message))
+  page.on('response',r=>{if(r.url().includes('/heritage/')&&!r.ok())failures.push(r.url())})
+  await page.goto('/#walk/d01_central')
+  const canvas=page.locator('canvas[data-model=d01_central]')
+  await expect(canvas).toBeVisible({timeout:45000})
+  await page.getByRole('button',{name:'Map',exact:true}).click()
+  const map=page.getByRole('dialog')
+  await expect(map).toBeVisible()
+  await expect(map.locator('option')).toHaveCount(52)
+  await map.getByLabel('Map destination').selectOption('Market Hall')
+  await map.getByRole('checkbox').check()
+  await expect(map).toContainText('CEN → COM → BUS')
+  await expect(map.locator('polyline')).toHaveAttribute('points',/^0,5.4 /)
+  await map.getByLabel('Map destination').selectOption('Bakery')
+  await map.getByRole('button',{name:/Walk \d+ m/}).click()
+  await expect(map).not.toBeVisible()
+  await expect.poll(async()=>Number(await canvas.getAttribute('data-x'))).toBeLessThan(-.2)
+  await page.getByRole('button',{name:'Stop walking'}).click()
+  await page.getByRole('button',{name:'Map',exact:true}).click()
+  await page.keyboard.press('Escape')
+  await expect(map).not.toBeVisible()
+  expect(failures).toEqual([])
+})

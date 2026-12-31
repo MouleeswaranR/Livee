@@ -25,6 +25,14 @@ test('3D City Explorer loads flagship central plaza GLB, switches lighting moods
   const cafeStats = await page.locator('div[style*="monospace"]').textContent()
   console.log('CAFE_STATS:', cafeStats)
   await page.screenshot({ path: '.local/city3d-cafe.png' })
+  const cafe=page.locator('canvas[data-model=bloom_cafe]')
+  await page.getByLabel('District or scene').blur()
+  await page.keyboard.down('s')
+  try{
+    await expect.poll(async()=>Number(await cafe.getAttribute('data-z'))).toBeGreaterThan(-4.5)
+  }finally{await page.keyboard.up('s')}
+  await expect(cafe).toHaveAttribute('data-plaza-visible','true')
+  await page.screenshot({path:'.local/bloom-viewer-outside.png'})
 
   await page.getByLabel('District or scene').selectOption('f_floating')
   await expect(page.getByText('FANTASY DISTRICT')).toBeVisible({ timeout: 15_000 })

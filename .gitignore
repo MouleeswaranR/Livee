@@ -1,6 +1,7 @@
 node_modules/
 .local/
 dist/
+**/desktop/release/
 coverage/
 test-results/
 playwright-report/
@@ -15,10 +16,19 @@ nakama.yml
 adult-pass.txt
 delivery.txt
 *.dump
+dump.sql
+*.sql.bak
+*.pgdump
+*.backup
 *.sql.gz
 *.bak
 *.log
 *.tsbuildinfo
+.vite/
+*.local
+*.key
+*.pfx
+*.p12
 *.blend[0-9]*
 *.blend@
 __pycache__/

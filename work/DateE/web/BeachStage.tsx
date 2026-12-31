@@ -1,10 +1,10 @@
 import {stageModel} from './BlenderPlaza'
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, invalidate, useFrame, useLoader, useThree } from '@react-three/fiber'
-import { Html } from '@react-three/drei'
+import {StageBubbles,useBubbles,type Labels} from './StageBubbles'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { CanvasTexture, NoToneMapping, PCFSoftShadowMap, SRGBColorSpace, type Object3D } from 'three'
-import { reactionGlyphs, type Pose } from '../shared/cafe'
+import { CanvasTexture, NoToneMapping, PCFSoftShadowMap, SRGBColorSpace } from 'three'
+import { type Pose } from '../shared/cafe'
 import { beachBounds, napkinCols, napkinPalette, napkinRows, type SandcastleState } from '../shared/date'
 import type { Avatar } from '../shared/city'
 import { visitor } from './geometry'
@@ -94,16 +94,14 @@ export type BeachStageProps = {
 }
 
 function BeachInner({
-  myId, myAvatar, partnerName, partnerAvatar, myPose, partnerPose,
-  myBubble, partnerBubble, partnerOnline, sandcastle, muralDrawing, onMove
-}: BeachStageProps) {
+  myId, myAvatar, partnerAvatar, myPose, partnerPose,
+  labels, sandcastle, muralDrawing, onMove
+}: BeachStageProps & Labels) {
   const localBody = useMemo(() => visitor(myAvatar), [myAvatar])
   const otherBody = useMemo(() => visitor(partnerAvatar), [partnerAvatar])
   const canvas = useThree(s => s.gl.domElement)
   const localRef = useRef(myPose)
   const partnerRef = useRef(partnerPose)
-  const myAnchor = useRef<Object3D>(null)
-  const otherAnchor = useRef<Object3D>(null)
   const lastSent = useRef(0)
   const stride = useRef(0)
   const camYaw = useRef(myPose.yaw)
@@ -164,7 +162,7 @@ function BeachInner({
     localBody.body.position.set(cur.x, 0.03 + lift, cur.z)
     localBody.body.rotation.y = cur.yaw
     if (cur.gesture === 'Wave' && !reduced) localBody.body.position.y += Math.sin(clock.elapsedTime * 5) * 0.02
-    myAnchor.current?.position.set(cur.x, 2.35, cur.z)
+    labels.mine.position.set(cur.x, 2.35, cur.z)
     canvas.dataset.x = cur.x.toFixed(2)
     canvas.dataset.z = cur.z.toFixed(2)
 
@@ -172,11 +170,14 @@ function BeachInner({
     if (p) {
       otherBody.body.position.set(p.x, 0.03, p.z)
       otherBody.body.rotation.y = p.yaw
-      otherAnchor.current?.position.set(p.x, 2.35, p.z)
+      labels.other.position.set(p.x, 2.35, p.z)
     }
     camYaw.current = stepAngle(camYaw.current, cur.yaw, delta, 8, reduced)
     if (Math.abs(angleDiff(cur.yaw, camYaw.current)) > 0.002) invalidate()
     placeBehindCamera(camera, cur.x, 0.03, cur.z, camYaw.current, 6.2, 3.2, 4.4, 1.45)
+    camera.updateMatrixWorld()
+    labels.mine.project(camera)
+    if(partnerPose)labels.other.project(camera)
   })
 
   return <>
@@ -201,29 +202,14 @@ function BeachInner({
     <Sandcastle parts={sandcastle.parts} />
     {muralDrawing && <MuralBoard drawing={muralDrawing} />}
     <primitive object={localBody.body} />
-    <group ref={myAnchor}>
-      {(myBubble || myPose.gesture !== 'None' || myPose.reaction !== 'None') && <Html center>
-        <div className="cafe-bubble">
-          <small>You{myPose.reaction !== 'None' ? ' ' + (reactionGlyphs[myPose.reaction] || '') : ''}{myPose.gesture !== 'None' ? ' · ' + myPose.gesture : ''}</small>
-          {myBubble || ''}
-        </div>
-      </Html>}
-    </group>
     {partnerPose && <primitive object={otherBody.body} />}
-    <group ref={otherAnchor}>
-      {partnerPose && (partnerBubble || partnerPose.gesture !== 'None' || partnerPose.reaction !== 'None' || partnerOnline) && <Html center>
-        <div className="cafe-bubble partner">
-          <small>{partnerName}{partnerPose.reaction !== 'None' ? ' ' + (reactionGlyphs[partnerPose.reaction] || '') : ''}{partnerPose.gesture !== 'None' ? ' · ' + partnerPose.gesture : ''}</small>
-          {partnerBubble || (partnerOnline ? 'Here with you' : 'Stepped away')}
-        </div>
-      </Html>}
-    </group>
   </>
 }
 
 export default function BeachStage(props: BeachStageProps) {
-  return <Canvas frameloop="demand" camera={{ fov: 49, near: 0.1, far: 120 }} dpr={[1, 1.5]}
+  const labels=useBubbles()
+  return <><Canvas frameloop="demand" camera={{ fov: 49, near: 0.1, far: 120 }} dpr={[1, 1.5]}
     shadows={{ type: PCFSoftShadowMap }} gl={{ toneMapping: NoToneMapping, outputColorSpace: SRGBColorSpace, antialias: true }}>
-    <BeachInner {...props} />
-  </Canvas>
+    <BeachInner {...props} labels={labels} />
+  </Canvas><StageBubbles {...props} labels={labels}/></>
 }

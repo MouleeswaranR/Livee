@@ -96,6 +96,8 @@ test('two adults match, meet at nearest café, walk, sit, chat privately, reconn
   const pageA = await ctxA.newPage()
   const pageB = await ctxB.newPage()
   const pageC = await ctxC.newPage()
+  const renderErrors:string[]=[]
+  for(const page of [pageA,pageB])page.on('pageerror',error=>renderErrors.push(error.message))
   for (const [p, dev] of [[pageA, a.device], [pageB, b.device], [pageC, c.device]] as const) {
     await p.addInitScript(d => {
       localStorage.setItem('datee-device-17350', d)
@@ -142,6 +144,7 @@ test('two adults match, meet at nearest café, walk, sit, chat privately, reconn
   const canvasA = pageA.locator('canvas[data-ready=true]')
   await expect(canvasA).toBeVisible()
   await expect(canvasA).toHaveAttribute('data-model','bloom_cafe')
+  await expect(canvasA).toHaveAttribute('data-bloom-finish','standard')
   const startX = Number(await canvasA.getAttribute('data-x'))
   await pageA.keyboard.down('a')
   await expect.poll(async () => Number(await canvasA.getAttribute('data-x'))).toBeLessThan(startX - 0.15)
@@ -210,6 +213,8 @@ test('two adults match, meet at nearest café, walk, sit, chat privately, reconn
   await expect(pageB.getByRole('heading', { name: 'Date unavailable' })).toBeVisible()
   await denied(rpc(b.session, 'history', { dateId: inv2.id }))
   await denied(rpc(b.session, 'send', { dateId: inv2.id, text: 'After block', clientMsgId: randomUUID() }))
+  await expect(pageA.locator('.cafe-bubble')).toHaveCount(0)
+  expect(renderErrors).toEqual([])
 
   await Promise.all([ctxA.close(), ctxB.close(), ctxC.close()])
 })
@@ -232,6 +237,25 @@ test('early exit ends the active date and closes the other participant tab', asy
   await expect(pageA.locator('[data-conn=Live]')).toBeVisible()
   await expect(pageB.locator('[data-conn=Live]')).toBeVisible()
 
+  for(const page of [pageA,pageB]){
+    await expect(page.locator('[data-cafe=bloom] canvas')).toHaveAttribute('data-bloom-finish','brasserie',{timeout:40000})
+  }
+  await pageA.getByRole('button', {name:'Sit seat 1'}).click()
+  await pageB.getByRole('button', {name:'Sit seat 2'}).click()
+  await expect(pageA.locator('canvas[data-seat="0"]')).toBeVisible()
+  await expect(pageB.locator('canvas[data-seat="1"]')).toBeVisible()
+  await expect(pageA.getByRole('button',{name:'Sit seat 2'})).toBeDisabled()
+  await expect(pageB.getByRole('button',{name:'Sit seat 1'})).toBeDisabled()
+  // Allow the camera to finish turning after the partner's pose arrives.
+  await pageA.evaluate(()=>new Promise<void>(resolve=>{
+    const start=performance.now()
+    function frame(now:number){
+      if(now-start>=1200)resolve()
+      else requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+  }))
+  await pageA.screenshot({path:'.local/bloom-seated.png'})
   await pageA.getByRole('button', { name: 'Leave date' }).click()
   await expect(pageA.getByText('You left the date.')).toBeVisible()
   await expect(pageB.getByRole('heading', { name: 'Date unavailable' })).toBeVisible()

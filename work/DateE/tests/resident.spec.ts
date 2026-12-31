@@ -17,6 +17,7 @@ async function newAdult(){
 }
 async function join(page:Page,display:string,intent:string,importDraft=false){
   await page.goto('/#join')
+  await page.getByRole('tab',{name:'Pilot pass'}).click()
   await page.getByLabel('Adult pilot pass').fill(await issue('test'))
   await page.getByLabel('What are you looking for?').selectOption(intent)
   await page.getByLabel('I am 18 or older.').check()

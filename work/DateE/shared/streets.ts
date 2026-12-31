@@ -1,4 +1,5 @@
 import {props} from './scenery.ts'
+import {ramps} from './fixtures.ts'
 import type {Point} from './scene.ts'
 
 // Master manifest uses Blender XY. Convert north to Three's negative Z once.
@@ -36,6 +37,8 @@ const blocks:Record<string,Block[]>={
 }
 
 export function floorAt(id:string,x:number,z:number){
+  for(const r of ramps)if(districts[r.i][0]===id&&Math.abs(x-r.x)<=r.width/2&&z>=r.z&&z<=r.end)
+    return r.startY+(r.endY-r.startY)*(z-r.z)/(r.end-r.z)
   if(id==='d01_central'&&Math.abs(x-2)<5.3&&z< -4&&z> -11.6)return .14
   if(id==='d02_residential'&&Math.abs(z-8)<9&&Math.abs(x)<75)return .14
   if(id==='d04_nature'&&Math.abs(x)<16&&Math.abs(z-18)<1.6)return Math.min(1,(16-Math.abs(x))/3)

@@ -30,6 +30,20 @@ export const garden:nkruntime.RpcFunction=(ctx,_log,nk,payload)=>{
   const read=(key:string)=>nk.storageRead([address(key)])[0]
   const member=(id:string)=>read('adult-'+id)?.value
   const mine=member(me)
+  if(req.action==='selfSignup'){
+    if(ctx.env.DATEE_ALLOW_SELF_SIGNUP==='false')deny()
+    if(mine||req.adult!==true||!['Dating','Friendship','Both'].includes(req.intent))deny()
+    const acct=nk.accountGetId(me)
+    if(!acct.email)deny()
+    if(ctx.env.DATEE_MODE==='pilot'){
+      const p14=get(nk,pilot14Store,'state')?.value as {cap?:number;paused?:boolean}|undefined
+      const cap=typeof p14?.cap==='number'?p14.cap:50
+      const paused=p14?.paused===true
+      if(!canAdmitSignup(list(nk,people).length,cap,paused).allowed)deny()
+    }
+    nk.storageWrite([write('adult-'+me,{intent:req.intent,version:1}),put(people,me,initial(req.intent,req.designs))])
+    return JSON.stringify({id:me,intent:req.intent})
+  }
   if(req.action==='join'){
     if(mine||!uid(req.code)||req.adult!==true||!['Dating','Friendship','Both'].includes(req.intent))deny()
     if(ctx.env.DATEE_MODE==='pilot'){

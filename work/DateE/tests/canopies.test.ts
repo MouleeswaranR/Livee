@@ -45,6 +45,22 @@ test('Blender foliage follows local triangles and ignores signs, hidden branches
   assert.deepEqual(modelCrowns(root),model)
 })
 
+test('replacing Bloom window plants leaves adjacent trees unchanged',()=>{
+  const root=new Group()
+  const planter=new Mesh(new BoxGeometry(1,1,1),new MeshStandardMaterial({name:'DE_foliage_oak_b'}))
+  planter.name='BC_UBox_2_F0'
+  planter.position.y=5
+  const tree=planter.clone()
+  tree.name='Tree'
+  tree.position.x=12
+  root.add(planter,tree)
+  const before=modelCrowns(root).get('oak')!
+  const adjacent=before.filter(m=>m.elements[12]>6)
+  assert.ok(adjacent.length>0&&adjacent.length<before.length)
+  planter.visible=false
+  assert.deepEqual(modelCrowns(root).get('oak'),adjacent)
+})
+
 test('secondary foliage in conifers and magic trees keeps its species',()=>{
   for(const species of ['pine','magic']){
     const root=new Group()

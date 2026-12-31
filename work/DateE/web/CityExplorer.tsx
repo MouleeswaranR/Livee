@@ -1,3 +1,4 @@
+import {Bloom,bloomFront} from './Bloom'
 import {CanopyLayer} from './PetShelterRealism'
 import { Component, useCallback, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
@@ -8,16 +9,16 @@ import {
   MeshStandardMaterial
 } from 'three'
 import { ArrowLeft, Compass, Layers, MapPin, Sparkles, Sun } from 'lucide-react'
-import { visitor } from './geometry'
+import {atBloom,bloomVisitor} from './bloomVisitor'
 import { readAvatar, webGL } from './draft'
 import { controls } from './controls'
-import { bloomCutaway, bloomSign, stageModel } from './BlenderPlaza'
+import { centralUrl, bloomCutaway, bloomSign, stageModel } from './BlenderPlaza'
 import { useCentralBlocks } from './obstacles'
 import { districts, streetMove, floorAt } from '../shared/streets'
 import { StreetLife } from './StreetLife'
 import { Pad } from './main'
 import { useVisit } from './session'
-import { createHeading, placeBehindCamera, stepAngle } from './camera'
+import { cutBloomFront,frameBloom,createHeading, placeBehindCamera, stepAngle } from './camera'
 
 type Mood = 'day' | 'golden_hour' | 'sunset' | 'night' | 'overcast_rain'
 type Quality = 'high' | 'balanced' | 'low'
@@ -43,7 +44,7 @@ type AnchorItem = {
 const SCENE_PRESETS: ScenePreset[] = [
   { id: 'd01_central', label: 'Central Plaza & Bloom Café', group: 'Core City', url: '/models/districts/d01_central.glb', camera: [-20, 17, 26], target: [1, 2.2, -3], spawn: [0, 0.03, 5.4] },
   { id: 'master', label: 'Regional terrain study (2 km)', group: 'Core City', url: '/models/districts/master_city_overview.glb', camera: [-580, 320, 740], target: [20, 10, -40] },
-  { id: 'bloom_cafe', label: 'Bloom Café Hero Interior', group: 'Interiors', url: '/models/interiors/bloom_cafe_flagship.glb', camera: [-1.5, 4.4, 2.8], target: [1.5, 1.5, -7.8], spawn: [2.0, 0.14, -4.5] },
+  { id: 'bloom_cafe', label: 'Bloom Café Hero Interior', group: 'Interiors', url: centralUrl, camera: [-1.5, 4.4, 2.8], target: [1.5, 1.5, -7.8], spawn: [2.0, 0.14, -4.5] },
   { id: 'apt_4room', label: 'Starter Apartment (4-Room)', group: 'Interiors', url: '/models/interiors/starter_apartment_4room.glb', camera: [0, 16, 19], target: [0, 0.8, 1.5] },
   { id: 'd02_residential', label: 'D02 · Residential (200-Unit)', group: 'Districts', url: '/models/districts/d02_residential.glb', camera: [-47, 35, 77], target: [0, 11, -2] },
   { id: 'd03_entertainment', label: 'D03 · Entertainment & Ferris Wheel', group: 'Districts', url: '/models/districts/d03_entertainment.glb', camera: [-44, 36, 82], target: [0, 18, -8] },
@@ -90,7 +91,7 @@ function LoadedScene({
   const gltf = useLoader(GLTFLoader, preset.url)
   const { gl, scene, camera } = useThree()
   const [anchors, setAnchors] = useState<AnchorItem[]>([])
-  const player = useMemo(() => visitor(readAvatar()), [])
+  const player = useMemo(() => bloomVisitor(readAvatar()), [])
   const posRef = useRef<[number, number, number]>(preset.spawn || [0, 0, 5.4])
   const heading=useMemo(createHeading,[])
   const camYaw = useRef(0)
@@ -100,13 +101,13 @@ function LoadedScene({
   const reduced=useVisit(s=>s.reduced)
   const model=useMemo(()=>stageModel(gltf.scene,quality!=='low',preset.id==='bloom_cafe'?'cafe':preset.id),[gltf.scene,quality,preset.id])
   const root=model.root
-  const cut=useMemo(()=>bloomCutaway(model),[model])
-  const sign=useMemo(bloomSign,[])
+  const cut=useMemo(()=>bloomCutaway(model,quality!=='low'),[model,quality])
+  const sign=useMemo(()=>quality==='low'?bloomSign():bloomFront(),[quality])
   const wheel=useMemo(()=>root.getObjectByName('FW_WHEEL_PIVOT'),[root])
   useEffect(()=>{
     gl.localClippingEnabled=true
     gl.domElement.dataset.model=preset.id
-    return ()=>{model.materials.forEach(m=>m.dispose());delete gl.domElement.dataset.model;delete gl.domElement.dataset.x;delete gl.domElement.dataset.z}
+    return ()=>{model.materials.forEach(m=>m.dispose());delete gl.domElement.dataset.model;delete gl.domElement.dataset.plazaVisible;delete gl.domElement.dataset.x;delete gl.domElement.dataset.z}
   },[gl,model,preset.id])
 
   // Apply dynamic time-of-day emissive scaling cleanly without rebuilding geometry
@@ -186,20 +187,23 @@ function LoadedScene({
         posRef.current=[nx,.03+floorAt('d01_central',nx,nz),nz]
         player.body.rotation.y = angle
       }
-      player.animate(performance.now()*.01,!!(fwd||right)&&!reduced)
+      player.animate(performance.now()*.01,!!(fwd||right)&&!reduced,quality!=='low'&&atBloom(posRef.current[0],posRef.current[2]))
       if(fwd||right||gl.domElement.dataset.z===undefined){
         gl.domElement.dataset.x=String(posRef.current[0])
         gl.domElement.dataset.z=String(posRef.current[2])
       }
       player.body.position.set(...posRef.current)
       const inside=posRef.current[2]<-3.9&&posRef.current[2]>-11.6&&Math.abs(posRef.current[0]-2)<5.3
-      cut(inside)
-      sign.visible=!inside
       if (follow) {
         camYaw.current = stepAngle(camYaw.current, player.body.rotation.y, dt, 9, reduced)
         const cafe = preset.id === 'bloom_cafe' || inside
         placeBehindCamera(camera, posRef.current[0], posRef.current[1], posRef.current[2], camYaw.current, cafe ? 4.2 : 6.8, cafe ? 2.8 : 3.6, 4.0, cafe ? 1.2 : 1.55)
+        frameBloom(camera,posRef.current[0],posRef.current[2])
       }
+      const hide=cutBloomFront(inside,posRef.current[2],camera.position.z)
+      cut(hide)
+      sign.visible=!hide
+      if(gl.domElement.dataset.plazaVisible!==String(!hide))gl.domElement.dataset.plazaVisible=String(!hide)
       // Anchor proximity discovery
       if (anchors.length) {
         let best: { id: string; kind: string; d: number } | null = null
@@ -242,7 +246,7 @@ function LoadedScene({
     <primitive object={root} />
     {quality!=='low'&&<CanopyLayer root={root} light={m.hemiInt/1.45}/>}
     <StreetLife id={preset.id} low={quality==='low'} light={m.hemiInt/1.45}/>
-    {preset.spawn&&<primitive object={sign}/>}
+    {preset.spawn&&<Bloom front={sign} low={quality==='low'} lit={false}/>}
     {(preset.id === 'bloom_cafe' || preset.id === 'd01_central') && <>
       <pointLight position={[-0.7, 2.7, -6.0]} color="#ffc87d" intensity={6.5} distance={10} decay={1.6} />
       <pointLight position={[4.8, 2.8, -8.8]} color="#ffd296" intensity={7.5} distance={10} decay={1.6} />

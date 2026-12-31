@@ -1,6 +1,28 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { angleDiff, createHeading, faceForward, stepAngle } from '../web/camera.ts'
+import { PerspectiveCamera } from 'three'
+import { angleDiff, createHeading, faceForward, stepAngle, cutBloomFront, frameBloom, placeBehindCamera } from '../web/camera.ts'
+
+test('Bloom hides its front only between a street camera and an indoor player',()=>{
+  assert.equal(cutBloomFront(true,-6,-1.8),true)
+  assert.equal(cutBloomFront(true,-6,-10.2),false)
+  assert.equal(cutBloomFront(true,-9,-4.8),false)
+  assert.equal(cutBloomFront(true,-4.1,-4.2),false)
+  assert.equal(cutBloomFront(false,1,6),false)
+})
+
+test('turning near a shifted Bloom wall and leaving keeps the camera clear',()=>{
+  const c=new PerspectiveCamera()
+  placeBehindCamera(c,6.4,.14,-9.1,Math.PI*.75,4.4,3,3.6,1.05)
+  frameBloom(c,6.4,-9.1,2.5)
+  assert.ok(c.position.z>=-10.7&&c.position.x<=7.15)
+  placeBehindCamera(c,2.5,0,-2,Math.PI,5.8,3.3,3.6,1.55)
+  frameBloom(c,2.5,-2,2.5)
+  assert.ok(c.position.y<2.7)
+  const eye=c.position.clone()
+  frameBloom(c,15,-2,2.5)
+  assert.deepEqual(c.position,eye)
+})
 
 test('faceForward matches geometry.ts visitor facing (-Z at yaw 0)', () => {
   const north = faceForward(0)

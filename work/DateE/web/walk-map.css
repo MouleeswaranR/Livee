@@ -1,0 +1,13 @@
+.street-bar button:has(svg){display:inline-flex;align-items:center;gap:6px}
+.street-bar .walk-atlas{position:fixed;inset:0;margin:auto;border:0;border-radius:24px;padding:18px;width:min(94vw,650px,80vh);max-height:95dvh;background:#fff8ef;color:#412636;box-shadow:0 16px 64px #23132366}
+.walk-atlas::backdrop{background:#24162680;backdrop-filter:blur(4px)}
+.walk-atlas[open]{display:grid;gap:10px}
+.walk-atlas .atlas-heading{display:flex;align-items:center;justify-content:space-between;font:22px Georgia,serif}
+.walk-atlas svg[role=img]{width:100%;max-height:49vh;background:#fffaf2}
+.walk-atlas svg g,.walk-atlas circle{cursor:pointer}
+.walk-atlas small{font-size:12px;line-height:1.5}
+.walk-atlas select{background:#fff;border:1px solid #cab99f;padding:9px;border-radius:12px;width:100%;font-weight:700;color:inherit}
+.walk-atlas label{display:flex;align-items:center;margin:0;gap:10px;font-size:14px}
+.walk-atlas label input{margin:0;width:18px;height:18px}
+.street-bar .walk-atlas>button{background:#126054;color:white;justify-content:center}
+.street-bar .walk-atlas>button:disabled{opacity:.6}

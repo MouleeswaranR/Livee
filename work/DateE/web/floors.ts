@@ -2,6 +2,7 @@ import {
   Box3, Color, Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace,
   Texture, TextureLoader, Vector2, Vector3
 } from 'three'
+import { getPavingTextures } from './sandstone.ts'
 import { controls } from './controls.ts'
 
 export type FloorId = 'pavement_05' | 'stone_tiles_02' | 'cobblestone_floor_001'
@@ -27,16 +28,12 @@ function configure(tex: Texture, color: boolean) {
 }
 
 function loadMap(url: string, color: boolean) {
-  const tex = loader.load(url, loaded => {
+  const tex = loader.load(url, () => {
     const clones = pendingClones.get(tex)
     if (clones) {
-      for (const c of clones) {
-        c.image = loaded.image
-        c.needsUpdate = true
-      }
+      for (const c of clones) c.needsUpdate = true
       pendingClones.delete(tex)
     }
-    tex.needsUpdate = true
     controls.redraw()
   })
   return configure(tex, color)
@@ -62,10 +59,11 @@ export function getFloorMaps(id: FloorId, widthMeters: number, depthMeters: numb
   const rx = Math.max(1, widthMeters / tile)
   const ry = Math.max(1, depthMeters / tile)
   const cloneTex = (t: Texture) => {
-    const c = t.clone()
-    c.wrapS = c.wrapT = RepeatWrapping
+    // Texture.clone() schedules an upload even when the loader has no pixels.
+    // Share the source but keep the repeat transform local to each surface.
+    const c = configure(new Texture(), t.colorSpace===SRGBColorSpace)
+    c.source = t.source
     c.repeat.set(rx, ry)
-    c.anisotropy = 8
     if (t.image) {
       c.needsUpdate = true
     } else {
@@ -125,6 +123,17 @@ function applyPlanarFloorUvs(mesh: Mesh, tileMeters: number) {
   }
 }
 
+// Four 60 cm stones per repeat. Share the maps across every central slab.
+let sandstone:TextureSet|undefined
+function plazaMaps(){
+  return sandstone ??= getPavingTextures(1,1)
+}
+
+// Match the world-space UVs on the raised kerb and the café threshold.
+export function centralPaving(){
+  return new MeshStandardMaterial({...plazaMaps(), color:'#dfcbb9',
+    roughness:.96, normalScale:new Vector2(.56,.56)})
+}
 /** Map named Blender GLTF floor materials to the appropriate local Poly Haven CC0 floor set. */
 export function applyGltfFloorMesh(mesh: Mesh, mat: MeshStandardMaterial, worldHint?: string) {
   const key = (mat.name || '').toLowerCase()
@@ -162,7 +171,9 @@ export function applyGltfFloorMesh(mesh: Mesh, mat: MeshStandardMaterial, worldH
   }
 
   if (!floorId) return false
-  const base = getFloorBase(floorId)
+  const plazaStone = isCobble && worldHint==='d01_central'
+  const base = plazaStone ? plazaMaps() : getFloorBase(floorId)
+  if(plazaStone){ tint='#e9d9c9'; normalStrength=.56 }
   mat.map = base.map
   mat.normalMap = base.normalMap
   mat.roughnessMap = base.roughnessMap
@@ -195,6 +206,7 @@ export function floorForDistrict(id: string): { id: FloorId; tint: string } {
 
 export function isSharedFloorTexture(tex: Texture | null | undefined) {
   if (!tex) return false
+  if (sandstone && Object.values(sandstone).includes(tex)) return true
   for (const s of Object.values(baseCache)) {
     if (s && (s.map === tex || s.normalMap === tex || s.roughnessMap === tex)) return true
   }
