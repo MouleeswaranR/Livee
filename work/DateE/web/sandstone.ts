@@ -45,7 +45,7 @@ function heightToNormal(srcCanvas: HTMLCanvasElement, strength = 2.4, repeatX = 
   tex.repeat.set(repeatX, repeatY)
   tex.minFilter = LinearMipmapLinearFilter
   tex.magFilter = LinearFilter
-  tex.anisotropy = 4
+  tex.anisotropy = 16
   return tex
 }
 
@@ -59,7 +59,7 @@ function withRepeat(tex: CanvasTexture, rx: number, ry: number): CanvasTexture {
   return copy
 }
 
-/** Painted European sandstone flagstone PBR set (256x256 cached albedo + Sobel normal + roughness). */
+/** Painted European sandstone flagstone PBR set (1024x1024 cached albedo + Sobel normal + roughness). */
 export function getPavingTextures(repeatX: number, repeatY: number) {
   if (pavingCache) {
     return {
@@ -69,17 +69,13 @@ export function getPavingTextures(repeatX: number, repeatY: number) {
     }
   }
   const S = 1024
-  const P = 256
   const cColor = document.createElement('canvas')
   const cHeight = document.createElement('canvas')
   const cRough = document.createElement('canvas')
-  cColor.width = cColor.height = cHeight.width = cHeight.height = cRough.width = cRough.height = P
+  cColor.width = cColor.height = cHeight.width = cHeight.height = cRough.width = cRough.height = S
   const ctxC = cColor.getContext('2d')!
   const ctxH = cHeight.getContext('2d')!
   const ctxR = cRough.getContext('2d')!
-  ctxC.scale(P / S, P / S)
-  ctxH.scale(P / S, P / S)
-  ctxR.scale(P / S, P / S)
 
   // Delicate warm mortar bed (subtle recessed seam, never thick cartoon brown)
   ctxC.fillStyle = '#b48a6e'
@@ -147,13 +143,13 @@ export function getPavingTextures(repeatX: number, repeatY: number) {
   map.wrapS = map.wrapT = RepeatWrapping
   map.minFilter = LinearMipmapLinearFilter
   map.magFilter = LinearFilter
-  map.anisotropy = 4
+  map.anisotropy = 16
 
   const normalMap = heightToNormal(cHeight, 1.55, 1, 1)
   const roughnessMap = new CanvasTexture(cRough)
   roughnessMap.wrapS = roughnessMap.wrapT = RepeatWrapping
   roughnessMap.minFilter = LinearMipmapLinearFilter
-  roughnessMap.anisotropy = 4
+  roughnessMap.anisotropy = 16
 
   pavingCache = { map, normalMap, roughnessMap }
   return {

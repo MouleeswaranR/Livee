@@ -18,7 +18,7 @@ import {scanSurface} from './heritage'
 import {Patio} from './Patio'
 import {Pad} from './main'
 import {CityBlocks} from './Blocks'
-import {atBloom,bloomVisitor} from './bloomVisitor'
+import {bloomVisitor} from './bloomVisitor'
 import {controls} from './controls'
 import {readAvatar,webGL} from './draft'
 import {useVisit,memberKey} from './session'
@@ -29,9 +29,7 @@ import {cutBloomFront,frameBloom,createHeading,placeBehindCamera,stepAngle} from
 import {ProceduralEnv,StreetAtmosphere,getContactShadowTexture} from './Atmosphere'
 import {CanopyLayer,RealisticSunsetSky} from './PetShelterRealism'
 
-const UltraBloom=lazy(()=>import('./UltraBloom').then(m=>({default:m.UltraBloom})))
 const UltraTrees=lazy(()=>import('./UltraTrees').then(m=>({default:m.UltraTrees})))
-const UltraEffects=lazy(()=>import('./UltraEffects').then(m=>({default:m.UltraEffects})))
 
 const names=['Central Plaza','Residential','Entertainment','Nature','Coastal','Educational','Business','Creative','Wedding Island','Adventure','Community','Fantasy']
 const title=(d:District)=>names[districts.indexOf(d)]
@@ -42,13 +40,13 @@ function DistrictPreview({d}:{d:District}){
   return <group position={[d[1],0,d[2]]}><CityBlocks index={districts.indexOf(d)} mini preview/></group>
 }
 
-function Neighborhood({d,position,low,ultra,active,time}:{time:Daylight;d:District;position:Point;low:boolean;ultra:boolean;active:boolean}){
+function Neighborhood({d,position,low,active,time}:{time:Daylight;d:District;position:Point;low:boolean;active:boolean}){
   if(d[0]==='d12_fantasy')return <group position={[d[1],0,d[2]]}>
     <Fantasy active={active} low={low}/>
     <CityBlocks index={11} mini={!active} detailed={active&&!low}/>
     {active&&<StreetLife id={d[0]} low={low}/>}
   </group>
-  return <LocalModel time={time} d={d} position={position} low={low} ultra={ultra} active={active}/>
+  return <LocalModel time={time} d={d} position={position} low={low} active={active}/>
 }
 
 function Fantasy({active,low}:{active:boolean;low:boolean}){
@@ -69,9 +67,8 @@ function Fantasy({active,low}:{active:boolean;low:boolean}){
   </>
 }
 
-function LocalModel({d,position,low,ultra,active,time}:{time:Daylight;d:District;position:Point;low:boolean;ultra:boolean;active:boolean}){
+function LocalModel({d,position,low,active,time}:{time:Daylight;d:District;position:Point;low:boolean;active:boolean}){
   const [id,x,z]=d
-  const useUltra=ultra&&!low&&id==='d01_central'
   const glow=daylight[time].glow, light=daylight[time].ambient/1.25
   const file=useLoader(CityLoader,'/models/districts/'+id+'.glb')
   const model=useMemo(()=>{
@@ -81,24 +78,7 @@ function LocalModel({d,position,low,ultra,active,time}:{time:Daylight;d:District
     })
     return stage
   },[file,low,id])
-  useEffect(()=>{
-    if(id!=='d01_central')return
-    model.root.traverse(o=>{
-      if(o.name==='BloomCafe_Flagship'||/^D01_(Oak|Sakura)_/.test(o.name))o.visible=!useUltra
-    })
-  },[model,id,useUltra])
-  const ultraReadyRef=useRef({bloom:false,trees:false})
   const gl=useThree(s=>s.gl)
-  const markUltra=useCallback((part:'bloom'|'trees')=>{
-    ultraReadyRef.current[part]=true
-    if(ultraReadyRef.current.bloom&&ultraReadyRef.current.trees)gl.domElement.dataset.ultra='ready'
-  },[gl])
-  useEffect(()=>{
-    if(!useUltra){
-      ultraReadyRef.current={bloom:false,trees:false}
-      delete gl.domElement.dataset.ultra
-    }
-  },[useUltra,gl])
   // The original Blender pads extend beyond a compact block. Trim the
   // instance's materials here so sand, water and roads cannot overlap a neighbour.
   useMemo(()=>{
@@ -133,15 +113,13 @@ function LocalModel({d,position,low,ultra,active,time}:{time:Daylight;d:District
   if(!ready)return <DistrictPreview d={d}/>
   return <group position={[x,0,z]}>
     <primitive object={model.root}/>
-    {sign&&!useUltra&&<Bloom front={sign} low={low||!active} lit={false}/>}
-    {useUltra&&<ModelFallback fallback={null}><Suspense fallback={null}>
-      <UltraBloom time={time} baseRoot={model.root} playerPos={position} onReady={()=>markUltra('bloom')}/>
-      <UltraTrees time={time} onReady={()=>markUltra('trees')}/>
-    </Suspense></ModelFallback>}
+    {sign&&<Bloom front={sign} low={low||!active} lit={false}/>}
     <CityBlocks light={light} index={districts.indexOf(d)} mini={!active} detailed={active&&!low}/>
     {active&&<StreetLife light={light} glow={glow} id={id} low={low} fixedLights/>}
     {active&&<StreetAtmosphere glow={glow} id={id} low={low}/>}
-    {active&&!low&&!useUltra&&<CanopyLayer light={light} root={model.root}/>}
+    {active&&!low&&(id==='d01_central'
+      ?<ModelFallback fallback={null}><Suspense fallback={null}><UltraTrees time={time} baseRoot={model.root}/></Suspense></ModelFallback>
+      :<CanopyLayer light={light} root={model.root}/>)}
   </group>
 }
 
@@ -155,7 +133,7 @@ function Resolution({economy,low}:{economy:boolean;low:boolean}){
   return null
 }
 
-function Journey({start,entry,low,ultra,onChange,goal,finish,time,survey}:{survey:{current:Survey|null};time:Daylight;start:District;entry:string;goal?:WalkGoal;finish:(message:string)=>void;low:boolean;ultra:boolean;onChange:(d:District,link:string)=>void}){
+function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{current:Survey|null};time:Daylight;start:District;entry:string;goal?:WalkGoal;finish:(message:string)=>void;low:boolean;onChange:(d:District,link:string)=>void}){
   const player=useMemo(()=>bloomVisitor(readAvatar()),[])
   const offset=start[0]==='d12_fantasy'?(entry==='f_space'?36:entry==='f_forest'?-36:0):entry==='meadow'?26:start[3]
   const pos=useRef({x:start[1]+offset,z:start[2]+start[4]})
@@ -267,7 +245,7 @@ function Journey({start,entry,low,ultra,onChange,goal,finish,time,survey}:{surve
     const inside=id==='d01_central'&&y>.1
     const travel=Math.hypot(p.x-beforeX,p.z-beforeZ)
     gait.current+=Math.min(.65,travel*2.25)
-    const lift=player.animate(gait.current,travel>.0001&&!reduced,!low&&id==='d01_central'&&atBloom(p.x,p.z))
+    const lift=player.animate(gait.current,travel>.0001&&!reduced,!low)
     player.body.position.set(p.x,y+.035+lift,p.z)
     if(avatarAoRef.current)avatarAoRef.current.position.set(p.x,y+.016,p.z)
     const targetYaw=player.body.rotation.y
@@ -296,12 +274,12 @@ function Journey({start,entry,low,ultra,onChange,goal,finish,time,survey}:{surve
     if(previous.current!==id+link){previous.current=id+link;onChange(d,link)}
   })
   return <>
-    <primitive object={sun} color={sky.key} intensity={sky.power} castShadow={!low} shadow-mapSize={ultra?[2048,2048]:[1024,1024]} shadow-radius={ultra?2.2:2.8} shadow-normalBias={.026} shadow-bias={ultra?-.00018:-.0002}
+    <primitive object={sun} color={sky.key} intensity={sky.power} castShadow={!low} shadow-mapSize={[1024,1024]} shadow-radius={2.8} shadow-normalBias={.026} shadow-bias={-.0002}
       shadow-camera-left={-18} shadow-camera-right={18} shadow-camera-top={18} shadow-camera-bottom={-18}/>
     <primitive object={sun.target}/>
     {/* Keep the same number of lights when crossing a district boundary.
         Changing it recompiles every lit shader, even on distant objects. */}
-    {!low&&!ultra&&<>
+    {!low&&<>
       <pointLight position={district[0]==='d11_community'?[-28,2.6,-111.8]:[2,3.48,-.85]}
         color={district[0]==='d11_community'?'#ffc87d':'#ffca8e'}
         intensity={district[0]==='d11_community'?6:district===districts[0]?sky.glow*21:0}
@@ -317,9 +295,8 @@ function Journey({start,entry,low,ultra,onChange,goal,finish,time,survey}:{surve
       <meshBasicMaterial map={avatarAoTex} transparent depthWrite={false} opacity={0.95}/>
     </mesh>
     {visible.map(v=><ModelFallback key={v[0]} fallback={<DistrictPreview d={v}/>}>
-      <Suspense fallback={<DistrictPreview d={v}/>}><Neighborhood time={time} d={v} active={v===district} position={pos.current} low={low} ultra={ultra}/></Suspense>
+      <Suspense fallback={<DistrictPreview d={v}/>}><Neighborhood time={time} d={v} active={v===district} position={pos.current} low={low}/></Suspense>
     </ModelFallback>)}
-    {ultra&&!low&&<ModelFallback fallback={null}><Suspense fallback={null}><UltraEffects/></Suspense></ModelFallback>}
   </>
 }
 
@@ -335,7 +312,6 @@ export default function CityWalk({route}:{route:string}){
   const [link,setLink]=useState('')
   const [available]=useState(webGL)
   const [low,setLow]=useState(()=>localStorage.streetQuality?localStorage.streetQuality==='low':window.innerWidth<700)
-  const [ultra,setUltra]=useState(()=>localStorage.streetQuality==='ultra')
   const [time,setTime]=useState(()=>readDaylight(localStorage.streetLight))
   const sky=daylight[time]
   const drag=useRef<number|null>(null)
@@ -354,7 +330,7 @@ export default function CityWalk({route}:{route:string}){
         <hemisphereLight intensity={sky.ambient} color={sky.fill} groundColor={sky.ground}/>
         {!low&&<><RealisticSunsetSky time={time}/><ProceduralEnv time={time} photographic/></>}
 
-        <Suspense fallback={null}><Journey survey={survey} time={time} key={trip} start={start} entry={entry} goal={goal} finish={finish} low={low} ultra={ultra} onChange={(d,l)=>{setCurrent(d);setLink(l)}}/></Suspense>
+        <Suspense fallback={null}><Journey survey={survey} time={time} key={trip} start={start} entry={entry} goal={goal} finish={finish} low={low} onChange={(d,l)=>{setCurrent(d);setLink(l)}}/></Suspense>
       </Canvas>
     </div>
     <div className="street-bar">
@@ -393,8 +369,7 @@ export default function CityWalk({route}:{route:string}){
           {Object.keys(daylight).map(m=><option key={m}>{m}</option>)}
         </select>
       </label>
-      <button onClick={()=>{const nextLow=!low;localStorage.streetQuality=nextLow?'low':'full';setLow(nextLow);if(nextLow)setUltra(false)}} aria-pressed={low}>Low graphics</button>
-      <button onClick={()=>{const nextUltra=!ultra;localStorage.streetQuality=nextUltra?'ultra':'full';setUltra(nextUltra);if(nextUltra)setLow(false)}} aria-pressed={ultra}>Ultra graphics</button>
+      <button onClick={()=>{const nextLow=!low;localStorage.streetQuality=nextLow?'low':'full';setLow(nextLow)}} aria-pressed={low}>Low graphics</button>
     </div>
     <Pad/>
     <div className="street-actions">

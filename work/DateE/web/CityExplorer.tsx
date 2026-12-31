@@ -9,7 +9,7 @@ import {
   MeshStandardMaterial
 } from 'three'
 import { ArrowLeft, Compass, Layers, MapPin, Sparkles, Sun } from 'lucide-react'
-import {atBloom,bloomVisitor} from './bloomVisitor'
+import {bloomVisitor} from './bloomVisitor'
 import { readAvatar, webGL } from './draft'
 import { controls } from './controls'
 import { centralUrl, bloomCutaway, bloomSign, stageModel } from './BlenderPlaza'
@@ -187,7 +187,7 @@ function LoadedScene({
         posRef.current=[nx,.03+floorAt('d01_central',nx,nz),nz]
         player.body.rotation.y = angle
       }
-      player.animate(performance.now()*.01,!!(fwd||right)&&!reduced,quality!=='low'&&atBloom(posRef.current[0],posRef.current[2]))
+      player.animate(performance.now()*.01,!!(fwd||right)&&!reduced,quality!=='low')
       if(fwd||right||gl.domElement.dataset.z===undefined){
         gl.domElement.dataset.x=String(posRef.current[0])
         gl.domElement.dataset.z=String(posRef.current[2])

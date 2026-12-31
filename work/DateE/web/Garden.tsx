@@ -85,7 +85,7 @@ function GoogleOAuthButton({ disabled, onToken, onError }: {
   if (!googleClientId) {
     return <div className="auth-oauth-hint">
       <Sparkles size={16} />
-      <span>Google sign-in is ready — set <code>VITE_GOOGLE_CLIENT_ID</code> in Cloudflare Build variables to enable it.</span>
+      <span>Google sign-in is ready — set <code>VITE_GOOGLE_CLIENT_ID</code> in Cloudflare Build variables (or <code>.env.local</code>) to enable it.</span>
     </div>
   }
   return <div className="auth-oauth-box" style={{ opacity: disabled ? 0.5 : 1, pointerEvents: disabled ? 'none' : 'auto' }}>
@@ -213,7 +213,7 @@ export function Join({firstVisit=false}:{firstVisit?:boolean}){
             }catch(err){
               const status=err&&typeof err==='object'&&'status' in err?Number((err as {status:unknown}).status):0
               if(status===409)report('An account with that email already exists. Try Sign in instead.')
-              else if(status===403)report('Signups are currently paused or at capacity. Please try again later.')
+              else if(status===403)report('Account creation was rejected by the server (paused, at capacity, or origin not allowed). Try Sign in or Continue as a guest.')
               else report('Could not create account. Check your email, password (8+ chars), and connection.')
             }finally{wait(false)}
           }}>

@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import {
   AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CanvasTexture,
   Color, DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter,
-  type Object3D, Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping,
+  type Object3D, type Plane, Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping,
   SRGBColorSpace, ShaderMaterial, Sprite, SpriteMaterial, Vector2, Vector3
 } from 'three'
 import {modelCrowns,plantedCrowns,type Species,type Crown} from './canopies'
@@ -508,6 +508,7 @@ function makeWindFoliageMaterial(species:Species) {
       varying vec2 vUv;
       varying vec3 vWorldPos;
       varying vec3 vWorldNorm;
+      #include <clipping_planes_pars_vertex>
       void main() {
         vUv = uv;
         vec4 instPos = instanceMatrix * vec4(position, 1.0);
@@ -522,18 +523,22 @@ function makeWindFoliageMaterial(species:Species) {
         vec4 wp = mix(centre,modelMatrix * instPos,amount);
         vWorldPos = wp.xyz;
         vWorldNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
-        gl_Position = projectionMatrix * viewMatrix * wp;
+        vec4 mvPosition = viewMatrix * wp;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <clipping_planes_vertex>
       }
     `,
     fragmentShader: `
-      uniform sampler2D uMap;
+        #include <clipping_planes_pars_fragment>
+        uniform sampler2D uMap;
       uniform vec3 uSunDir, uSunCol, uShadowCol, uSubsurface, uTint;
       uniform float uLight;
       varying vec2 vUv;
       varying vec3 vWorldPos;
       varying vec3 vWorldNorm;
       void main() {
-        vec4 tex = texture2D(uMap, vUv);
+          #include <clipping_planes_fragment>
+          vec4 tex = texture2D(uMap, vUv);
         if (tex.a < 0.42) discard;
         vec3 n = normalize(gl_FrontFacing ? vWorldNorm : -vWorldNorm);
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
@@ -730,18 +735,22 @@ export function upgradeCityMaterial(mat: MeshStandardMaterial) {
 }
 
 // Matrices are uploaded once per species. Only time and illumination change per frame.
-export function CanopyLayer({root,crowns,light=1}:{root?:Object3D;crowns?:Crown[];light?:number}){
+export function CanopyLayer({root,crowns,light=1,clearance}:{root?:Object3D;crowns?:Crown[];light?:number;clearance?:Plane}){
   const reduced=useVisit(s=>s.reduced)
   const trees=useMemo(()=>{
     const groups=root?modelCrowns(root):plantedCrowns(crowns??[])
     return Array.from(groups,([species,items])=>{
       const mesh=new InstancedMesh(new PlaneGeometry(1,1),makeWindFoliageMaterial(species),items.length)
+      if(clearance){
+        mesh.material.clipping=true
+        mesh.material.clippingPlanes=[clearance]
+      }
       mesh.name='Leaves_'+species
       items.forEach((m,i)=>mesh.setMatrixAt(i,m))
       mesh.computeBoundingSphere()
       return mesh
     })
-  },[root,crowns])
+  },[root,crowns,clearance])
   useFrame(({clock})=>{
     for(const tree of trees){
       tree.material.uniforms.uTime.value=reduced?0:clock.elapsedTime

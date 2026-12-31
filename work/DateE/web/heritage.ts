@@ -7,7 +7,7 @@ function load(id:string,slot:string){
   const texture=loader.load(cityAsset('/heritage/'+id+'_'+slot+'.jpg'),()=>controls.redraw())
   if(slot==='Diffuse')texture.colorSpace=SRGBColorSpace
   texture.wrapS=texture.wrapT=RepeatWrapping
-  texture.anisotropy=4
+  texture.anisotropy=8
   return texture
 }
 function maps(id:string){

@@ -24,6 +24,8 @@ button svg{width:22px}
 .status i{border-radius:50%;width:9px;height:9px;background:#41a779;box-shadow:0 0 0 4px #d5eedb}
 .shade{background:linear-gradient(transparent 70%,#26101e75);pointer-events:none;z-index:-1}
 .world{z-index:-2}
+.plaza-retry{position:absolute;right:var(--pad);top:max(98px,calc(env(safe-area-inset-top) + 74px));z-index:1;border-radius:24px;padding:11px 16px;color:#482438;background:#fff8ef;box-shadow:0 3px 15px #29142530;font-weight:800}
+@media(max-width:650px){.plaza-retry{top:32%;right:12px;font-size:13px}}
 .location,.actions,.hints{bottom:max(34px,env(safe-area-inset-bottom))}
 .location{left:var(--pad);color:#fffaf0;text-shadow:0 2px 6px #31192f7d;pointer-events:none}
 .location div{font-size:13px;text-transform:uppercase;letter-spacing:.135em;color:#fff6d2;font-weight:900}

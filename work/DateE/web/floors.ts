@@ -23,7 +23,7 @@ const pendingClones = new WeakMap<Texture, Texture[]>()
 
 function configure(tex: Texture, color: boolean) {
   tex.wrapS = tex.wrapT = RepeatWrapping
-  tex.anisotropy = 4
+  tex.anisotropy = 8
   if (color) tex.colorSpace = SRGBColorSpace
   return tex
 }

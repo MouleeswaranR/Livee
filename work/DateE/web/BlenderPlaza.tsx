@@ -1,5 +1,5 @@
 import {Bloom,bloomFront} from './Bloom'
-import { Component, Suspense, useEffect, useMemo, type ReactNode } from 'react'
+import { Component, Suspense, lazy, useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import {CityLoader} from './cityAssets'
 import { Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Plane, Vector3, type Object3D } from 'three'
@@ -7,17 +7,23 @@ import {cutBloomFront} from './camera'
 import { Painter } from './geometry'
 import { buildWorld } from './plaza'
 import { useVisit } from './session'
-import { CanopyLayer, upgradeCityMaterial } from './PetShelterRealism'
+import { upgradeCityMaterial } from './PetShelterRealism'
 import { applyGltfFloorMesh } from './floors'
 import { upgradeGrassMaterial } from './GrassField'
-import type { Scene } from '../shared/scene'
+import type { Point,Scene } from '../shared/scene'
+import {plazaTrunks} from './plazaCamera'
+
+const UltraTrees=lazy(()=>import('./UltraTrees').then(m=>({default:m.UltraTrees})))
+
+type PlazaView={trees:Point[];foliage:Plane}
 
 export const centralUrl='/models/districts/d01_central.glb'
 export const cafeUrl='/models/interiors/bloom_cafe_flagship.glb'
 
-export class ModelFallback extends Component<{children: ReactNode; fallback:ReactNode}> {
+export class ModelFallback extends Component<{children: ReactNode; fallback:ReactNode; onFailure?:()=>void}> {
   state={failed:false}
   static getDerivedStateFromError(){return {failed:true}}
+  componentDidCatch(){this.props.onFailure?.()}
   render(){return this.state.failed?this.props.fallback:this.props.children}
 }
 
@@ -88,11 +94,21 @@ export function bloomSign(){
   return p.finish()
 }
 
-function Exported({scene,cafe,bloom}:{scene:Scene;cafe:boolean;bloom:boolean}){
+function Exported({scene,cafe,bloom,view}:{scene:Scene;cafe:boolean;bloom:boolean;view?:PlazaView}){
   const gl=useThree(s=>s.gl)
   const file=useLoader(CityLoader,cafe&&!bloom?cafeUrl:centralUrl)
   const model=useMemo(()=>stageModel(file.scene,true,cafe?'cafe':'d01_central'),[file,cafe])
+  const trees=useMemo(()=>view?plazaTrunks(model.root,scene.entrance.x-2):[],[model,scene.entrance.x,view])
+  useLayoutEffect(()=>{if(view)view.trees=trees},[view,trees])
   const cut=useMemo(()=>bloomCutaway(model,bloom),[model,bloom])
+  useLayoutEffect(()=>{
+    if(!view)return
+    for(const m of model.materials){
+      if(!/^DE_(sakura|foliage|bark)_/.test(m.name))continue
+      m.clippingPlanes=[view.foliage]
+      m.clipShadows=false
+    }
+  },[model,view])
   const sign=useMemo(()=>bloom?bloomFront():bloomSign(),[bloom])
   useEffect(()=>{
     gl.localClippingEnabled=true
@@ -114,15 +130,16 @@ function Exported({scene,cafe,bloom}:{scene:Scene;cafe:boolean;bloom:boolean}){
   // Public scene origins vary by seed. Keep both window seats on their server anchors.
   return <group position={[scene.entrance.x-2,0,0]}>
     <primitive object={model.root}/>
-    {!cafe&&<CanopyLayer root={model.root}/>}
+    {!cafe&&<ModelFallback fallback={null}><Suspense fallback={null}><UltraTrees time="Dusk" baseRoot={model.root} clearance={view?.foliage}/></Suspense></ModelFallback>}
     {bloom?<Bloom front={sign} lit={false} seated={cafe}/>:<primitive object={sign}/>}
     <pointLight position={[-.7,3,-6]} color="#ffce96" intensity={7} distance={10}/>
     <pointLight position={[4.8,3,-8.8]} color="#ffdfa8" intensity={8} distance={10}/>
   </group>
 }
 
-function Simple({scene,cafe}:{scene:Scene;cafe:boolean}){
+function Simple({scene,cafe,view}:{scene:Scene;cafe:boolean;view?:PlazaView}){
   const world=useMemo(()=>buildWorld(scene),[scene])
+  useLayoutEffect(()=>{if(view)view.trees=world.trees},[view,world])
   useFrame(()=>{
     const {position}=useVisit.getState()
     world.front.visible=world.top.visible=!cafe&&!(position.z< -3.83&&Math.abs(position.x-scene.entrance.x)<5)
@@ -130,9 +147,13 @@ function Simple({scene,cafe}:{scene:Scene;cafe:boolean}){
   return <><primitive object={world.ground}/><primitive object={world.front}/><primitive object={world.top}/></>
 }
 
-export function BlenderPlaza({scene,cafe=false,bloom=!cafe}:{scene:Scene;cafe?:boolean;bloom?:boolean}){
-  const fallback=<Simple scene={scene} cafe={cafe}/>
-  return <ModelFallback fallback={fallback}>
-    <Suspense fallback={fallback}><Exported scene={scene} cafe={cafe} bloom={bloom}/></Suspense>
+export function BlenderPlaza({scene,cafe=false,bloom=!cafe,view,onFailure}:{scene:Scene;cafe?:boolean;bloom?:boolean;view?:PlazaView;onFailure?:()=>void}){
+  const fallback=<Simple scene={scene} cafe={cafe} view={view}/>
+  return <ModelFallback fallback={fallback} onFailure={onFailure}>
+    <Suspense fallback={fallback}><Exported scene={scene} cafe={cafe} bloom={bloom} view={view}/></Suspense>
   </ModelFallback>
+}
+
+export function clearPlazaLoad(){
+  useLoader.clear(CityLoader,centralUrl)
 }

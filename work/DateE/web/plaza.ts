@@ -1,9 +1,20 @@
 import { Mesh, PlaneGeometry } from 'three'
 import { Painter } from './geometry'
-import { createFloorMaterial } from './floors'
-import type { Scene } from '../shared/scene'
+import { centralPaving } from './floors'
+import type { Point,Scene } from '../shared/scene'
 const cream='#ffeac2',wood='#894331',teal='#24595b',dark='#333143',brass='#ce8342'
+
+// This scene must render before any external image or GLB finishes.
+// Scale the UVs on each slab so the cached sandstone maps remain shared.
+function paving(width:number,depth:number) {
+  const geometry=new PlaneGeometry(width,depth)
+  const uv=geometry.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*width/2.4,uv.getY(i)*depth/2.4)
+  return new Mesh(geometry,centralPaving())
+}
+
 export function buildWorld(scene:Scene) {
+  const trees:Point[]=[]
   let seed=scene.seed
   const rand=()=> ((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
   const pick=(a:string[])=>a[Math.floor(rand()*a.length)]
@@ -11,12 +22,12 @@ export function buildWorld(scene:Scene) {
   const {box,ball,tube,leaf}=p
   const cx=scene.entrance.x
   box('#c08e78',0,-.22,0,90,.35,90)
-  const plazaCobble=new Mesh(new PlaneGeometry(48,34),createFloorMaterial('cobblestone_floor_001',48,34,{tint:'#f7e5d6',normalStrength:.92}))
+  const plazaCobble=paving(48,34)
   plazaCobble.rotation.x=-Math.PI/2
   plazaCobble.position.set(0,-.002,2)
   plazaCobble.receiveShadow=true
   p.group.add(plazaCobble)
-  const cafeFloor=new Mesh(new PlaneGeometry(10,7),createFloorMaterial('stone_tiles_02',10,7,{tint:'#f3dfc9',normalStrength:.65,roughness:.78}))
+  const cafeFloor=paving(10,7)
   cafeFloor.rotation.x=-Math.PI/2
   cafeFloor.position.set(cx,.04,-7.5)
   cafeFloor.receiveShadow=true
@@ -31,6 +42,7 @@ export function buildWorld(scene:Scene) {
     }
   }
   function tree(x:number,z:number,h:number,pink:boolean){
+    trees.push({x,z})
     tube('#bb795b',x,.21,z,2.35,.42,2.35)
     tube(cream,x,.429,z,2.45,.115,2.45)
     tube('#688451',x,.51,z,2.21,.09,2.21)
@@ -196,5 +208,5 @@ export function buildWorld(scene:Scene) {
     if(Math.abs(x)<3 && rand()<.65)continue
     ball(pick(['#ff8290','#fca8a1','#ffdcac']),x,.011,z,.11,.019,.06,0,rand()*6)
   }
-  return {ground:p.finish(),front:facade.finish(),top:roof.finish()}
+  return {ground:p.finish(),front:facade.finish(),top:roof.finish(),trees}
 }

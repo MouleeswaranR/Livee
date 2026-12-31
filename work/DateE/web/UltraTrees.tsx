@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
-  BufferGeometry, CanvasTexture, Color, DoubleSide, Euler, Float32BufferAttribute,
+  BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Euler, Float32BufferAttribute,
   type Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshDepthMaterial,
-  MeshStandardMaterial, Quaternion, RGBADepthPacking, SRGBColorSpace, Vector3
+  MeshStandardMaterial, type Object3D, type Plane, Quaternion, RGBADepthPacking, SRGBColorSpace, Vector3
 } from 'three'
 import { daylight, type Daylight } from './daylight'
 import { useVisit } from './session'
@@ -331,12 +331,73 @@ function makeLivingFoliageMaterials(species: 'oak' | 'sakura', timeUniform: { va
   return { mat, depthMat }
 }
 
+const LEGACY_TREE_SPOTS: [number, number][] = [
+  [-9.4, 3.6], [10.5, -0.7], [-10.2, -8.8], [11.2, -8.2], [-15.5, 10.0], [16.5, 9.8]
+]
+
+/** Strip the 6 legacy low-poly oak/sakura blobs & trunks from d01_central.glb (restored on unmount). */
+function filterLegacyTreeMeshes(root: Object3D): () => void {
+  const restored: { mesh: Mesh; geo: BufferGeometry; vis: boolean }[] = []
+  root.updateWorldMatrix(true, true)
+  const v = new Vector3()
+  root.traverse(obj => {
+    if (!(obj instanceof Mesh) || !obj.name.startsWith('Static_DE_')) return
+    const n = obj.name
+    if (/^Static_DE_bark_(oak|sakura)$/.test(n)) {
+      restored.push({ mesh: obj, geo: obj.geometry, vis: obj.visible })
+      obj.visible = false
+      return
+    }
+    if (!/^Static_DE_(foliage_oak_|sakura_)/.test(n)) return
+    const geo = obj.geometry
+    const pos = geo.getAttribute('position')
+    if (!pos) return
+    const idx = geo.getIndex()
+    const count = idx ? idx.count : pos.count
+    const mw = obj.matrixWorld
+    const keep: number[] = []
+    let dropped = 0
+    for (let i = 0; i < count; i += 3) {
+      const i0 = idx ? idx.getX(i) : i
+      const i1 = idx ? idx.getX(i + 1) : i + 1
+      const i2 = idx ? idx.getX(i + 2) : i + 2
+      v.fromBufferAttribute(pos, i0).applyMatrix4(mw)
+      const x0 = v.x, y0 = v.y, z0 = v.z
+      v.fromBufferAttribute(pos, i1).applyMatrix4(mw)
+      const x1 = v.x, y1 = v.y, z1 = v.z
+      v.fromBufferAttribute(pos, i2).applyMatrix4(mw)
+      const mx = (x0 + x1 + v.x) / 3, my = (y0 + y1 + v.y) / 3, mz = (z0 + z1 + v.z) / 3
+      let inTree = false
+      if (my > 1.25) {
+        for (const [tx, tz] of LEGACY_TREE_SPOTS) {
+          if (Math.hypot(mx - tx, mz - tz) < 4.9) { inTree = true; break }
+        }
+      }
+      if (inTree) { dropped++; continue }
+      keep.push(i0, i1, i2)
+    }
+    if (dropped === 0) return
+    const cloned = geo.clone()
+    cloned.setIndex(new BufferAttribute(new Uint32Array(keep), 1))
+    restored.push({ mesh: obj, geo, vis: obj.visible })
+    obj.geometry = cloned
+  })
+  return () => {
+    for (const r of restored) {
+      if (r.mesh.geometry !== r.geo) r.mesh.geometry.dispose()
+      r.mesh.geometry = r.geo
+      r.mesh.visible = r.vis
+    }
+  }
+}
+
 function HeroSpeciesGroup({
-  species, places, timeMode, onLoaded
+  species, places, timeMode, clearance, onLoaded
 }: {
   species: 'oak' | 'sakura'
   places: Placement[]
   timeMode: Daylight
+  clearance?: Plane
   onLoaded: () => void
 }) {
   const gltf = useLoader(GLTFLoader, `/models/vegetation/hero_${species}_ultra.glb`)
@@ -379,6 +440,7 @@ function HeroSpeciesGroup({
             bumpScale: 0.045,
             roughness: 0.90,
             metalness: 0.0,
+            clippingPlanes: clearance ? [clearance] : undefined,
           })
           o.material = mat
           o.name = `HeroBark_${species}_${i}`
@@ -386,12 +448,16 @@ function HeroSpeciesGroup({
       })
       return clone
     })
-  }, [gltf, places, species, barkMaps])
+  }, [gltf, places, species, barkMaps, clearance])
 
   const { mat, depthMat } = useMemo(
     () => makeLivingFoliageMaterials(species, timeUniform.current, sunUniform.current, sunColUniform.current),
     [species]
   )
+  useEffect(() => {
+    mat.clippingPlanes = clearance ? [clearance] : null
+    mat.needsUpdate = true
+  }, [mat, clearance])
   const sprigGeo = useMemo(buildSprigGeometry, [])
 
   useEffect(() => {
@@ -489,17 +555,29 @@ function HeroSpeciesGroup({
   )
 }
 
-export function UltraTrees({ time, onReady }: { time: Daylight; onReady?: () => void }) {
+export function UltraTrees({
+  time, baseRoot, clearance, onReady
+}: {
+  time: Daylight
+  baseRoot?: Object3D
+  clearance?: Plane
+  onReady?: () => void
+}) {
   const readyCount = useRef(0)
   const markReady = useMemo(() => () => {
     readyCount.current++
     if (readyCount.current >= 2) onReady?.()
   }, [onReady])
 
+  useEffect(() => {
+    if (!baseRoot) return
+    return filterLegacyTreeMeshes(baseRoot)
+  }, [baseRoot])
+
   return (
     <>
-      <HeroSpeciesGroup species="oak" places={OAK_PLACES} timeMode={time} onLoaded={markReady} />
-      <HeroSpeciesGroup species="sakura" places={SAKURA_PLACES} timeMode={time} onLoaded={markReady} />
+      <HeroSpeciesGroup species="oak" places={OAK_PLACES} timeMode={time} clearance={clearance} onLoaded={markReady} />
+      <HeroSpeciesGroup species="sakura" places={SAKURA_PLACES} timeMode={time} clearance={clearance} onLoaded={markReady} />
     </>
   )
 }

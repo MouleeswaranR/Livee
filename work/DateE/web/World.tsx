@@ -1,9 +1,10 @@
 import { Canvas,useFrame,useThree,invalidate } from '@react-three/fiber'
-import { useEffect,useMemo,useRef } from 'react'
-import { PCFSoftShadowMap, SRGBColorSpace, NoToneMapping } from 'three'
+import { useEffect,useMemo,useRef,useState } from 'react'
+import { PCFSoftShadowMap, SRGBColorSpace, NoToneMapping, Plane } from 'three'
 import { move } from '../shared/scene'
-import { BlenderPlaza } from './BlenderPlaza'
-import {atBloom,bloomVisitor} from './bloomVisitor'
+import { BlenderPlaza,clearPlazaLoad } from './BlenderPlaza'
+import {clearPlazaDistance,followDistance} from './plazaCamera'
+import {bloomVisitor} from './bloomVisitor'
 import { useVisit } from './session'
 
 import { controls } from './controls'
@@ -11,12 +12,14 @@ import { readAvatar } from './draft'
 import {streetMove,districts} from '../shared/streets'
 import { frameBloom,createHeading, angleDiff, placeBehindCamera, stepAngle } from './camera'
 const dirs:Record<string,string>={w:'up',a:'left',s:'down',d:'right',arrowup:'up',arrowleft:'left',arrowdown:'down',arrowright:'right'}
-function Stage(){
+function Stage({attempt,onFailure}:{attempt:number;onFailure:()=>void}){
   const canvas=useThree(state=>state.gl.domElement)
   const scene=useVisit(s=>s.scene)
   const player=useMemo(()=>bloomVisitor(readAvatar()),[])
   const stride=useRef(0)
   const camYaw=useRef(0)
+  const boom=useRef(0)
+  const view=useMemo(()=>({trees:[],foliage:new Plane()}),[])
   const heading=useMemo(createHeading,[])
   useEffect(()=>{
     controls.redraw=invalidate
@@ -69,7 +72,7 @@ function Stage(){
     }
     const distanceWalked=Math.hypot(point.x-position.x,point.z-position.z)
     stride.current+=distanceWalked*2.25
-    const lift=player.animate(stride.current,distanceWalked>.0001&&!reduced,atBloom(point.x,point.z,scene.entrance.x))
+    const lift=player.animate(stride.current,distanceWalked>.0001&&!reduced,true)
     player.body.position.set(point.x,.03+lift,point.z)
     const indoors=point.z< -3.83&&Math.abs(point.x-scene.entrance.x)<5
     if(indoors)player.body.position.y+=.14
@@ -78,10 +81,29 @@ function Stage(){
     if(Math.abs(angleDiff(targetYaw,camYaw.current))>.002)invalidate()
     canvas.dataset.yaw=targetYaw.toFixed(3)
     canvas.dataset.camYaw=camYaw.current.toFixed(3)
-    const distance=indoors?4.4:mobile?7.4:5.8
+    const preferred=indoors?4.4:mobile?7.4:5.8
     const eyeH=indoors?3.0:mobile?4.1:3.3
     const lookH=indoors?1.05:mobile?1.75:1.55
-    placeBehindCamera(camera,point.x,indoors?.14:0,point.z,camYaw.current,distance,eyeH,3.6,lookH)
+    const clear=indoors?preferred:clearPlazaDistance(scene,view.trees,point,camYaw.current,preferred,eyeH)
+    const distance=boom.current=followDistance(boom.current,clear,dt,reduced)
+    if(distance<clear)invalidate()
+    const fraction=distance/preferred
+    // Trim foreground branches up to the avatar, including leaves extending
+    // past their planter. Keep the same plane attached through camera turns.
+    const plane=view.foliage
+    plane.normal.set(-Math.sin(camYaw.current),0,-Math.cos(camYaw.current))
+    plane.constant=distance*.1-.18-plane.normal.x*point.x-plane.normal.z*point.z
+    // Raise the view and widen the field of view as the camera moves in.
+    // At the normal follow distance the original composition is unchanged.
+    const close=indoors?0:Math.max(0,1-distance/3.8)
+    const zoom=1-.46*close
+    if(camera.zoom!==zoom){
+      camera.zoom=zoom
+      camera.updateProjectionMatrix()
+    }
+    canvas.dataset.cameraDistance=distance.toFixed(2)
+    placeBehindCamera(camera,point.x,indoors?.14:0,point.z,camYaw.current,distance,
+      2.48+(eyeH-2.48)*fraction,3.6*fraction*fraction+.24*close,1.16+(lookH-1.16)*fraction)
     frameBloom(camera,point.x,point.z,scene.entrance.x)
   })
   return <>
@@ -90,14 +112,16 @@ function Stage(){
     <directionalLight position={[-11,14,6]} intensity={2.12} color="#ffebca" castShadow
       shadow-mapSize={[2048,2048]} shadow-normalBias={.025} shadow-bias={-.00025}
       shadow-camera-left={-17} shadow-camera-right={17} shadow-camera-top={17} shadow-camera-bottom={-17}/>
-    <BlenderPlaza scene={scene}/>
+    <BlenderPlaza key={attempt} scene={scene} view={view} onFailure={onFailure}/>
     <primitive object={player.body}/>
   </>
 }
 export default function World(){
+  const [failed,setFailed]=useState(false)
+  const [attempt,retry]=useState(0)
   const drag=useRef<number|null>(null)
   const dragBase=useRef(0)
-  return <div className="world" aria-label="Walkable 3D plaza"
+  return <><div className="world" aria-label="Walkable 3D plaza"
     onPointerDown={e=>{drag.current=e.clientX;dragBase.current=Number(e.currentTarget.querySelector('canvas')?.dataset.yaw)||0;e.currentTarget.setPointerCapture(e.pointerId)}}
     onLostPointerCapture={()=>drag.current=null}
     onPointerMove={e=>{
@@ -106,9 +130,15 @@ export default function World(){
       invalidate()
     }}>
     <Canvas frameloop="demand" camera={{fov:49,near:.08,far:100}} dpr={[1,1.5]}
-      shadows={{type:PCFSoftShadowMap}} gl={{toneMapping:NoToneMapping,outputColorSpace:SRGBColorSpace,antialias:true}}
+      shadows={{type:PCFSoftShadowMap}} gl={{localClippingEnabled:true,toneMapping:NoToneMapping,outputColorSpace:SRGBColorSpace,antialias:true}}
       onCreated={({gl})=>{if(import.meta.env.PROD)gl.debug.checkShaderErrors=false}}>
-      <Stage/>
+      <Stage attempt={attempt} onFailure={()=>setFailed(true)}/>
     </Canvas>
   </div>
+  {failed&&<button className="plaza-retry" onClick={()=>{
+    clearPlazaLoad()
+    setFailed(false)
+    retry(n=>n+1)
+  }}>Retry detailed plaza</button>}
+  </>
 }

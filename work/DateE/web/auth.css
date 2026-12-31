@@ -372,6 +372,7 @@
 .auth-submit:hover:not(:disabled) {
   transform: translateY(-2px);
   filter: brightness(1.04);
+  color: #ffffff;
   box-shadow: 0 14px 28px -8px #b42646aa;
 }
 
