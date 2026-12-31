@@ -12,8 +12,13 @@ import { applyGltfFloorMesh } from './floors'
 import { upgradeGrassMaterial } from './GrassField'
 import type { Point,Scene } from '../shared/scene'
 import {plazaTrunks} from './plazaCamera'
+import {isDesktopApp,readStreetQuality} from './desktop'
 
 const UltraTrees=lazy(()=>import('./UltraTrees').then(m=>({default:m.UltraTrees})))
+const PlazaSurroundings=lazy(()=>import('./PlazaSurroundings').then(m=>({default:m.PlazaSurroundings})))
+const UltraBloom=lazy(()=>import('./UltraBloom').then(m=>({default:m.UltraBloom})))
+const UltraPlazaSurroundings=lazy(()=>import('./UltraPlazaSurroundings').then(m=>({default:m.UltraPlazaSurroundings})))
+const UltraEffects=lazy(()=>import('./UltraEffects').then(m=>({default:m.UltraEffects})))
 
 type PlazaView={trees:Point[];foliage:Plane}
 
@@ -96,11 +101,12 @@ export function bloomSign(){
 
 function Exported({scene,cafe,bloom,view}:{scene:Scene;cafe:boolean;bloom:boolean;view?:PlazaView}){
   const gl=useThree(s=>s.gl)
+  const ultra=useMemo(()=>!cafe&&isDesktopApp()&&readStreetQuality()==='ultra',[cafe])
   const file=useLoader(CityLoader,cafe&&!bloom?cafeUrl:centralUrl)
   const model=useMemo(()=>stageModel(file.scene,true,cafe?'cafe':'d01_central'),[file,cafe])
   const trees=useMemo(()=>view?plazaTrunks(model.root,scene.entrance.x-2):[],[model,scene.entrance.x,view])
   useLayoutEffect(()=>{if(view)view.trees=trees},[view,trees])
-  const cut=useMemo(()=>bloomCutaway(model,bloom),[model,bloom])
+  const cut=useMemo(()=>!ultra?bloomCutaway(model,bloom):null,[model,bloom,ultra])
   useLayoutEffect(()=>{
     if(!view)return
     for(const m of model.materials){
@@ -121,19 +127,32 @@ function Exported({scene,cafe,bloom,view}:{scene:Scene;cafe:boolean;bloom:boolea
     }
   },[gl,cafe,model,bloom])
   useFrame(({camera})=>{
+    if(ultra)return
     const {position}=useVisit.getState()
     const inside=cafe||(position.z< -3.83&&Math.abs(position.x-scene.entrance.x)<5)
     const hide=cafe?!bloom:cutBloomFront(inside,position.z,camera.position.z)
-    cut(hide)
+    cut?.(hide)
     sign.visible=!hide
   })
   // Public scene origins vary by seed. Keep both window seats on their server anchors.
   return <group position={[scene.entrance.x-2,0,0]}>
     <primitive object={model.root}/>
-    {!cafe&&<ModelFallback fallback={null}><Suspense fallback={null}><UltraTrees time="Dusk" baseRoot={model.root} clearance={view?.foliage}/></Suspense></ModelFallback>}
-    {bloom?<Bloom front={sign} lit={false} seated={cafe}/>:<primitive object={sign}/>}
-    <pointLight position={[-.7,3,-6]} color="#ffce96" intensity={7} distance={10}/>
-    <pointLight position={[4.8,3,-8.8]} color="#ffdfa8" intensity={8} distance={10}/>
+    {!cafe&&(ultra
+      ?<ModelFallback fallback={null}><Suspense fallback={null}>
+        <UltraBloom time="Dusk" baseRoot={model.root} getPlayerPos={()=>useVisit.getState().position}/>
+        <UltraTrees time="Dusk" baseRoot={model.root} clearance={view?.foliage}/>
+        <UltraPlazaSurroundings time="Dusk" baseRoot={model.root}/>
+        <UltraEffects/>
+      </Suspense></ModelFallback>
+      :<ModelFallback fallback={null}><Suspense fallback={null}>
+        <UltraTrees time="Dusk" baseRoot={model.root} clearance={view?.foliage}/>
+        <PlazaSurroundings time="Dusk" baseRoot={model.root}/>
+      </Suspense></ModelFallback>)}
+    {!ultra&&(bloom?<Bloom front={sign} lit={false} seated={cafe}/>:<primitive object={sign}/>)}
+    {!ultra&&<>
+      <pointLight position={[-.7,3,-6]} color="#ffce96" intensity={7} distance={10}/>
+      <pointLight position={[4.8,3,-8.8]} color="#ffdfa8" intensity={8} distance={10}/>
+    </>}
   </group>
 }
 

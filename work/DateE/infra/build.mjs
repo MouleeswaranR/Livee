@@ -14,6 +14,7 @@ function AuthEmailHook(ctx, logger, nk, data) { return DateE.authEmail(ctx, logg
 function AuthGoogleHook(ctx, logger, nk, data) { return DateE.authGoogle(ctx, logger, nk, data); }
 function AuthCustomHook(ctx, logger, nk, data) { return DateE.authCustom(ctx, logger, nk, data); }
 function CafeRpc(ctx, logger, nk, payload) { return DateE.cafe(ctx, logger, nk, payload); }
+function CityPresenceRpc(ctx, logger, nk, payload) { return DateE.cityPresenceRpc(ctx, logger, nk, payload); }
 function LifeRpc(ctx, logger, nk, payload) { return DateE.life(ctx, logger, nk, payload); }
 function RelRpc(ctx, logger, nk, payload) { return DateE.relationship(ctx, logger, nk, payload); }
 function Home8Rpc(ctx, logger, nk, payload) { return DateE.sharedHome(ctx, logger, nk, payload); }
@@ -29,6 +30,13 @@ function CafeLeave(ctx, logger, nk, dispatcher, tick, state, presences) { return
 function CafeLoop(ctx, logger, nk, dispatcher, tick, state, messages) { return DateE.cafeMatch.matchLoop(ctx, logger, nk, dispatcher, tick, state, messages); }
 function CafeTerminate(ctx, logger, nk, dispatcher, tick, state, graceSeconds) { return DateE.cafeMatch.matchTerminate(ctx, logger, nk, dispatcher, tick, state, graceSeconds); }
 function CafeSignal(ctx, logger, nk, dispatcher, tick, state, data) { return DateE.cafeMatch.matchSignal(ctx, logger, nk, dispatcher, tick, state, data); }
+function CityInit(ctx, logger, nk, params) { return DateE.cityMatch.matchInit(ctx, logger, nk, params); }
+function CityJoinAttempt(ctx, logger, nk, dispatcher, tick, state, presence, metadata) { return DateE.cityMatch.matchJoinAttempt(ctx, logger, nk, dispatcher, tick, state, presence, metadata); }
+function CityJoin(ctx, logger, nk, dispatcher, tick, state, presences) { return DateE.cityMatch.matchJoin(ctx, logger, nk, dispatcher, tick, state, presences); }
+function CityLeave(ctx, logger, nk, dispatcher, tick, state, presences) { return DateE.cityMatch.matchLeave(ctx, logger, nk, dispatcher, tick, state, presences); }
+function CityLoop(ctx, logger, nk, dispatcher, tick, state, messages) { return DateE.cityMatch.matchLoop(ctx, logger, nk, dispatcher, tick, state, messages); }
+function CityTerminate(ctx, logger, nk, dispatcher, tick, state, graceSeconds) { return DateE.cityMatch.matchTerminate(ctx, logger, nk, dispatcher, tick, state, graceSeconds); }
+function CitySignal(ctx, logger, nk, dispatcher, tick, state, data) { return DateE.cityMatch.matchSignal(ctx, logger, nk, dispatcher, tick, state, data); }
 function MatchJoinGuard(ctx, logger, nk, envelope) {
   if (!envelope || !envelope.matchJoin || !envelope.matchJoin.matchId || envelope.matchJoin.token) {
     throw { code: 7, message: "Use the private DateE interface." };
@@ -45,6 +53,7 @@ function InitModule(ctx, logger, nk, initializer) {
   initializer.registerRpc("access_v2", AccessRpc);
   initializer.registerRpc("operator_v2", OperatorRpc);
   initializer.registerRpc("cafe_v3", CafeRpc);
+  initializer.registerRpc("city_v1", CityPresenceRpc);
   initializer.registerRpc("life_v6", LifeRpc);
   initializer.registerRpc("rel_v7", RelRpc);
   initializer.registerRpc("home8_v8", Home8Rpc);
@@ -61,6 +70,15 @@ function InitModule(ctx, logger, nk, initializer) {
     matchLoop: CafeLoop,
     matchTerminate: CafeTerminate,
     matchSignal: CafeSignal
+  });
+  initializer.registerMatch("city_v1", {
+    matchInit: CityInit,
+    matchJoinAttempt: CityJoinAttempt,
+    matchJoin: CityJoin,
+    matchLeave: CityLeave,
+    matchLoop: CityLoop,
+    matchTerminate: CityTerminate,
+    matchSignal: CitySignal
   });
   initializer.registerBeforeGetUsers(DisabledRoute);
   initializer.registerBeforeDeleteAccount(DisabledRoute);

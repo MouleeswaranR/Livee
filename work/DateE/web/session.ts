@@ -236,6 +236,7 @@ export async function accountRpc<T=Result>(input:Record<string,unknown>,route='r
 }
 export const access=(input:Record<string,unknown>)=>accountRpc(input,'access_v2')
 export const cafeRpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'cafe_v3')
+export const cityRpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'city_v1')
 export const lifeRpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'life_v6')
 export const relRpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'rel_v7')
 export const home8Rpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'home8_v8')

@@ -18,6 +18,7 @@ import {scanSurface} from './heritage'
 import {Patio} from './Patio'
 import {Pad} from './main'
 import {CityBlocks} from './Blocks'
+import {CityPlayers,CityPresenceBadge} from './CityPlayers'
 import {bloomVisitor} from './bloomVisitor'
 import {controls} from './controls'
 import {readAvatar,webGL} from './draft'
@@ -28,8 +29,13 @@ import {StreetLife} from './StreetLife'
 import {cutBloomFront,frameBloom,createHeading,placeBehindCamera,stepAngle} from './camera'
 import {ProceduralEnv,StreetAtmosphere,getContactShadowTexture} from './Atmosphere'
 import {CanopyLayer,RealisticSunsetSky} from './PetShelterRealism'
+import {isDesktopApp,readStreetQuality,writeStreetQuality,type StreetQuality} from './desktop'
 
 const UltraTrees=lazy(()=>import('./UltraTrees').then(m=>({default:m.UltraTrees})))
+const PlazaSurroundings=lazy(()=>import('./PlazaSurroundings').then(m=>({default:m.PlazaSurroundings})))
+const UltraBloom=lazy(()=>import('./UltraBloom').then(m=>({default:m.UltraBloom})))
+const UltraPlazaSurroundings=lazy(()=>import('./UltraPlazaSurroundings').then(m=>({default:m.UltraPlazaSurroundings})))
+const UltraEffects=lazy(()=>import('./UltraEffects').then(m=>({default:m.UltraEffects})))
 
 const names=['Central Plaza','Residential','Entertainment','Nature','Coastal','Educational','Business','Creative','Wedding Island','Adventure','Community','Fantasy']
 const title=(d:District)=>names[districts.indexOf(d)]
@@ -40,13 +46,13 @@ function DistrictPreview({d}:{d:District}){
   return <group position={[d[1],0,d[2]]}><CityBlocks index={districts.indexOf(d)} mini preview/></group>
 }
 
-function Neighborhood({d,position,low,active,time}:{time:Daylight;d:District;position:Point;low:boolean;active:boolean}){
+function Neighborhood({d,position,low,ultra,active,time}:{time:Daylight;d:District;position:Point;low:boolean;ultra:boolean;active:boolean}){
   if(d[0]==='d12_fantasy')return <group position={[d[1],0,d[2]]}>
     <Fantasy active={active} low={low}/>
     <CityBlocks index={11} mini={!active} detailed={active&&!low}/>
     {active&&<StreetLife id={d[0]} low={low}/>}
   </group>
-  return <LocalModel time={time} d={d} position={position} low={low} active={active}/>
+  return <LocalModel time={time} d={d} position={position} low={low} ultra={ultra} active={active}/>
 }
 
 function Fantasy({active,low}:{active:boolean;low:boolean}){
@@ -67,8 +73,9 @@ function Fantasy({active,low}:{active:boolean;low:boolean}){
   </>
 }
 
-function LocalModel({d,position,low,active,time}:{time:Daylight;d:District;position:Point;low:boolean;active:boolean}){
+function LocalModel({d,position,low,ultra,active,time}:{time:Daylight;d:District;position:Point;low:boolean;ultra:boolean;active:boolean}){
   const [id,x,z]=d
+  const useUltra=ultra&&id==='d01_central'&&active&&!low
   const glow=daylight[time].glow, light=daylight[time].ambient/1.25
   const file=useLoader(CityLoader,'/models/districts/'+id+'.glb')
   const model=useMemo(()=>{
@@ -90,9 +97,9 @@ function LocalModel({d,position,low,active,time}:{time:Daylight;d:District;posit
       m.clipShadows=true
     }
   },[model,id,x,z])
-  const cut=useMemo(()=>id==='d01_central'?bloomCutaway(model,active&&!low):null,[model,id,active,low])
+  const cut=useMemo(()=>id==='d01_central'&&!useUltra?bloomCutaway(model,active&&!low):null,[model,id,active,low,useUltra])
   const ready=usePreparedDistrict(model)
-  const sign=useMemo(()=>id==='d01_central'?(low||!active?bloomSign():bloomFront()):null,[id,low,active])
+  const sign=useMemo(()=>id==='d01_central'&&!useUltra?(low||!active?bloomSign():bloomFront()):null,[id,low,active,useUltra])
   const wheel=useMemo(()=>model.root.getObjectByName('FW_WHEEL_PIVOT'),[model])
   const reduced=useVisit(s=>s.reduced)
   useEffect(()=>{
@@ -118,25 +125,52 @@ function LocalModel({d,position,low,active,time}:{time:Daylight;d:District;posit
     {active&&<StreetLife light={light} glow={glow} id={id} low={low} fixedLights/>}
     {active&&<StreetAtmosphere glow={glow} id={id} low={low}/>}
     {active&&!low&&(id==='d01_central'
-      ?<ModelFallback fallback={null}><Suspense fallback={null}><UltraTrees time={time} baseRoot={model.root}/></Suspense></ModelFallback>
+      ?(useUltra
+        ?<ModelFallback fallback={null}><Suspense fallback={null}>
+          <UltraBloom time={time} baseRoot={model.root} playerPos={position}/>
+          <UltraTrees time={time} baseRoot={model.root}/>
+          <UltraPlazaSurroundings time={time} baseRoot={model.root}/>
+        </Suspense></ModelFallback>
+        :<ModelFallback fallback={null}><Suspense fallback={null}>
+          <UltraTrees time={time} baseRoot={model.root}/>
+          <PlazaSurroundings time={time} baseRoot={model.root}/>
+        </Suspense></ModelFallback>)
       :<CanopyLayer light={light} root={model.root}/>)}
   </group>
 }
 
-function Resolution({economy,low}:{economy:boolean;low:boolean}){
+function Resolution({economy,low,ultra}:{economy:boolean;low:boolean;ultra:boolean}){
   const setDpr=useThree(s=>s.setDpr)
   const gl=useThree(s=>s.gl)
   useEffect(()=>{
-    setDpr(economy?.8:low?1:[1,1.5])
+    setDpr(economy?.8:low?1:ultra?[1,2]:[1,1.5])
     gl.domElement.dataset.adaptive=String(economy)
-  },[economy,low,setDpr,gl])
+    gl.domElement.dataset.quality=low?'low':ultra?'ultra':'full'
+  },[economy,low,ultra,setDpr,gl])
   return null
 }
 
-function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{current:Survey|null};time:Daylight;start:District;entry:string;goal?:WalkGoal;finish:(message:string)=>void;low:boolean;onChange:(d:District,link:string)=>void}){
+function readWalkEntry(start:District):{x:number;z:number;yaw:number}|null{
+  if(start[0]!=='d01_central')return null
+  try{
+    const raw=sessionStorage.getItem('datee.walkEntry')
+    if(!raw)return null
+    const p=JSON.parse(raw) as Partial<{x:number;z:number;yaw:number}>
+    if(typeof p.x!=='number'||typeof p.z!=='number'||typeof p.yaw!=='number')return null
+    if(!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isFinite(p.yaw))return null
+    if(Math.abs(p.x)>48||Math.abs(p.z)>48)return null
+    return {x:p.x,z:p.z,yaw:p.yaw}
+  }catch{return null}
+}
+
+function Journey({start,entry,low,ultra,onChange,goal,finish,time,survey}:{survey:{current:Survey|null};time:Daylight;start:District;entry:string;goal?:WalkGoal;finish:(message:string)=>void;low:boolean;ultra:boolean;onChange:(d:District,link:string)=>void}){
+  const handoff=useMemo(()=>readWalkEntry(start),[start])
+  useEffect(()=>{
+    if(handoff)try{sessionStorage.removeItem('datee.walkEntry')}catch{/* storage optional */}
+  },[handoff])
   const player=useMemo(()=>bloomVisitor(readAvatar()),[])
   const offset=start[0]==='d12_fantasy'?(entry==='f_space'?36:entry==='f_forest'?-36:0):entry==='meadow'?26:start[3]
-  const pos=useRef({x:start[1]+offset,z:start[2]+start[4]})
+  const pos=useRef({x:handoff?handoff.x:start[1]+offset,z:handoff?handoff.z:start[2]+start[4]})
   const route=useRef<Point[]>([])
   const [visible,show]=useState<readonly District[]>([start])
   const checked=useRef({x:Infinity,z:Infinity,low})
@@ -155,7 +189,8 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
   },[goal,blocks,finish])
   const previous=useRef('')
   const gait=useRef(0)
-  const camYaw=useRef(0)
+  const walkingRef=useRef(false)
+  const camYaw=useRef(handoff?handoff.yaw:0)
   const heading=useMemo(createHeading,[])
   const zoom=useRef(0)
   const shadowFrame=useRef(0)
@@ -179,7 +214,8 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
     const stop=()=>controls.keys.clear()
     const redraw=controls.redraw
     controls.redraw=()=>{}
-    controls.yaw=0
+    controls.yaw=handoff?handoff.yaw:0
+    if(handoff){player.body.rotation.y=handoff.yaw;heading(0,0,handoff.yaw)}
     window.addEventListener('keydown',key)
     window.addEventListener('keyup',key)
     window.addEventListener('blur',stop)
@@ -244,6 +280,7 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
     const x=p.x-cx,z=p.z-cz,y=Math.max(.024,floorAt(id,x,z))
     const inside=id==='d01_central'&&y>.1
     const travel=Math.hypot(p.x-beforeX,p.z-beforeZ)
+    walkingRef.current=travel>.0001
     gait.current+=Math.min(.65,travel*2.25)
     const lift=player.animate(gait.current,travel>.0001&&!reduced,!low)
     player.body.position.set(p.x,y+.035+lift,p.z)
@@ -274,7 +311,7 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
     if(previous.current!==id+link){previous.current=id+link;onChange(d,link)}
   })
   return <>
-    <primitive object={sun} color={sky.key} intensity={sky.power} castShadow={!low} shadow-mapSize={[1024,1024]} shadow-radius={2.8} shadow-normalBias={.026} shadow-bias={-.0002}
+    <primitive object={sun} color={sky.key} intensity={sky.power} castShadow={!low} shadow-mapSize={[ultra?2048:1024,ultra?2048:1024]} shadow-radius={ultra?3.2:2.8} shadow-normalBias={.026} shadow-bias={-.0002}
       shadow-camera-left={-18} shadow-camera-right={18} shadow-camera-top={18} shadow-camera-bottom={-18}/>
     <primitive object={sun.target}/>
     {/* Keep the same number of lights when crossing a district boundary.
@@ -284,10 +321,15 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
         color={district[0]==='d11_community'?'#ffc87d':'#ffca8e'}
         intensity={district[0]==='d11_community'?6:district===districts[0]?sky.glow*21:0}
         distance={district[0]==='d11_community'?9.5:7.3} decay={district[0]==='d11_community'?1.6:2}/>
-      <pointLight position={[2.65,2.97,-8.21]} intensity={district===districts[0]?17:0} distance={7} color="#ffd39a"/>
+      <pointLight position={[2.65,2.97,-8.21]} intensity={district===districts[0]&&!ultra?17:0} distance={7} color="#ffd39a"/>
     </>}
-    <Resolution economy={economy} low={low}/>
+    <Resolution economy={economy} low={low} ultra={ultra}/>
     <CityBlocks/>
+    <CityPlayers reduced={reduced} getPose={()=>{
+      const p=pos.current
+      const d=districtAt(p)
+      return {x:p.x,y:Math.max(0,floorAt(d[0],p.x-d[1],p.z-d[2])),z:p.z,yaw:player.body.rotation.y,walking:walkingRef.current}
+    }}/>
     <primitive object={player.body}/>
     {district===districts[0]&&!low&&<ModelFallback fallback={null}><Suspense fallback={null}><Patio/></Suspense></ModelFallback>}
     <mesh ref={avatarAoRef} position={[pos.current.x,0.016,pos.current.z]} rotation={[-Math.PI/2,0,0]}>
@@ -295,8 +337,9 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
       <meshBasicMaterial map={avatarAoTex} transparent depthWrite={false} opacity={0.95}/>
     </mesh>
     {visible.map(v=><ModelFallback key={v[0]} fallback={<DistrictPreview d={v}/>}>
-      <Suspense fallback={<DistrictPreview d={v}/>}><Neighborhood time={time} d={v} active={v===district} position={pos.current} low={low}/></Suspense>
+      <Suspense fallback={<DistrictPreview d={v}/>}><Neighborhood key={v[0]==='d01_central'?`${v[0]}-${ultra?'u':low?'l':'f'}`:v[0]} time={time} d={v} active={v===district} position={pos.current} low={low} ultra={ultra}/></Suspense>
     </ModelFallback>)}
+    {ultra&&district[0]==='d01_central'&&<ModelFallback fallback={null}><Suspense fallback={null}><UltraEffects/></Suspense></ModelFallback>}
   </>
 }
 
@@ -311,7 +354,10 @@ export default function CityWalk({route}:{route:string}){
   const [trip,newTrip]=useState(0)
   const [link,setLink]=useState('')
   const [available]=useState(webGL)
-  const [low,setLow]=useState(()=>localStorage.streetQuality?localStorage.streetQuality==='low':window.innerWidth<700)
+  const desktop=useMemo(isDesktopApp,[])
+  const [quality,setQuality]=useState<StreetQuality>(readStreetQuality)
+  const low=quality==='low'
+  const ultra=desktop&&quality==='ultra'
   const [time,setTime]=useState(()=>readDaylight(localStorage.streetLight))
   const sky=daylight[time]
   const drag=useRef<number|null>(null)
@@ -322,7 +368,7 @@ export default function CityWalk({route}:{route:string}){
     <div className="world" onPointerDown={e=>{drag.current=e.clientX;dragBase.current=Number(e.currentTarget.querySelector('canvas')?.dataset.yaw)||0;e.currentTarget.setPointerCapture(e.pointerId)}}
       onLostPointerCapture={()=>drag.current=null}
       onPointerMove={e=>{if(drag.current!==null){controls.yaw=dragBase.current-(e.clientX-drag.current)*.006}}}>
-      <Canvas dpr={low?1:[1,1.5]} shadows={{type:PCFSoftShadowMap}} camera={{near:.08,far:240,fov:50}}
+      <Canvas dpr={low?1:ultra?[1,2]:[1,1.5]} shadows={{type:PCFSoftShadowMap}} camera={{near:.08,far:240,fov:50}}
         gl={{localClippingEnabled:true,toneMapping:ACESFilmicToneMapping,toneMappingExposure:0.95,antialias:!low,powerPreference:'high-performance'}}
         onCreated={({gl})=>{if(import.meta.env.PROD)gl.debug.checkShaderErrors=false}}>
         <color attach="background" args={[sky.horizon]}/>
@@ -330,7 +376,7 @@ export default function CityWalk({route}:{route:string}){
         <hemisphereLight intensity={sky.ambient} color={sky.fill} groundColor={sky.ground}/>
         {!low&&<><RealisticSunsetSky time={time}/><ProceduralEnv time={time} photographic/></>}
 
-        <Suspense fallback={null}><Journey survey={survey} time={time} key={trip} start={start} entry={entry} goal={goal} finish={finish} low={low} onChange={(d,l)=>{setCurrent(d);setLink(l)}}/></Suspense>
+        <Suspense fallback={null}><Journey survey={survey} time={time} key={trip} start={start} entry={entry} goal={goal} finish={finish} low={low} ultra={ultra} onChange={(d,l)=>{setCurrent(d);setLink(l)}}/></Suspense>
       </Canvas>
     </div>
     <div className="street-bar">
@@ -369,7 +415,12 @@ export default function CityWalk({route}:{route:string}){
           {Object.keys(daylight).map(m=><option key={m}>{m}</option>)}
         </select>
       </label>
-      <button onClick={()=>{const nextLow=!low;localStorage.streetQuality=nextLow?'low':'full';setLow(nextLow)}} aria-pressed={low}>Low graphics</button>
+      <button onClick={()=>{const next=writeStreetQuality(low?'full':'low');setQuality(next)}} aria-pressed={low}>Low graphics</button>
+      {desktop&&<>
+        <button onClick={()=>setQuality(writeStreetQuality('full'))} aria-pressed={quality==='full'}>Full</button>
+        <button onClick={()=>setQuality(writeStreetQuality('ultra'))} aria-pressed={ultra}>Ultra</button>
+      </>}
+      <CityPresenceBadge/>
     </div>
     <Pad/>
     <div className="street-actions">
