@@ -1,8 +1,10 @@
 import { Canvas,useFrame,useThree,invalidate } from '@react-three/fiber'
 import { useEffect,useMemo,useRef,useState } from 'react'
-import { PCFSoftShadowMap, SRGBColorSpace, NoToneMapping, Plane } from 'three'
-import { move } from '../shared/scene'
+import { PCFSoftShadowMap, SRGBColorSpace, NoToneMapping, ACESFilmicToneMapping, Plane } from 'three'
+import { bounds, move, radius } from '../shared/scene'
 import { BlenderPlaza,clearPlazaLoad } from './BlenderPlaza'
+import { CityBlocks } from './Blocks'
+import { CityPlayers, CityPresenceBadge } from './CityPlayers'
 import {clearPlazaDistance,followDistance} from './plazaCamera'
 import {bloomVisitor} from './bloomVisitor'
 import { useVisit } from './session'
@@ -11,14 +13,18 @@ import { controls } from './controls'
 import { readAvatar } from './draft'
 import {streetMove,districts} from '../shared/streets'
 import { frameBloom,createHeading, angleDiff, placeBehindCamera, stepAngle } from './camera'
+import { isDesktopApp, readStreetQuality } from './desktop'
 const dirs:Record<string,string>={w:'up',a:'left',s:'down',d:'right',arrowup:'up',arrowleft:'left',arrowdown:'down',arrowright:'right'}
-function Stage({attempt,onFailure}:{attempt:number;onFailure:()=>void}){
+function Stage({attempt,onFailure,onEdge}:{attempt:number;onFailure:()=>void;onEdge:(edge:boolean)=>void}){
   const canvas=useThree(state=>state.gl.domElement)
   const scene=useVisit(s=>s.scene)
   const player=useMemo(()=>bloomVisitor(readAvatar()),[])
   const stride=useRef(0)
   const camYaw=useRef(0)
   const boom=useRef(0)
+  const walkingRef=useRef(false)
+  const edgeRef=useRef(false)
+  const leavingRef=useRef(false)
   const view=useMemo(()=>({trees:[],foliage:new Plane()}),[])
   const heading=useMemo(createHeading,[])
   useEffect(()=>{
@@ -69,8 +75,17 @@ function Stage({attempt,onFailure}:{attempt:number;onFailure:()=>void}){
       point=move(scene,position,local.x+shift-position.x,local.z-position.z)
       useVisit.setState({position:point})
       invalidate()
+      // Walking straight through the south arch continues seamlessly into Walk city.
+      if(!leavingRef.current&&point.z>=bounds.front-radius-.06&&Math.abs(point.x-shift)<4.5&&-Math.cos(yaw)>.35){
+        leavingRef.current=true
+        try{sessionStorage.setItem('datee.walkEntry',JSON.stringify({x:point.x-shift,z:point.z,yaw}))}catch{/* storage optional */}
+        location.hash='walk/d01_central'
+      }
     }
+    const atEdge=point.z>=bounds.front-radius-1.1||Math.abs(point.x)>=bounds.right-radius-1.1
+    if(atEdge!==edgeRef.current){edgeRef.current=atEdge;onEdge(atEdge)}
     const distanceWalked=Math.hypot(point.x-position.x,point.z-position.z)
+    walkingRef.current=distanceWalked>.0001
     stride.current+=distanceWalked*2.25
     const lift=player.animate(stride.current,distanceWalked>.0001&&!reduced,true)
     player.body.position.set(point.x,.03+lift,point.z)
@@ -107,20 +122,29 @@ function Stage({attempt,onFailure}:{attempt:number;onFailure:()=>void}){
     frameBloom(camera,point.x,point.z,scene.entrance.x)
   })
   return <>
-    <fog attach="fog" args={['#ffd6bc',10,37]}/>
+    <fog attach="fog" args={['#ffd6bc',46,185]}/>
     <hemisphereLight intensity={1.78} color="#ffefe5" groundColor="#ffc0ab"/>
     <directionalLight position={[-11,14,6]} intensity={2.12} color="#ffebca" castShadow
       shadow-mapSize={[2048,2048]} shadow-normalBias={.025} shadow-bias={-.00025}
       shadow-camera-left={-17} shadow-camera-right={17} shadow-camera-top={17} shadow-camera-bottom={-17}/>
+    <group position={[scene.entrance.x-2,0,0]}><CityBlocks mini exclude={0}/></group>
     <BlenderPlaza key={attempt} scene={scene} view={view} onFailure={onFailure}/>
+    <CityPlayers shiftX={scene.entrance.x-2} reduced={useVisit.getState().reduced} getPose={()=>{
+      const {position}=useVisit.getState()
+      const shift=scene.entrance.x-2
+      const indoors=position.z< -3.83&&Math.abs(position.x-scene.entrance.x)<5
+      return {x:position.x-shift,y:indoors?.14:0,z:position.z,yaw:player.body.rotation.y,walking:walkingRef.current}
+    }}/>
     <primitive object={player.body}/>
   </>
 }
 export default function World(){
   const [failed,setFailed]=useState(false)
   const [attempt,retry]=useState(0)
+  const [edge,setEdge]=useState(false)
   const drag=useRef<number|null>(null)
   const dragBase=useRef(0)
+  const ultra=useMemo(()=>isDesktopApp()&&readStreetQuality()==='ultra',[])
   return <><div className="world" aria-label="Walkable 3D plaza"
     onPointerDown={e=>{drag.current=e.clientX;dragBase.current=Number(e.currentTarget.querySelector('canvas')?.dataset.yaw)||0;e.currentTarget.setPointerCapture(e.pointerId)}}
     onLostPointerCapture={()=>drag.current=null}
@@ -129,12 +153,14 @@ export default function World(){
       controls.yaw=dragBase.current-(e.clientX-drag.current)*.006
       invalidate()
     }}>
-    <Canvas frameloop="demand" camera={{fov:49,near:.08,far:100}} dpr={[1,1.5]}
-      shadows={{type:PCFSoftShadowMap}} gl={{localClippingEnabled:true,toneMapping:NoToneMapping,outputColorSpace:SRGBColorSpace,antialias:true}}
+    <Canvas frameloop={ultra?'always':'demand'} camera={{fov:49,near:.08,far:240}} dpr={ultra?[1,2]:[1,1.5]}
+      shadows={{type:PCFSoftShadowMap}} gl={{localClippingEnabled:true,toneMapping:ultra?ACESFilmicToneMapping:NoToneMapping,outputColorSpace:SRGBColorSpace,antialias:true}}
       onCreated={({gl})=>{if(import.meta.env.PROD)gl.debug.checkShaderErrors=false}}>
-      <Stage attempt={attempt} onFailure={()=>setFailed(true)}/>
+      <Stage attempt={attempt} onFailure={()=>setFailed(true)} onEdge={setEdge}/>
     </Canvas>
   </div>
+  {edge&&<a className="plaza-continue" href="#walk/d01_central">Continue into Sunbeam City &rarr;</a>}
+  <CityPresenceBadge className="plaza-presence"/>
   {failed&&<button className="plaza-retry" onClick={()=>{
     clearPlazaLoad()
     setFailed(false)

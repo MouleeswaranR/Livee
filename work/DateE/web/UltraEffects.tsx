@@ -8,8 +8,8 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 
 /**
- * Desktop Ultra post-processing pipeline (zero extra npm dependencies):
- * Half-float HDR RenderPass -> GTAO crevice ambient occlusion -> gentle selective HDR Bloom -> ACES OutputPass.
+ * Desktop-Only Ultra post-processing pipeline (zero extra npm dependencies):
+ * Half-float HDR RenderPass -> patched GTAO crevice AO -> gentle selective HDR Bloom -> ACES OutputPass.
  * Uses non-MSAA target to avoid Intel UHD D3D11 depth-resolve seams inside GTAOPass.
  */
 export function UltraEffects() {
@@ -26,7 +26,7 @@ export function UltraEffects() {
     comp.addPass(new RenderPass(scene, camera))
 
     const gtao = new GTAOPass(scene, camera, w, h)
-    // Skip sprites, light shafts, glass, and alpha-cutout cards during GTAO's G-buffer normal pass
+    // Skip sprites, light shafts, glass, mist, and alpha-cutout cards during GTAO's G-buffer normal pass
     // so transparent billboards never stamp dark rectangular AO shadows across the frame.
     const gtaoInternal = gtao as unknown as {
       _visibilityCache: Object3D[]
@@ -66,7 +66,7 @@ export function UltraEffects() {
     comp.addPass(gtao)
 
     // High threshold so only HDR emissive bulbs, warm lanterns, and bright specular glints bloom softly.
-    const bloom = new UnrealBloomPass(new Vector2(w, h), 0.18, 0.35, 1.05)
+    const bloom = new UnrealBloomPass(new Vector2(w, h), 0.16, 0.34, 1.08)
     comp.addPass(bloom)
 
     comp.addPass(new OutputPass())

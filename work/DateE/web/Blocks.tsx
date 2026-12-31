@@ -196,7 +196,7 @@ export function blockModel(i:number,mini=false,detailed=false,landmarks=mini){
 }
 
 // A single joined street grid. The water and pier stay below the promenade.
-export function streetsModel(mini=false){
+export function streetsModel(mini=false,exclude?:number){
   const p=new Painter()
   for(const [i,[,x,z]] of districts.entries()){
     const id=districts[i][0]
@@ -253,7 +253,7 @@ export function streetsModel(mini=false){
         }
       }
     }
-    if(mini){
+    if(mini&&i!==exclude){
       const blocks=blockModel(i,true)
       blocks.position.set(x,0,z)
       p.group.add(blocks)
@@ -267,7 +267,7 @@ export function streetsModel(mini=false){
   }
   p.box('#347e89',56,-.5,233,760,.38,128)
   // A visible tree line bounds the town instead of a flat, empty green horizon.
-  for(let i=-1;i<=1;i+=2)for(let j=0;j<90;j++){
+  for(let i=-1;i<=1;i+=2)for(let j=0;j<94;j++){
     const h=6+j*11%7
     for(const [x,z] of [[-173+j*5,i*(172+j%4)],[56+i*(228+j%4),-172+j*4]]){
       p.part('cone',j%2?'#38664e':'#5d8343',x,h*.46,z,9,h,9)
@@ -277,8 +277,8 @@ export function streetsModel(mini=false){
   return p.finish()
 }
 
-export function CityBlocks({index,detailed=false,light=1,mini=false,preview=false}:{preview?:boolean;index?:number;detailed?:boolean;light?:number;mini?:boolean}){
-  const model=useMemo(()=>index===undefined?streetsModel():blockModel(index,mini,detailed,preview),[index,mini,detailed,preview])
+export function CityBlocks({index,detailed=false,light=1,mini=false,preview=false,exclude}:{exclude?:number;preview?:boolean;index?:number;detailed?:boolean;light?:number;mini?:boolean}){
+  const model=useMemo(()=>index===undefined?streetsModel(mini,exclude):blockModel(index,mini,detailed,preview),[index,mini,detailed,preview,exclude])
   useEffect(()=>()=>model.traverse(o=>{
     if(o instanceof InstancedMesh)o.dispose()
     if(o instanceof Mesh){
