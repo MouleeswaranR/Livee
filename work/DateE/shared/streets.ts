@@ -1,6 +1,7 @@
 import {props} from './scenery.ts'
 import {ramps} from './fixtures.ts'
 import type {Point} from './scene.ts'
+import {cafeFloorAt} from './cafeLayout.ts'
 
 // Master manifest uses Blender XY. Convert north to Three's negative Z once.
 export const districts=[
@@ -36,10 +37,13 @@ const blocks:Record<string,Block[]>={
   d11_community:[[0,-26,26,16],[-28,-6,12,9],[28,-6,11,8]]
 }
 
-export function floorAt(id:string,x:number,z:number){
+export function floorAt(id:string,x:number,z:number,y=0){
   for(const r of ramps)if(districts[r.i][0]===id&&Math.abs(x-r.x)<=r.width/2&&z>=r.z&&z<=r.end)
     return r.startY+(r.endY-r.startY)*(z-r.z)/(r.end-r.z)
-  if(id==='d01_central'&&Math.abs(x-2)<5.3&&z< -4&&z> -11.6)return .14
+  if(id==='d01_central'){
+    const cafeY=cafeFloorAt(x,z,y)
+    if(cafeY!==null)return cafeY
+  }
   if(id==='d02_residential'&&Math.abs(z-8)<9&&Math.abs(x)<75)return .14
   if(id==='d04_nature'&&Math.abs(x)<16&&Math.abs(z-18)<1.6)return Math.min(1,(16-Math.abs(x))/3)
   if(id==='d05_coastal'){

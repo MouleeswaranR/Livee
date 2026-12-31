@@ -11,10 +11,12 @@ test('city telemetry stays idle and the avatar stays where it walks',async({page
   const canvas=page.locator('canvas[data-model=d01_central]')
   await expect(canvas).toBeVisible()
   await page.keyboard.down('w')
-  await expect.poll(async()=>Number(await canvas.getAttribute('data-z'))).toBeLessThan(-3)
+  // The planter projects .36 m from its centre. The avatar radius is .32 m.
+  const planterLimit=-3.15+.36+.32
+  await expect.poll(async()=>Number(await canvas.getAttribute('data-z'))).toBeLessThanOrEqual(planterLimit+.25)
   await page.keyboard.up('w')
   const z=Number(await canvas.getAttribute('data-z'))
-  expect(z).toBeGreaterThan(-4)
+  expect(z).toBeGreaterThanOrEqual(planterLimit)
   // Wait beyond a stats update to catch stale effects resetting the camera and spawn.
   await page.waitForTimeout(1200)
   expect(Number(await canvas.getAttribute('data-z'))).toEqual(z)

@@ -20,11 +20,11 @@
     "collisionsGlb": "/models/districts/d01_central_collisions.glb"
   },
   "sizesBytes": {
-    "district": 5837216,
-    "flagshipCafe": 996392,
-    "collisions": 16960
+    "district": 7547772,
+    "flagshipCafe": 2706752,
+    "collisions": 60164
   },
-  "triangles": 78458,
+  "triangles": 115242,
   "anchors": [
     {
       "id": "D01_Bakery_Euro.entrance",
@@ -547,42 +547,38 @@
       "meta": {}
     },
     {
-      "id": "bloom.nook.0",
-      "name": "bloom.nook.0",
-      "kind": "seat",
+      "id": "bloom.stair.bottom",
+      "name": "bloom.stair.bottom",
+      "kind": "stair",
       "blenderPos": [
-        -1.95,
-        9.3,
-        0.52
+        6.3,
+        8.0,
+        0.14
       ],
       "gltfPos": [
-        -1.95,
-        0.52,
-        -9.3
+        6.3,
+        0.14,
+        -8.0
       ],
-      "yawDeg": -180.0,
-      "meta": {
-        "datee_private_table": "bloom_table_n0"
-      }
+      "yawDeg": 0.0,
+      "meta": {}
     },
     {
-      "id": "bloom.nook.1",
-      "name": "bloom.nook.1",
-      "kind": "seat",
+      "id": "bloom.stair.top",
+      "name": "bloom.stair.top",
+      "kind": "stair",
       "blenderPos": [
-        -1.05,
-        9.3,
-        0.52
+        6.3,
+        14.8,
+        4.38
       ],
       "gltfPos": [
-        -1.05,
-        0.52,
-        -9.3
+        6.3,
+        4.38,
+        -14.8
       ],
       "yawDeg": -180.0,
-      "meta": {
-        "datee_private_table": "bloom_table_n0"
-      }
+      "meta": {}
     },
     {
       "id": "south.walk",
@@ -604,6 +600,5 @@
   ],
   "accessClassification": "public_with_private_tables",
   "assetVersion": "1.0.0",
-  "license": "Original procedural DateE asset (local workspace)",
-  "optimizedMergeByMaterial": true
+  "license": "Original procedural DateE asset (local workspace)"
 }

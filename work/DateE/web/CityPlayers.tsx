@@ -1,22 +1,27 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Eye, EyeOff, Users } from 'lucide-react'
+import { Eye, EyeOff, Heart, LockKeyhole, UserRound, Users, X } from 'lucide-react'
 import { Mesh, MeshStandardMaterial } from 'three'
 import { create } from 'zustand'
 import {
-  avatarKey, CITY_HEARTBEAT_MS, CITY_SEND_INTERVAL_MS, cityOpcodes,
-  type CityPlayer, type CityPose
+  avatarKey, CITY_HEARTBEAT_MS, CITY_NEARBY_RADIUS, CITY_SEND_INTERVAL_MS,
+  cityMultiplayerMode, cityOpcodes, type CityPlayer, type CityPose, type NearbyPlayerDetails
 } from '../shared/city_presence'
 import { bloomVisitor } from './bloomVisitor'
 import { stepAngle } from './camera'
 import { readAvatar } from './draft'
-import { cityRpc, getLiveSocket, memberKey } from './session'
+import { Portrait } from './Portrait'
+import { cityRpc, connect, getLiveSocket, hasAuthHint, useVisit } from './session'
 
 type PresenceUi = {
   online: number
   hidden: boolean
   live: boolean
+  matchId: string | null
+  nearbySlot: string | null
+  nearbySlots: string[]
   setHidden: (hidden: boolean) => void
+  selectNearby: (slot: string) => void
 }
 
 let toggleHandler: ((hidden: boolean) => void) | undefined
@@ -26,9 +31,15 @@ export const useCityPresence = create<PresenceUi>(() => ({
   online: 0,
   hidden: false,
   live: false,
+  matchId: null,
+  nearbySlot: null,
+  nearbySlots: [],
   setHidden: (hidden: boolean) => {
     useCityPresence.setState({ hidden })
     toggleHandler?.(hidden)
+  },
+  selectNearby: (slot: string) => {
+    useCityPresence.setState({ nearbySlot: slot })
   }
 }))
 
@@ -88,11 +99,14 @@ export function CityPlayers({
   const matchRef = useRef<string | null>(null)
   const shiftRef = useRef(shiftX)
   shiftRef.current = shiftX
+  const nearbyKeyRef = useRef('')
+  const signedIn = useVisit(s => s.signedIn)
 
   useEffect(() => {
-    const isMember = !!localStorage.getItem(memberKey)
-    if (!isMember) {
-      useCityPresence.setState({ online: 0, live: false })
+    const mode = cityMultiplayerMode(signedIn, hasAuthHint())
+    if (mode !== 'join') {
+      useCityPresence.setState({ online: 0, live: false, matchId: null, nearbySlot: null, nearbySlots: [] })
+      if (mode === 'verify') void connect()
       return
     }
     let alive = true
@@ -141,6 +155,7 @@ export function CityPlayers({
     }
 
     const sendCurrentPose = (force = false) => {
+      if (!useVisit.getState().signedIn) return
       const sock = socketRef.current
       const mid = matchRef.current
       if (!sock || !mid) return
@@ -167,6 +182,7 @@ export function CityPlayers({
     }
 
     toggleHandler = (hidden: boolean) => {
+      if (!useVisit.getState().signedIn) return
       void cityRpc({ action: 'visibility', hidden }).catch(() => {})
       if (socketRef.current && matchRef.current) {
         void socketRef.current.sendMatchState(matchRef.current, cityOpcodes.hidden, JSON.stringify({ hidden })).catch(() => {})
@@ -217,10 +233,15 @@ export function CityPlayers({
         }
         socketRef.current = live.socket
         matchRef.current = joined.match_id
-        useCityPresence.setState({ hidden: Boolean(joinedRpc.hidden), live: true, online: remotes.size + 1 })
+        useCityPresence.setState({
+          hidden: Boolean(joinedRpc.hidden),
+          live: true,
+          matchId: joined.match_id,
+          online: remotes.size + 1
+        })
         sendCurrentPose(true)
       } catch {
-        if (alive) useCityPresence.setState({ live: false })
+        if (alive) useCityPresence.setState({ live: false, matchId: null, nearbySlot: null, nearbySlots: [] })
       }
     }
 
@@ -243,13 +264,20 @@ export function CityPlayers({
         disposeVisitor(r.visitor)
       }
       remotes.clear()
-      if (activeOwner === myOwner) useCityPresence.setState({ online: 0, live: false })
+      nearbyKeyRef.current = ''
+      if (activeOwner === myOwner) {
+        useCityPresence.setState({ online: 0, live: false, matchId: null, nearbySlot: null, nearbySlots: [] })
+      }
     }
-  }, [scene, invalidate])
+  }, [scene, invalidate, signedIn])
 
   useFrame((_, rawDt) => {
+    if (!remotesRef.current.size) return
     const dt = Math.min(rawDt, 0.09)
     const alpha = reduced ? 1 : 1 - Math.exp(-10 * dt)
+    const me = poseRef.current()
+    const currentSelected = useCityPresence.getState().nearbySlot
+    const nearby: { slot: string; dist: number }[] = []
     let moving = false
     for (const r of remotesRef.current.values()) {
       const dx = r.target.x - r.x
@@ -268,6 +296,19 @@ export function CityPlayers({
       const lift = r.visitor.animate(r.stride, isWalking && !reduced, true)
       r.visitor.body.position.set(r.x + shiftRef.current, r.y + 0.035 + lift, r.z)
       r.visitor.body.rotation.y = r.yaw
+
+      const playerDist = Math.hypot(r.x - me.x, r.z - me.z)
+      const limit = r.slot === currentSelected ? CITY_NEARBY_RADIUS + 0.7 : CITY_NEARBY_RADIUS
+      if (playerDist <= limit) nearby.push({ slot: r.slot, dist: playerDist })
+    }
+
+    nearby.sort((a, b) => a.dist - b.dist)
+    const slots = nearby.map(n => n.slot)
+    const nextSlot = currentSelected && slots.includes(currentSelected) ? currentSelected : (slots[0] ?? null)
+    const key = (nextSlot || '') + '|' + slots.join(',')
+    if (key !== nearbyKeyRef.current) {
+      nearbyKeyRef.current = key
+      useCityPresence.setState({ nearbySlot: nextSlot, nearbySlots: slots })
     }
     if (moving) invalidate()
   })
@@ -276,8 +317,9 @@ export function CityPlayers({
 }
 
 export function CityPresenceBadge({ className = '' }: { className?: string }) {
+  const signedIn = useVisit(s => s.signedIn)
   const { online, hidden, live, setHidden } = useCityPresence()
-  if (!live) return null
+  if (!signedIn || !live) return null
   return <button
     type="button"
     className={'city-presence ' + className}
@@ -289,4 +331,112 @@ export function CityPresenceBadge({ className = '' }: { className?: string }) {
     <span>{online} online</span>
     {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
   </button>
+}
+
+export function NearbyPlayerCard({ className = '' }: { className?: string }) {
+  const signedIn = useVisit(s => s.signedIn)
+  const { live, matchId, nearbySlot, nearbySlots, selectNearby } = useCityPresence()
+  const [details, setDetails] = useState<NearbyPlayerDetails | null>(null)
+  const [dismissedSlot, setDismissedSlot] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState('')
+
+  useEffect(() => {
+    if (!nearbySlot) {
+      setDismissedSlot(null)
+      setDetails(null)
+      setStatus('')
+      return
+    }
+    if (!signedIn || !live || !matchId) return
+    let active = true
+    setStatus('')
+    const load = async () => {
+      try {
+        const res = await cityRpc<NearbyPlayerDetails>({ action: 'inspect', matchId, slot: nearbySlot })
+        if (!active) return
+        setDetails(res && !res.unavailable ? res : null)
+      } catch {
+        if (active) setDetails(null)
+      }
+    }
+    void load()
+    const timer = window.setInterval(() => { if (!document.hidden) void load() }, 3500)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [signedIn, live, matchId, nearbySlot])
+
+  if (!signedIn || !live || !nearbySlot || dismissedSlot === nearbySlot || !details) return null
+
+  async function askOnDate() {
+    if (!matchId || !nearbySlot || busy) return
+    setBusy(true)
+    setStatus('')
+    try {
+      const res = await cityRpc<{ inviteId?: string; duplicate?: boolean }>({ action: 'invite', matchId, slot: nearbySlot })
+      setDetails(prev => prev ? { ...prev, canInvite: false, inviteState: 'pending_out', inviteId: res.inviteId, reason: 'Date invitation sent.' } : prev)
+      setStatus(res.duplicate ? 'You already have an active invite.' : 'Date invitation sent!')
+    } catch {
+      setStatus('Could not send invite. Make sure both profiles allow this match.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const idx = nearbySlots.indexOf(nearbySlot)
+  const nextSlot = nearbySlots.length > 1 ? nearbySlots[(idx + 1) % nearbySlots.length] : null
+
+  return <aside
+    className={'nearby-card ' + className}
+    aria-label="Nearby player"
+    onPointerDown={e => e.stopPropagation()}
+  >
+    <div className="nearby-head">
+      <div className="nearby-avatar">
+        {details.avatar ? <Portrait avatar={details.avatar} trait="" /> : <UserRound size={26} />}
+      </div>
+      <div className="nearby-title">
+        <b>{details.name || 'Nearby resident'}</b>
+        {details.discoverable ? (
+          <small>
+            {details.online ? 'Online now' : 'Nearby'}
+            {typeof details.compatibility === 'number' ? ` · ${Math.round(details.compatibility * 100)}% match` : ''}
+          </small>
+        ) : (
+          <small><LockKeyhole size={12} /> Private profile</small>
+        )}
+      </div>
+      <button type="button" className="nearby-close" aria-label="Hide nearby player card" onClick={() => setDismissedSlot(nearbySlot)}>
+        <X size={16} />
+      </button>
+    </div>
+
+    {details.discoverable ? (
+      <div className="nearby-meta">
+        {(details.pronouns || details.gender) && <span>{[details.pronouns, details.gender].filter(Boolean).join(' · ')}</span>}
+        {details.occupation && <span>{details.occupation}</span>}
+        {details.modes?.length ? <span>{details.modes.join(' · ')}</span> : null}
+        {details.interests && <p>{details.interests}</p>}
+      </div>
+    ) : (
+      <p className="nearby-note">{details.reason || 'This resident keeps their profile private.'}</p>
+    )}
+
+    <div className="nearby-actions">
+      {details.inviteState === 'active' && details.dateId ? (
+        <a className="nearby-cta" href={'#cafe/' + details.dateId}><Heart size={15} />Open date</a>
+      ) : details.inviteState === 'pending_in' ? (
+        <a className="nearby-cta" href="#matches"><Heart size={15} />Reply in Matches</a>
+      ) : details.inviteState === 'pending_out' ? (
+        <span className="nearby-sent"><Heart size={15} />Invite sent</span>
+      ) : details.canInvite ? (
+        <button type="button" className="nearby-cta" disabled={busy} onClick={askOnDate}>
+          <Heart size={15} />{busy ? 'Sending…' : 'Ask on a date'}
+        </button>
+      ) : details.discoverable && details.reason ? (
+        <span className="nearby-note">{details.reason}</span>
+      ) : null}
+      {nextSlot && <button type="button" className="nearby-next" onClick={() => selectNearby(nextSlot)}>Next ({nearbySlots.length})</button>}
+    </div>
+    {status && <p className="nearby-status" role="status">{status}</p>}
+  </aside>
 }

@@ -24,12 +24,13 @@ export type CafeStageProps = {
   myBubble?: string
   partnerBubble?: string
   partnerOnline: boolean
+  live: boolean
   onMove: (pose: Pose) => void
 }
 
 function StageInner({
   scene, myId, myAvatar, partnerAvatar, myPose, partnerPose,
-  labels, onMove, bloom
+  labels, live, onMove, bloom
 }: CafeStageProps & Labels) {
   const localBody = useMemo(() => bloom&&!myAvatar['Mobility aid']?portrait(myAvatar):visitor(myAvatar), [myAvatar,bloom])
   const otherBody = useMemo(() => bloom&&!partnerAvatar['Mobility aid']?portrait(partnerAvatar):visitor(partnerAvatar), [partnerAvatar,bloom])
@@ -45,7 +46,7 @@ function StageInner({
   useEffect(() => {
     const dirs: Record<string, string> = { w: 'up', a: 'left', s: 'down', d: 'right', arrowup: 'up', arrowleft: 'left', arrowdown: 'down', arrowright: 'right' }
     const key = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.type === 'keydown' && (!live || e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input, textarea, select'))))) return
       const d = dirs[e.key.toLowerCase()]
       if (!d) return
       e.preventDefault()
@@ -58,6 +59,7 @@ function StageInner({
     window.addEventListener('keydown', key)
     window.addEventListener('keyup', key)
     window.addEventListener('blur', stop)
+    window.addEventListener('focusin', stop)
     canvas.dataset.ready = 'true'
     invalidate()
     return () => {
@@ -66,12 +68,13 @@ function StageInner({
       window.removeEventListener('keydown', key)
       window.removeEventListener('keyup', key)
       window.removeEventListener('blur', stop)
+      window.removeEventListener('focusin', stop)
     }
-  }, [canvas, myId])
+  }, [canvas, myId, live])
 
   useFrame(({ camera, clock }, dt) => {
     const delta = Math.min(dt, 0.09)
-    const held = (k: string) => Number(controls.keys.has(k))
+    const held = (k: string) => Number(live && controls.keys.has(k))
     const dx = held('right') - held('left'), dz = held('down') - held('up'), len = Math.hypot(dx, dz)
     let current = localRef.current
     if (len && current.seat === null) {
@@ -110,6 +113,13 @@ function StageInner({
     camYaw.current = stepAngle(camYaw.current, targetYaw, delta, 8, reduced)
     if (Math.abs(angleDiff(targetYaw, camYaw.current)) > 0.002) invalidate()
     const seated = current.seat !== null
+    // Leave room for the classic visitor's taller hairstyles across the table.
+    const classicSeat = seated && (!bloom || !!partnerAvatar['Mobility aid'])
+    const zoom = classicSeat ? .62 / Math.max(1, otherBody.body.scale.y) : seated ? .92 : 1
+    if (camera.zoom !== zoom) {
+      camera.zoom = zoom
+      camera.updateProjectionMatrix()
+    }
     placeBehindCamera(camera, current.x, seatY, current.z, camYaw.current, seated ? 2.5 : 3.6, seated ? 2.05 : 2.85, 3.0, seated ? 1.2 : 1.3)
     // Keep camera inside Bloom Café interior walls; when tight (e.g. seated by a window),
     // step cleanly into eye-level view facing the same direction so the avatar head never blocks.
@@ -121,7 +131,8 @@ function StageInner({
       const { fx, fz } = faceForward(camYaw.current)
       localBody.body.visible = false
       camera.position.set(current.x + fx * 0.25, seatY + (bloom&&seated&&!myAvatar['Mobility aid']?1.62*localBody.body.scale.y:1.48), current.z + fz * 0.25)
-      camera.lookAt(current.x + fx * 3.2, seatY + 1.2, current.z + fz * 3.2)
+      const focusHeight = classicSeat ? 1.48 * otherBody.body.scale.y : 1.2
+      camera.lookAt(current.x + fx * 3.2, seatY + focusHeight, current.z + fz * 3.2)
     } else {
       localBody.body.visible = true
     }

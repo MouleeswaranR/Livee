@@ -17,11 +17,11 @@ const initial = plaza()
 type State = {
   scene: typeof initial; position: Point; status: 'Connecting' | 'Waking' | 'Connected' | 'Offline'
   saved: number | null; reduced: boolean; notice: string; busy: boolean
-  wakeAttempt: number; maxWakeAttempts: number
+  wakeAttempt: number; maxWakeAttempts: number; signedIn: boolean
 }
 export const useVisit = create<State>(() => ({
   scene: initial, position: { x: initial.spawn.x, z: initial.spawn.z }, status: 'Connecting', saved: null, busy: false, notice: '',
-  wakeAttempt: 0, maxWakeAttempts: maxAttempts,
+  wakeAttempt: 0, maxWakeAttempts: maxAttempts, signedIn: false,
   reduced: localStorage.motion ? localStorage.motion === 'reduce' : matchMedia('(prefers-reduced-motion: reduce)').matches
 }))
 const update = useVisit.setState
@@ -39,7 +39,9 @@ export function notice(text: string) {
 }
 function offline() {
   current = undefined
-  socket?.disconnect(false)
+  const previous = socket
+  socket = undefined
+  previous?.disconnect(false)
   update({ status: 'Offline', busy: false, wakeAttempt: 0 })
 }
 export function cancelConnect() {
@@ -75,6 +77,23 @@ function readRememberToken(): string | null {
 export function hasRememberToken() {
   return !!readRememberToken()
 }
+export function hasAuthHint() {
+  try {
+    return Boolean(localStorage.getItem(memberKey) || readRememberToken() || readStoredSession())
+  } catch { return false }
+}
+export function markMemberSession(rememberToken?: string) {
+  saveRememberToken(rememberToken)
+  try {
+    localStorage.setItem(memberKey, 'yes')
+    localStorage.removeItem(guestGateKey)
+  } catch { /* ignore storage quota errors */ }
+  update({ signedIn: true })
+}
+function clearMemberFlag() {
+  try { localStorage.removeItem(memberKey) } catch { /* ignore */ }
+  update({ signedIn: false })
+}
 function clearRememberToken() {
   try { localStorage.removeItem(rememberKey) } catch { /* ignore */ }
 }
@@ -102,24 +121,48 @@ window.addEventListener('storage', e => {
     history.replaceState(null, '', location.pathname + '#join')
     location.reload()
   }
+  if (e.key === null || (e.key === memberKey && !e.newValue)) {
+    update({ signedIn: false })
+  }
 })
 function waitBackoff(ms: number) {
   return new Promise<void>(resolve => {
     sleepTimer = window.setTimeout(() => { sleepTimer = undefined; resolve() }, ms)
   })
 }
-async function attachSession(session: Session, persist: boolean) {
+async function attachSession(session: Session, persist: boolean, verifyMember = true) {
   const snap = (await client.rpc(session, 'plaza_v1', { action: 'read' })).payload as Snapshot
+  let isMember = false
+  if (verifyMember && (persist || !!localStorage.getItem(memberKey))) {
+    try {
+      const profile = (await client.rpc(session, 'garden_v1', { action: 'profile' })).payload as GardenResponse
+      isMember = Boolean(profile?.id)
+    } catch {
+      isMember = false
+    }
+    if (isMember) {
+      try { localStorage.setItem(memberKey, 'yes') } catch { /* ignore */ }
+    } else {
+      try { localStorage.removeItem(memberKey) } catch { /* ignore */ }
+    }
+  }
   socket?.disconnect(false)
   const nextSocket = client.createSocket(cfg.useSSL, false)
-  nextSocket.ondisconnect = offline
+  nextSocket.ondisconnect = () => resetSocket(nextSocket)
   await nextSocket.connect(session, false)
   socket = nextSocket
   current = session
   lastSession = session
   if (persist) saveStoredSession(session)
   const point = snap.checkpoint?.position || snap.scene.spawn
-  update({ scene: snap.scene, status: 'Connected', position: { x: point.x, z: point.z }, saved: snap.checkpoint?.savedAt ?? null, wakeAttempt: 0 })
+  update({
+    scene: snap.scene,
+    status: 'Connected',
+    position: { x: point.x, z: point.z },
+    saved: snap.checkpoint?.savedAt ?? null,
+    wakeAttempt: 0,
+    signedIn: verifyMember ? isMember : useVisit.getState().signedIn
+  })
   if (snap.checkpoint) notice('Returned to your saved spot')
 }
 async function openSession() {
@@ -176,43 +219,39 @@ async function openSession() {
 export async function signUpWithEmail(input: { email: string; password: string; intent: string; adult: boolean; designs?: unknown }): Promise<GardenResponse> {
   const email = input.email.trim().toLowerCase()
   const session = await client.authenticateEmail(email, input.password, true)
-  await attachSession(session, true)
+  await attachSession(session, true, false)
   const result = (await client.rpc(session, 'garden_v1', {
     action: 'selfSignup',
     adult: input.adult,
     intent: input.intent,
     designs: input.designs
   })).payload as GardenResponse
-  saveRememberToken(result.rememberToken)
-  localStorage.setItem(memberKey, 'yes')
-  localStorage.removeItem(guestGateKey)
+  markMemberSession(result.rememberToken)
   return result
 }
 export async function signInWithEmail(input: { email: string; password: string }): Promise<GardenResponse> {
   const email = input.email.trim().toLowerCase()
   const session = await client.authenticateEmail(email, input.password, false)
-  await attachSession(session, true)
+  await attachSession(session, true, false)
   const profile = (await client.rpc(session, 'garden_v1', { action: 'profile' })).payload as GardenResponse
   if (profile.id) {
     const tok = (await client.rpc(session, 'garden_v1', { action: 'rememberToken' })).payload as GardenResponse
-    saveRememberToken(tok.rememberToken)
-    localStorage.setItem(memberKey, 'yes')
-    localStorage.removeItem(guestGateKey)
+    markMemberSession(tok.rememberToken)
     return { ...profile, rememberExpiresAt: tok.rememberExpiresAt }
   }
+  clearMemberFlag()
   return profile
 }
 export async function signInWithGoogle(idToken: string): Promise<GardenResponse & { needsOnboarding?: boolean }> {
   const session = await client.authenticateGoogle(idToken, true)
-  await attachSession(session, true)
+  await attachSession(session, true, false)
   const profile = (await client.rpc(session, 'garden_v1', { action: 'profile' })).payload as GardenResponse
   if (profile.id) {
     const tok = (await client.rpc(session, 'garden_v1', { action: 'rememberToken' })).payload as GardenResponse
-    saveRememberToken(tok.rememberToken)
-    localStorage.setItem(memberKey, 'yes')
-    localStorage.removeItem(guestGateKey)
+    markMemberSession(tok.rememberToken)
     return { ...profile, rememberExpiresAt: tok.rememberExpiresAt, needsOnboarding: false }
   }
+  clearMemberFlag()
   return { needsOnboarding: true }
 }
 export async function completeOAuthSignup(input: { intent: string; adult: boolean; designs?: unknown }): Promise<GardenResponse> {
@@ -223,9 +262,7 @@ export async function completeOAuthSignup(input: { intent: string; adult: boolea
     intent: input.intent,
     designs: input.designs
   })).payload as GardenResponse
-  saveRememberToken(result.rememberToken)
-  localStorage.setItem(memberKey, 'yes')
-  localStorage.removeItem(guestGateKey)
+  markMemberSession(result.rememberToken)
   return result
 }
 export type Result={items:Person[];code:string;ticket:string;device:string;verified:boolean}
@@ -236,7 +273,14 @@ export async function accountRpc<T=Result>(input:Record<string,unknown>,route='r
 }
 export const access=(input:Record<string,unknown>)=>accountRpc(input,'access_v2')
 export const cafeRpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'cafe_v3')
-export const cityRpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'city_v1')
+export const cityRpc=async<T=unknown>(input:Record<string,unknown>):Promise<T>=>{
+  if(!useVisit.getState().signedIn){
+    if(!hasAuthHint())throw Error('Sign in to use multiplayer.')
+    await connect()
+    if(!useVisit.getState().signedIn)throw Error('Sign in to use multiplayer.')
+  }
+  return accountRpc<T>(input,'city_v1')
+}
 export const lifeRpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'life_v6')
 export const relRpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'rel_v7')
 export const home8Rpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'home8_v8')
@@ -251,11 +295,12 @@ export async function getLiveSocket(){
   if(!current||!socket)await connect()
   return current&&socket?{session:current,socket}:null
 }
-export function resetSocket(){
-  offline()
+export function resetSocket(expected = socket){
+  if (socket === expected) offline()
 }
 export function switchSession(device?:string){
   lastSession=undefined
+  update({ signedIn: false })
   clearStoredSession()
   clearRememberToken()
   socket?.disconnect(false)

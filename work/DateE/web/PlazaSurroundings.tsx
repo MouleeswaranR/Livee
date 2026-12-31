@@ -83,7 +83,7 @@ export function filterLegacyPlazaProps(root: Object3D): () => void {
       const mx = (x0 + x1 + v.x) / 3, my = (y0 + y1 + v.y) / 3, mz = (z0 + z1 + v.z) / 3
 
       // Never disturb Bloom Café itself (leave D01_Lamp_0 at (-3.2, -3.6) outside guard).
-      if (mx > -3.0 && mx < 7.3 && mz > -11.9 && mz < -3.85 && my > 0.05) {
+      if (mx > -3.0 && mx < 7.3 && mz > -18.3 && mz < -3.85 && my > 0.05) {
         keep.push(i0, i1, i2); continue
       }
 

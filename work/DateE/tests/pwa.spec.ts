@@ -174,9 +174,13 @@ test('mid-date socket disconnect shows Offline and Reconnect restores live sync 
   // Partner sends a message while A is disconnected.
   await rpc(b.session, 'send', { dateId: inv.id, text: 'While you were away', clientMsgId: randomUUID() })
   await expect(pageA.getByRole('button', { name: 'Reconnect' })).toBeVisible()
+  const seat = pageA.getByRole('button', { name: 'Sit seat 1' })
+  await expect(seat).toBeDisabled()
+  await expect(seat).toHaveAttribute('aria-pressed', 'false')
   await ctxA.setOffline(false)
   await pageA.getByRole('button', { name: 'Reconnect' }).click()
   await expect(pageA.locator('[data-conn=Live]')).toBeVisible()
+  await expect(seat).toBeEnabled()
   await expect(pageA.getByRole('log').getByText('While you were away')).toBeVisible()
   await expect(pageA.getByLabel('Private message')).toHaveValue('Unsent draft stays')
   await ctxA.close()

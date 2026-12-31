@@ -149,7 +149,7 @@ export function applyGltfFloorMesh(mesh: Mesh, mat: MeshStandardMaterial, worldH
     key.includes('sidewalk')
   const isInteriorTile =
     key.includes('wood_floor_warm') &&
-    (worldHint === 'cafe' || worldHint === 'apartment' || worldHint === 'd01_central')
+    worldHint === 'apartment'
 
   let floorId: FloorId | null = null
   let tint = '#ffffff'

@@ -90,12 +90,13 @@ export type BeachStageProps = {
   partnerOnline: boolean
   sandcastle: SandcastleState
   muralDrawing: number[] | null
+  live: boolean
   onMove: (pose: Pose) => void
 }
 
 function BeachInner({
   myId, myAvatar, partnerAvatar, myPose, partnerPose,
-  labels, sandcastle, muralDrawing, onMove
+  labels, live, sandcastle, muralDrawing, onMove
 }: BeachStageProps & Labels) {
   const localBody = useMemo(() => visitor(myAvatar), [myAvatar])
   const otherBody = useMemo(() => visitor(partnerAvatar), [partnerAvatar])
@@ -116,7 +117,7 @@ function BeachInner({
   useEffect(() => {
     const dirs: Record<string, string> = { w: 'up', a: 'left', s: 'down', d: 'right', arrowup: 'up', arrowleft: 'left', arrowdown: 'down', arrowright: 'right' }
     const key = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.type === 'keydown' && (!live || e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input, textarea, select'))))) return
       const d = dirs[e.key.toLowerCase()]
       if (!d) return
       e.preventDefault()
@@ -129,6 +130,7 @@ function BeachInner({
     window.addEventListener('keydown', key)
     window.addEventListener('keyup', key)
     window.addEventListener('blur', stop)
+    window.addEventListener('focusin', stop)
     canvas.dataset.ready = 'true'
     invalidate()
     return () => {
@@ -137,12 +139,13 @@ function BeachInner({
       window.removeEventListener('keydown', key)
       window.removeEventListener('keyup', key)
       window.removeEventListener('blur', stop)
+      window.removeEventListener('focusin', stop)
     }
-  }, [canvas, myId])
+  }, [canvas, myId, live])
 
   useFrame(({ camera, clock }, dt) => {
     const delta = Math.min(dt, 0.09)
-    const held = (k: string) => Number(controls.keys.has(k))
+    const held = (k: string) => Number(live && controls.keys.has(k))
     const dx = held('right') - held('left'), dz = held('down') - held('up'), len = Math.hypot(dx, dz)
     let cur = localRef.current
     if (len) {

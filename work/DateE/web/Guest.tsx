@@ -7,15 +7,6 @@ import {Join,Letter,Seal} from './Garden'
 import {memberKey} from './session'
 import {Resident,Recovery,QuickExit} from './Resident'
 import {Cafe} from './Cafe'
-import {CityHub} from './City'
-import {HomeView,ShowroomDetail,ShowroomsView} from './Showroom'
-import {RelationshipsView} from './Relationships'
-import {DreamHomeQuiz,MailboxView,PetsView,SharedHomeView} from './SharedHome'
-import {FamilyView} from './Family'
-import {MemoriesView} from './Memories'
-import {WorldHub} from './WorldHub'
-import {EconomyView} from './Economy'
-import {PilotOpsView} from './PilotOps'
 import {markMilestone} from './pwa'
 const Apartment=lazy(()=>import('./Apartment'))
 const CityMapStage=lazy(()=>import('./CityMapStage'))
@@ -149,13 +140,13 @@ export function Postcard({plan}:{plan:DatePlan}){
     <p>{dateOptions.Activity[plan.Activity]} · {dateOptions.Mood[plan.Mood]}</p></div>
   </article>
 }
-function Dates({shared}:{shared?:string}){
+export function DatesPanel({shared}:{shared?:string}){
   const [plan,set]=useState<DatePlan>(()=>clean(dateOptions,{}))
   const [ready,share]=useState(false)
   const selected=shared===undefined?plan:decodeDate(shared)
-  if(!selected)return <Shell><h1>That preview is unavailable.</h1><a href="#date" className="textLink">Create a date</a></Shell>
+  if(!selected)return <><h1>That preview is unavailable.</h1><a href="#date" className="textLink">Create a date</a></>
   const code=encodeDate(selected)
-  return <Shell><div className="spread">
+  return <div className="spread">
     <Postcard plan={selected}/>
     <section className="panel"><div className="kicker"><Sparkles/> Dream date</div>
       {shared!==undefined?<><h1>A date for two</h1><p>This is a public preview. No invitation has been accepted.</p>
@@ -167,8 +158,16 @@ function Dates({shared}:{shared?:string}){
         {plan.Venue===1?<Seal key={code} code={code}/>:<button className="textLink" onClick={()=>{set({...plan,Venue:1});share(false)}}>Make a private Secret Garden invitation</button>}
       </>}
     </section>
-  </div></Shell>
+  </div>
 }
+function Dates({shared}:{shared?:string}){
+  return <Shell><DatesPanel shared={shared}/></Shell>
+}
+const residentPages = new Set([
+  'account','people','matches','safety','moderation','settings','pilot',
+  'date','city','home','showrooms','relationships','shared-home','dream-home',
+  'pets','mailbox','family','memories','world','economy','pilot-ops'
+])
 export function Guest({page}:{page:string}){
   const signedIn=!!localStorage.getItem(memberKey)
   if(page==='join'||page==='login')return signedIn?<Shell><Resident page="account"/></Shell>:<Join firstVisit={page==='login'}/>
@@ -178,22 +177,7 @@ export function Guest({page}:{page:string}){
   if(!signedIn&&page)return <GuestGate/>
   if(page==='avatar')return <Character/>
   if(page==='apartment'||page==='apartment/meadow')return <ApartmentStudio meadow={page==='apartment/meadow'}/>
-  if(page==='date')return <Dates/>
-  if(page==='city')return <Shell><CityHub/></Shell>
-  if(page==='home')return <Shell><HomeView/></Shell>
-  if(page==='showrooms')return <Shell><ShowroomsView/></Shell>
-  if(page==='relationships')return <Shell><RelationshipsView/></Shell>
-  if(page==='shared-home')return <Shell><SharedHomeView/></Shell>
-  if(page==='pets')return <Shell><PetsView/></Shell>
-  if(page==='mailbox')return <Shell><MailboxView/></Shell>
-  if(page==='dream-home')return <Shell><DreamHomeQuiz/></Shell>
-  if(page==='family')return <Shell><FamilyView/></Shell>
-  if(page==='memories')return <Shell><MemoriesView/></Shell>
-  if(page==='world')return <Shell><WorldHub/></Shell>
-  if(page==='economy')return <Shell><EconomyView/></Shell>
-  if(page==='pilot-ops')return <Shell><PilotOpsView/></Shell>
-  if(page.startsWith('showroom/'))return <Shell><ShowroomDetail id={page.slice(9)}/></Shell>
-  if(['account','people','matches','safety','moderation','settings','pilot'].includes(page)||page.startsWith('person/'))return <Shell><Resident page={page}/></Shell>
+  if(residentPages.has(page)||page.startsWith('person/')||page.startsWith('showroom/'))return <Shell><Resident page={page}/></Shell>
   if(page.startsWith('cafe/'))return <Shell><Cafe id={page.slice(5)}/></Shell>
   if(page)return <Shell><PartyPopper/><h1>Find your way back</h1><a className="textLink" href="#">Visit Sunbeam City</a></Shell>
   return <Welcome/>

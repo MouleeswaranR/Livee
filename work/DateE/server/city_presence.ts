@@ -1,13 +1,38 @@
 import {
-  assertSession, auth, clock, deny, get, member, people, put
+  assertSession, auth, clock, deny, get, member, people, permitted, put, uid
 } from './store'
+import { createPairInvite, findPairInvite, getProfileRow, isUserOnline } from './cafe'
 import { avatarOptions, clean } from '../shared/city'
+import { resolveMeetingMode, scoreMatch } from '../shared/cafe'
+import { visible } from '../shared/resident'
 import {
-  canSeeCityPlayer, CITY_SHARD_CAPACITY, cityOpcodes, sanitizeCityPose,
-  type CityPlayer, type CityPose
+  canSeeCityPlayer, CITY_NEARBY_RADIUS, CITY_NEARBY_TOLERANCE, CITY_SHARD_CAPACITY,
+  cityOpcodes, isNearbyPlayer, sanitizeCityPose,
+  type CityPlayer, type CityPose, type NearbyPlayerDetails
 } from '../shared/city_presence'
 
 type NK = nkruntime.Nakama
+const cityStore = 'city_v1'
+
+function findOrCreateCityShard(nk: NK): string {
+  const shardKey = 'active'
+  const existingRow = get(nk, cityStore, shardKey)
+  const existingId = typeof existingRow?.value?.matchId === 'string' ? existingRow.value.matchId : ''
+  if (existingId) {
+    const live = nk.matchGet(existingId)
+    if (live && live.label === 'city_v1' && live.size < CITY_SHARD_CAPACITY) return existingId
+  }
+  const listed = nk.matchList(10, true, 'city_v1', 0, CITY_SHARD_CAPACITY - 1, '')
+  const candidate = listed[0]?.matchId || nk.matchCreate('city_v1', {})
+  try {
+    nk.storageWrite([put(cityStore, shardKey, { matchId: candidate }, existingRow?.version)])
+    return candidate
+  } catch {
+    const winner = get(nk, cityStore, shardKey)?.value?.matchId
+    if (typeof winner === 'string' && winner) return winner
+    return candidate
+  }
+}
 
 type CityMember = {
   presence: nkruntime.Presence
@@ -18,7 +43,7 @@ type CityMember = {
   suspended: boolean
   blocked: string[]
   pose: CityPose
-  lastSentAt: number
+  lastSentTick: number
 }
 
 type CityMatchState = {
@@ -83,6 +108,23 @@ function refreshMember(nk: NK, m: CityMember) {
   if (typeof rec.cityHidden === 'boolean') m.hidden = rec.cityHidden
 }
 
+function resolveNearbySlot(nk: NK, matchId: unknown, viewerId: string, slot: unknown): string | null {
+  if (typeof matchId !== 'string' || !matchId || typeof slot !== 'string' || !/^p\d+$/.test(slot)) return null
+  let raw = ''
+  try {
+    raw = nk.matchSignal(matchId, JSON.stringify({ type: 'resolve', viewerId, slot }))
+  } catch {
+    return null
+  }
+  if (!raw) return null
+  try {
+    const res = JSON.parse(raw) as { ok?: boolean; userId?: unknown }
+    return res.ok && uid(res.userId) ? res.userId : null
+  } catch {
+    return null
+  }
+}
+
 export const cityPresenceRpc: nkruntime.RpcFunction = (ctx, _logger, nk, payload) => {
   const me = ctx.userId
   if (!me) throw { code: 16, message: 'Sign in first' }
@@ -90,8 +132,9 @@ export const cityPresenceRpc: nkruntime.RpcFunction = (ctx, _logger, nk, payload
   if (!member(nk, me)) deny()
   const rec = readPerson(nk, me)
   if (rec.suspended) deny()
+  const now = clock(ctx)
 
-  const req = JSON.parse(payload || '{}') as { action?: string; hidden?: boolean }
+  const req = JSON.parse(payload || '{}') as { action?: string; hidden?: boolean; matchId?: string; slot?: string }
   if (req.action === 'visibility') {
     const hidden = Boolean(req.hidden)
     const row = get(nk, people, me)
@@ -104,9 +147,88 @@ export const cityPresenceRpc: nkruntime.RpcFunction = (ctx, _logger, nk, payload
   }
 
   if (req.action === 'join') {
-    const matches = nk.matchList(10, true, 'city_v1', 0, CITY_SHARD_CAPACITY - 1, '')
-    const matchId = matches.length ? matches[0].matchId : nk.matchCreate('city_v1', {})
+    const matchId = findOrCreateCityShard(nk)
     return JSON.stringify({ matchId, hidden: Boolean(rec.cityHidden) })
+  }
+
+  if (req.action === 'inspect') {
+    const slot = typeof req.slot === 'string' ? req.slot : ''
+    const targetId = resolveNearbySlot(nk, req.matchId, me, slot)
+    if (!targetId || !permitted(nk, me, targetId)) {
+      return JSON.stringify({ slot, unavailable: true } satisfies NearbyPlayerDetails)
+    }
+    const mine = getProfileRow(nk, me)
+    const other = getProfileRow(nk, targetId)
+    if (!mine || !other || other.muted.includes(me)) {
+      return JSON.stringify({ slot, unavailable: true } satisfies NearbyPlayerDetails)
+    }
+    const existing = findPairInvite(nk, me, targetId, now)
+    const avatar = clean(avatarOptions, other.designs?.avatar)
+    if (!other.profile.discover) {
+      return JSON.stringify({
+        slot,
+        discoverable: false,
+        canInvite: false,
+        name: 'Nearby resident',
+        avatar,
+        inviteState: existing.state,
+        inviteId: existing.inviteId,
+        dateId: existing.dateId,
+        reason: 'This resident keeps their profile private.'
+      } satisfies NearbyPlayerDetails)
+    }
+    const pub = visible(targetId, other.profile, other.profile.online && isUserOnline(nk, targetId))
+    const scored = scoreMatch(
+      { id: me, adult: true, suspended: mine.suspended, blocked: false, profile: mine.profile },
+      { id: targetId, adult: true, suspended: false, blocked: false, profile: other.profile }
+    )
+    let canInvite = false
+    let reason: string | undefined
+    if (existing.state === 'active') reason = 'You already have an active date together.'
+    else if (existing.state === 'pending_out') reason = 'Date invitation sent.'
+    else if (existing.state === 'pending_in') reason = 'They invited you — check Matches to reply.'
+    else if (!scored) {
+      reason = resolveMeetingMode(mine.profile.modes, other.profile.modes)
+        ? 'Dating age ranges do not overlap.'
+        : 'Your selected intentions do not overlap yet.'
+    } else {
+      canInvite = true
+    }
+    return JSON.stringify({
+      slot,
+      discoverable: true,
+      canInvite,
+      name: pub.name || 'Nearby resident',
+      online: pub.online,
+      avatar,
+      interests: pub.interests,
+      gender: pub.gender,
+      pronouns: pub.pronouns,
+      occupation: pub.occupation,
+      attraction: pub.attraction,
+      modes: pub.modes,
+      compatibility: scored?.score ?? null,
+      inviteState: existing.state,
+      inviteId: existing.inviteId,
+      dateId: existing.dateId,
+      reason
+    } satisfies NearbyPlayerDetails)
+  }
+
+  if (req.action === 'invite') {
+    const slot = typeof req.slot === 'string' ? req.slot : ''
+    const targetId = resolveNearbySlot(nk, req.matchId, me, slot)
+    if (!targetId || !permitted(nk, me, targetId)) deny()
+    const other = getProfileRow(nk, targetId)
+    if (!other || !other.profile.discover || other.muted.includes(me)) deny()
+    const res = createPairInvite(nk, me, targetId, now, undefined, 'stranger')
+    return JSON.stringify({
+      slot,
+      inviteId: res.id,
+      duplicate: res.duplicate,
+      inviteState: 'pending_out',
+      meetingMode: res.meetingMode
+    })
   }
 
   deny()
@@ -142,8 +264,7 @@ export const cityMatch: nkruntime.MatchHandler<CityMatchState> = {
     state.pendingEpochs[presence.sessionId] = String(ctx.vars?.epoch || '')
     return { state, accept: true }
   },
-  matchJoin(ctx, _logger, nk, dispatcher, _tick, state, presences) {
-    const now = clock(ctx)
+  matchJoin(_ctx, _logger, nk, dispatcher, _tick, state, presences) {
     for (const p of presences) {
       const rec = readPerson(nk, p.userId)
       const sessionEpoch = state.pendingEpochs[p.sessionId] || ''
@@ -164,7 +285,7 @@ export const cityMatch: nkruntime.MatchHandler<CityMatchState> = {
           walking: false,
           avatar: clean(avatarOptions, rec.avatar)
         },
-        lastSentAt: now
+        lastSentTick: -1
       }
       state.members[p.sessionId] = entry
       const targets = allowedRecipients(state, entry)
@@ -188,8 +309,7 @@ export const cityMatch: nkruntime.MatchHandler<CityMatchState> = {
     }
     return { state }
   },
-  matchLoop(ctx, _logger, nk, dispatcher, _tick, state, messages) {
-    const now = clock(ctx)
+  matchLoop(_ctx, _logger, nk, dispatcher, _tick, state, messages) {
     state.ticks++
     if (state.ticks % 20 === 0) {
       let changed = false
@@ -237,11 +357,11 @@ export const cityMatch: nkruntime.MatchHandler<CityMatchState> = {
       }
 
       if (m.opCode === cityOpcodes.state) {
-        if (now - actor.lastSentAt < 60) continue
+        if (state.ticks === actor.lastSentTick) continue
         const pose = sanitizeCityPose(parsed)
         if (!pose) continue
         actor.pose = pose
-        actor.lastSentAt = now
+        actor.lastSentTick = state.ticks
         const targets = allowedRecipients(state, actor)
         if (targets.length) {
           dispatcher.broadcastMessage(cityOpcodes.state, JSON.stringify({ player: toPublic(actor) }), targets)
@@ -260,7 +380,25 @@ export const cityMatch: nkruntime.MatchHandler<CityMatchState> = {
   matchTerminate(_ctx, _logger, _nk, _dispatcher, _tick, state) {
     return { state }
   },
-  matchSignal(_ctx, _logger, _nk, _dispatcher, _tick, state) {
-    return { state }
+  matchSignal(_ctx, _logger, _nk, _dispatcher, _tick, state, data) {
+    let payload: { type?: string; viewerId?: string; slot?: string } | null = null
+    try { payload = JSON.parse(data) } catch { return { state, data: JSON.stringify({ ok: false }) } }
+    if (payload?.type !== 'resolve' || !payload.viewerId || !payload.slot) {
+      return { state, data: JSON.stringify({ ok: false }) }
+    }
+    let viewer: CityMember | undefined
+    let target: CityMember | undefined
+    for (const sid of Object.keys(state.members)) {
+      const m = state.members[sid]
+      if (!viewer && m.userId === payload.viewerId) viewer = m
+      if (!target && m.slot === payload.slot) target = m
+    }
+    if (!viewer || !target || !canSeeCityPlayer(viewer, target)) {
+      return { state, data: JSON.stringify({ ok: false }) }
+    }
+    if (!isNearbyPlayer(viewer.pose, target.pose, CITY_NEARBY_RADIUS + CITY_NEARBY_TOLERANCE)) {
+      return { state, data: JSON.stringify({ ok: false }) }
+    }
+    return { state, data: JSON.stringify({ ok: true, userId: target.userId }) }
   }
 }

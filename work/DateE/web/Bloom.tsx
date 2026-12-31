@@ -228,26 +228,74 @@ export function bloomFront(){
 // Bake shelf spill, pools under the pendants and furniture occlusion into
 // a single local overlay. No additional shadow map or full-scene light pass.
 function floorLighting(p:Painter){
-  const map=texture(1024,768,c=>{
-    c.scale(102.4,102.4)
-    c.translate(3,11.65)
+  const map=texture(1024,1024,c=>{
+    c.scale(102.4,73.14)
+    c.translate(3,18.0)
     function pool(x:number,z:number,w:number,d:number,color:string){
       c.save();c.translate(x,z);c.scale(w,d)
       const g=c.createRadialGradient(0,0,.21,0,0,1)
       g.addColorStop(0,color);g.addColorStop(1,'transparent')
       c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
     }
-    for(const [x,z] of [[-.7,-6],[-1.6,-8.5],[4.8,-8.4]])pool(x,z,2.55,2.24,'#ffb45755')
-    for(const [x,z,w,d] of [[4.85,-9.28,3.21,1.65],[-.7,-6,1.38,.84],[-1.62,-9.49,2.44,1.57],
-      [-2.97,-7.94,.65,8],[6.97,-7.94,.65,8],[2,-11.46,12,1.06],[-1.6,-8.4,.84,.72]]){
-      pool(x,z,w,d,'#1a0908c0')
+    for(const [x,z] of [[-.7,-6],[4.6,-6],[-.7,-9.4],[3.1,-9.6],[-.7,-12.8],[5.9,-13.8],[4.85,-15.8],[-1.2,-15.6]]){
+      pool(x,z,2.3,2.05,'#ffb4574e')
     }
-    for(const x of [-1.62,.21])pool(x,-6,.51,.52,'#1a090897')
+    for(const [x,z,w,d] of [[4.85,-16.0,3.6,1.65],[-.7,-6,1.38,.84],[4.6,-6,1.38,.84],[-.7,-9.4,1.38,.84],
+      [3.1,-9.6,1.38,.84],[-.7,-12.8,1.38,.84],[5.9,-13.8,1.38,.84],[-1.2,-16.4,2.4,1.5],
+      [-2.97,-11,.65,14.2],[6.97,-11,.65,14.2],[2,-17.6,12,1.06]]){
+      pool(x,z,w,d,'#1a0908b0')
+    }
   })
-  const floor=new T.Mesh(new T.PlaneGeometry(10,7.5),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
-  floor.position.set(2,.148,-7.9)
+  const floor=new T.Mesh(new T.PlaneGeometry(10.2,13.6),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
+  floor.position.set(2,.148,-11.0)
   floor.rotation.x=-Math.PI/2
   p.group.add(floor)
+}
+
+function addChairSetup(p:Painter,x:number,y:number,z:number,seatCount:2|4,c0:string,c1:string,ceilY:number,drop:number){
+  p.tube(dark,x,y+.04,z,.64,.07,.64)
+  p.tube(gold,x,y+.39,z,.095,.70,.095)
+  p.tube('#f6eee2',x,y+.74,z,1.18,.055,1.18)
+  p.tube(gold,x,y+.735,z,1.21,.022,1.21)
+  // Snug chairs tucked right under the 0.59m tabletop rim (r=0.60m, backrests strictly outward!)
+  const seats: [number, number, number, string][] = seatCount===4
+    ? [[-.60,0,0,c0],[.60,0,Math.PI,c1],[0,-.60,Math.PI/2,c1],[0,.60,-Math.PI/2,c0]]
+    : [[-.60,0,0,c0],[.60,0,Math.PI,c1]]
+  for(const [dx,dz,rot,col] of seats){
+    const cx=x+dx,cz=z+dz
+    for(const lx of [-.16,.16])for(const lz of [-.16,.16])p.tube(oak,cx+lx,y+.22,cz+lz,.042,.44,.042)
+    p.tube(oak,cx,y+.43,cz,.45,.05,.45)
+    p.tube(col,cx,y+.475,cz,.42,.07,.42)
+    const bx=Math.cos(rot)*-.20,bz=Math.sin(rot)*-.20
+    p.box(oak,cx+bx,y+.70,cz+bz,Math.abs(Math.cos(rot))>.5?.05:.36,.40,Math.abs(Math.cos(rot))>.5?.36:.05)
+    p.tube(ivory,x+dx*.42,y+.78,z+dz*.42,.13,.02,.13)
+    p.tube(ivory,x+dx*.42,y+.825,z+dz*.42,.085,.07,.085)
+  }
+  if(drop>0){
+    p.tube(dark,x,ceilY-drop/2,z,.022,drop,.022)
+    p.tube(gold,x,ceilY-drop,z,.14,.18,.14)
+    p.ball('!#ffe6bc',x,ceilY-drop-.16,z,.32,.34,.32)
+  }
+}
+
+function addRug(p:Painter,x:number,y:number,z:number,w:number,d:number,color:string){
+  p.box(gold,x,y+.008,z,w+.12,.014,d+.12)
+  p.box(color,x,y+.012,z,w,.012,d)
+}
+
+function addSofaNook(p:Painter,x:number,y:number,z:number,sofaCol:string,pillowCol:string){
+  p.box(sofaCol,x,y+.25,z,2.10,.26,.86)
+  p.box(sofaCol,x,y+.58,z-.33,2.10,.62,.20)
+  for(const s of [-1,1])p.box(sofaCol,x+s*.95,y+.44,z,.20,.46,.86)
+  p.box(pillowCol,x+.58,y+.50,z-.14,.34,.32,.14,0,0,-.22)
+  for(const lx of [-.92,.92])for(const lz of [-.34,.34])p.tube(oak,x+lx,y+.08,z+lz,.055,.16,.055)
+  p.box(oak,x,y+.44,z+1.18,1.34,.06,.74)
+  p.box(gold,x,y+.43,z+1.18,1.38,.02,.78)
+  for(const lx of [-.56,.56])for(const lz of [-.28,.28])p.tube(dark,x+lx,y+.22,z+1.18+lz,.04,.44,.04)
+  for(const dx of [-.32,.32]){
+    p.tube(ivory,x+dx,y+.48,z+1.18,.13,.02,.13)
+    p.tube(ivory,x+dx,y+.525,z+1.18,.085,.07,.085)
+  }
 }
 
 function windowWall(p:Painter){
@@ -259,54 +307,58 @@ function windowWall(p:Painter){
 function interior(seated:boolean){
   const p=new Painter(palette),plants=garden(640)
   if(seated)windowWall(p)
-  // The ceiling stays above the indoor follow camera.
-  p.box('#f4d7ac',2,4.21,-7.94,10,.12,7.2)
-  for(let i=0;i<5;i++){
-    p.box(oak,2,4.08,-4.54-i*1.68,9.98,.2,.17)
-    p.box(gold,2,3.99,-4.54-i*1.68,9.92,.026,.19)
+  // Ground-floor expanded 10.6 × 14.0m coffered ceiling (leaves stairwell opening clear!)
+  p.box('#f4d7ac',-0.9,4.21,-11.0,8.55,.12,13.6)
+  p.box('#f4d7ac',5.2,4.21,-6.1,3.5,.12,4.0)
+  p.box('#f4d7ac',5.2,4.21,-16.3,3.5,.12,3.4)
+  for(let i=0;i<7;i++){
+    const z=-4.7-i*2.0
+    p.box(oak,-0.9,4.08,z,8.4,.2,.17)
+    p.box(gold,-0.9,3.99,z,8.36,.026,.19)
   }
-  for(const x of [-2.86,-.7,2,4.7,6.86])p.box(oak,x,4.05,-7.95,.16,.18,7.03)
+  for(const x of [-2.86,-.7,2,3.4])p.box(oak,x,4.05,-11.0,.16,.18,13.4)
   for(const x of [-2.94,6.94]){
-    p.box(enamel,x,.75,-7.95,.12,1.18,7.05)
-    p.box(gold,x,1.34,-7.95,.18,.06,7.05)
-    for(let i=0;i<13;i++)p.box(dark,x,.74,-4.57-i*.55,.16,1.12,.034)
+    p.box(enamel,x,.75,-11.0,.12,1.18,13.4)
+    p.box(gold,x,1.34,-11.0,.18,.06,13.4)
+    for(let i=0;i<24;i++)p.box(dark,x,.74,-4.57-i*.55,.16,1.12,.034)
   }
-  p.box(enamel,2,.7,-11.28,9.94,1.12,.14)
-  p.box(gold,2,1.23,-11.24,9.94,.046,.14)
-  for(let i=0;i<19;i++)p.box(dark,-2.86+i*.54,.69,-11.2,.048,1.08,.04)
-  p.box(oak,2,2.75,-11.23,4.04,2.11,.14)
-  plaque(p,artwork(true),2,2.75,-11.14,3.94,2)
+  p.box(enamel,2,.7,-17.65,9.94,1.12,.14)
+  p.box(gold,2,1.23,-17.60,9.94,.046,.14)
+  for(let i=0;i<19;i++)p.box(dark,-2.86+i*.54,.69,-17.56,.048,1.08,.04)
+  // Original HEAD back-wall menu board & full-width shelves (zero wall gap!)
+  p.box(oak,2,2.75,-17.58,4.04,2.11,.14)
+  plaque(p,artwork(true),2,2.75,-17.49,3.94,2)
   for(const x of [-1.47,5.47]){
-    p.box(dark,x,2.74,-11.34,2.66,2.3,.07)
-    for(const s of [-1,1])p.box(oak,x+s*1.27,2.74,-11.1,.12,2.33,.56)
+    p.box(dark,x,2.74,-17.68,2.66,2.3,.07)
+    for(const s of [-1,1])p.box(oak,x+s*1.27,2.74,-17.45,.12,2.33,.56)
     for(const y of [1.76,2.75,3.8]){
-      p.box(oak,x,y,-11,2.61,.1,.68)
-      p.box(gold,x,y,-10.645,2.62,.035,.035)
-      p.box('!#ffd38b',x,y-.056,-10.74,2.42,.022,.1)
+      p.box(oak,x,y,-17.35,2.61,.1,.68)
+      p.box(gold,x,y,-17.0,2.62,.035,.035)
+      p.box('!#ffd38b',x,y-.056,-17.09,2.42,.022,.1)
       if(y>3)continue
       for(let i=0;i<7;i++){
         const cx=x+(i-3)*.327,h=.38+((i*5+Math.round(y))%4)*.048
-        p.tube([enamel,'#9b4930',ivory,dark][i%4],cx,y+.05+h/2,-10.82,.24,h,.24)
-        p.tube(gold,cx,y+.06+h,-10.82,.26,.05,.26)
-        p.box('#ebd5ac',cx,y+.28,-10.696,.147,.134,.011)
-        p.box('#724438',cx,y+.28,-10.688,.099,.023,.01)
+        p.tube([enamel,'#9b4930',ivory,dark][i%4],cx,y+.05+h/2,-17.17,.24,h,.24)
+        p.tube(gold,cx,y+.06+h,-17.17,.26,.05,.26)
+        p.box('#ebd5ac',cx,y+.28,-17.046,.147,.134,.011)
+        p.box('#724438',cx,y+.28,-17.038,.099,.023,.01)
       }
     }
-    plants.bed(x,3.78,-10.87,2.35,.61)
+    plants.bed(x,3.78,-17.22,2.35,.61)
   }
-  // Marble-topped bar, fluted fronts and brass foot rail.
-  p.box(dark,4.85,.71,-8.69,3.6,1.03,.13)
-  for(let j=0;j<54;j++)p.box(oak,3.103+j*.066,.72,-8.616,.049,.87,.068)
-  for(const y of [.24,1.19])p.box(gold,4.85,y,-8.57,3.64,.049,.05)
-  for(const x of [3.22,4.9,6.48])p.box(gold,x,.33,-8.54,.052,.05,.27)
-  p.box(gold,4.85,.33,-8.42,3.4,.054,.06)
+  // Exact HEAD east-side marble-topped espresso bar (flush beside east wall, snug 1.6m aisle to back wall!)
+  p.box(dark,4.85,.71,-15.39,3.6,1.03,.13)
+  for(let j=0;j<54;j++)p.box(oak,3.103+j*.066,.72,-15.316,.049,.87,.068)
+  for(const y of [.24,1.19])p.box(gold,4.85,y,-15.27,3.64,.049,.05)
+  for(const x of [3.22,4.9,6.48])p.box(gold,x,.33,-15.24,.052,.05,.27)
+  p.box(gold,4.85,.33,-15.12,3.4,.054,.06)
   for(const y of [1.35,1.68,2.05]){
-    p.box(gold,3.97,y,-9.37,1.64,.032,.85)
-    p.box(ivory,3.97,y+.02,-9.37,1.6,.015,.8)
+    p.box(gold,3.97,y,-16.07,1.64,.032,.85)
+    p.box(ivory,3.97,y+.02,-16.07,1.6,.015,.8)
     if(y>2)continue
     for(let j=0;j<5;j++){
       const x=3.36+j*.305
-      for(const z of [-9.55,-9.19]){
+      for(const z of [-16.25,-15.89]){
         if(y<1.6){
           p.tube('#d98133',x,y+.086,z,.239,.1,.239)
           p.tube('#ffdeb2',x,y+.133,z,.214,.023,.214)
@@ -317,27 +369,77 @@ function interior(seated:boolean){
       }
     }
   }
-  for(const x of [3.17,4.77])for(const z of [-9.77,-8.97])p.box(gold,x,1.7,z,.034,.73,.034)
+  for(const x of [3.17,4.77])for(const z of [-16.47,-15.67])p.box(gold,x,1.7,z,.034,.73,.034)
   const glass=new T.Mesh(new T.BoxGeometry(1.61,.7,.8),new T.MeshPhysicalMaterial({
     color:'#baf2f4',roughness:.1,transparent:true,opacity:.13,depthWrite:false,clearcoat:.95
   }))
-  glass.position.set(3.97,1.71,-9.37)
+  glass.position.set(3.97,1.71,-16.07)
   p.group.add(glass)
   for(const x of [5.29,5.6,5.91]){
-    p.tube(ivory,x,1.9,-9.32,.18,.16,.18)
-    p.tube(gold,x,1.97,-9.32,.188,.027,.188)
+    p.tube(ivory,x,1.9,-16.02,.18,.16,.18)
+    p.tube(gold,x,1.97,-16.02,.188,.027,.188)
   }
   for(const x of [6.34,6.56]){
-    p.tube(enamel,x,1.54,-9.32,.17,.38,.17)
-    p.tube(gold,x,1.79,-9.32,.062,.133,.062)
-    p.box(gold,x,1.86,-9.32,.13,.025,.04)
+    p.tube(enamel,x,1.54,-16.02,.17,.38,.17)
+    p.tube(gold,x,1.79,-16.02,.062,.133,.062)
+    p.box(gold,x,1.86,-16.02,.13,.025,.04)
   }
   for(const x of [3.66,4.83,6]){
-    p.tube(dark,x,3.65,-8.94,.022,.75,.022)
-    p.tube(gold,x,3.27,-8.94,.14,.22,.14)
-    p.ball('!#ffe6bc',x,3.08,-8.94,.33,.35,.33)
-    halo(p,x,3.08,-8.75,1.25)
+    p.tube(dark,x,3.65,-15.64,.022,.75,.022)
+    p.tube(gold,x,3.27,-15.64,.14,.22,.14)
+    p.ball('!#ffe6bc',x,3.08,-15.64,.33,.35,.33)
+    halo(p,x,3.08,-15.45,1.15)
   }
+  // Cozy rear-west sofa nook beside the bar (fills back-left wall just like original HEAD!)
+  addRug(p,-1.2,.14,-15.8,3.2,2.6,'#6e2f34')
+  addSofaNook(p,-1.2,.14,-16.6,enamel,'#e7a4a8')
+  // Side accent table between sofa nook and bar so zero awkward wall gap!
+  p.box(oak,1.4,.85,-17.1,1.65,.08,.55)
+  p.box(dark,1.4,.44,-17.1,1.55,.78,.48)
+  plants.bed(1.4,.92,-17.1,1.25,.28)
+  // Ground-floor mix of 2-seaters & 4-seaters + 4-seater tucked under the high north end of East stairs!
+  for(const [x,z,n,c0,c1,drop] of [
+    [-.7,-6.0,2,enamel,'#c85d52',1.05],
+    [4.6,-6.0,2,'#d49b3a',enamel,1.05],
+    [-.7,-9.4,4,'#c85d52','#d49b3a',1.05],
+    [3.1,-9.6,2,enamel,'#d49b3a',1.05],
+    [-.7,-12.8,4,enamel,'#c85d52',1.05],
+    [5.9,-13.8,4,'#d49b3a','#c85d52',0],
+  ] as const){
+    addChairSetup(p,x,.14,z,n,c0,c1,4.2,drop)
+    halo(p,x,drop?3.05:2.75,z+.1,1.0)
+  }
+  // Open-rise walnut & iron staircase along East wall (x=6.3, z=-8.2 -> -14.6, y=0.14 -> 4.38)
+  for(let si=0;si<18;si++){
+    const t=(si+.5)/18,sz=-8.2-t*6.4,sy=.14+(si+1)*(4.24/18)
+    p.box(oak,6.3,sy-.03,sz,1.46,.06,.38)
+    if(si%2===0)p.box(dark,5.6,sy+.44,sz,.04,.92,.04)
+  }
+  // 2nd-floor mezzanine balustrade & gap-free loft (mixed 2-seaters & 4-seaters + rugs + dual sofa lounge!)
+  for(let bi=0;bi<=16;bi++)p.box(dark,5.45,4.88,-8.2-bi*.4,.04,.96,.04)
+  p.box(oak,5.45,5.36,-11.4,.08,.08,6.5)
+  p.box(oak,6.35,5.36,-8.2,1.8,.08,.08)
+  addRug(p,1.6,4.38,-6.2,7.6,2.8,'#1d4b44')
+  addRug(p,-1.2,4.38,-11.4,3.4,5.4,'#6e2f34')
+  addRug(p,3.2,4.38,-11.4,3.2,5.6,'#1d4b44')
+  addRug(p,.9,4.38,-15.9,6.8,2.8,'#6e2f34')
+  for(const [x,z,n,c0,c1] of [
+    [-1.0,-6.2,4,enamel,'#c85d52'],
+    [2.0,-6.2,2,'#d49b3a',enamel],
+    [5.0,-6.2,4,'#c85d52','#d49b3a'],
+    [-1.2,-9.8,4,'#c85d52',enamel],
+    [3.4,-9.8,2,'#d49b3a',enamel],
+    [-1.2,-13.0,2,enamel,'#c85d52'],
+    [3.2,-13.2,4,'#d49b3a','#c85d52'],
+  ] as const){
+    addChairSetup(p,x,4.38,z,n,c0,c1,7.78,0.92)
+    halo(p,x,6.75,z+.1,1.0)
+  }
+  addSofaNook(p,-1.0,4.38,-16.6,enamel,'#e7a4a8')
+  addSofaNook(p,2.8,4.38,-16.6,'#9b4930','#f4d7ac')
+  // Rear bookshelf divider filling top-floor back wall between sofas & landing
+  p.box(oak,.9,5.55,-17.55,1.45,2.2,.42)
+  for(const sy of [4.85,5.38,5.9,6.42])p.box(dark,.9,sy,-17.5,1.35,.06,.38)
   floorLighting(p)
   plants.finish(p)
   const room=assemble(p)

@@ -9,8 +9,8 @@
 .life-wrap{display:grid;gap:20px;max-width:1120px;margin:0 auto;padding:12px 0 60px}
 .life-wrap h1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .life-wrap .textLink{display:inline-flex;align-items:center;gap:6px}
-.life-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
-.life-card{display:grid;gap:10px;padding:18px;border-radius:20px;background:#fffaf3;border:1px solid #efd8c4;box-shadow:0 8px 24px #44223a0f}
+.life-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
+.life-card{display:grid;gap:12px;align-content:start;padding:18px;border-radius:20px;background:#fffaf3;border:1px solid #efd8c4;box-shadow:0 8px 24px #44223a0f}
 .life-card h3,.life-card h2{margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .life-card p{margin:0;font-size:14.5px;line-height:1.45}
 .life-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;font-weight:700;color:#7a435a}
@@ -22,9 +22,13 @@
 .life-tabs{display:flex;flex-wrap:wrap;gap:8px}
 .life-tabs button{min-height:40px;height:auto;padding:8px 15px;border-radius:99px;background:#fff2e3;color:#4a2035;border:1px solid #e7cbb0;font-weight:800;font-size:13.5px}
 .life-tabs button[aria-pressed=true]{background:#48213b;color:#fff7ec;border-color:#48213b}
-.life-form{display:grid;gap:10px}
-.life-form label{display:grid;gap:4px;font-size:13.5px;font-weight:700}
-.life-form input,.life-form select,.life-form textarea{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid #dfc3a9;background:#fff}
+.life-form{display:grid;gap:14px;align-content:start}
+.life-form label{display:grid;gap:6px;padding:0;margin:0;font-size:13.5px;font-weight:750;color:#46283e}
+.life-form input:not([type=checkbox]):not([type=radio]),.life-form select,.life-form textarea{width:100%;height:auto;min-height:44px;box-sizing:border-box;padding:10px 13px;border-radius:12px;border:1px solid #dfc3a9;background:#fff;font-size:15px;font-weight:600;line-height:1.4;color:#382139}
+.life-form textarea{min-height:92px;resize:vertical}
+.life-form input[type=checkbox],.life-form input[type=radio]{width:18px;height:18px;min-height:0;padding:0}
+.life-subcard{display:grid;gap:6px;padding:12px 14px;border-radius:14px;background:#fff2e3;border:1px solid #edd5bc}
+.life-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .showroom-hero{padding:20px;border-radius:22px;background:linear-gradient(135deg,#47213b,#7c3354);color:#fff7ec;display:grid;gap:8px}
 .showroom-hero h1,.showroom-hero p{margin:0;color:#fff7ec}
 .coin-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:18px;background:#fff2dc;border:1px solid #e7c9a6}

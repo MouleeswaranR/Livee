@@ -1,18 +1,24 @@
 .res{display:grid;grid-template-columns:clamp(230px,23vw,292px) minmax(0,1fr);gap:32px;align-items:start;margin-bottom:70px}
-.res aside{position:sticky;top:20px;border-radius:24px;background:#43243d;color:#fff7eb;box-shadow:0 18px 36px #5424391a;overflow:hidden}
+.res aside{position:relative;top:auto;border-radius:24px;background:#43243d;color:#fff7eb;box-shadow:0 18px 36px #5424391a;overflow:hidden}
 .identity,.res nav a,.idbox a,.tools,.person-head,.res .alert,.res .tools button,.res-form .tools button{display:flex;align-items:center;gap:10px}
 .identity{padding:26px 22px;overflow-wrap:anywhere;background:linear-gradient(135deg,#71364d,#44233c)}
 .identity svg[role=img],.identity>span{width:59px;height:59px;border-radius:50%;background:#ffdab6;flex-shrink:0;display:grid;place-items:center;color:#723750}
 .identity b{display:block;font-size:18px;line-height:1.2}
 .identity small{display:block;font-size:13px;color:#ffcfab;margin-top:5px}
-.res nav{padding:12px}
-.res nav a{padding:12px 15px;color:#ffe2d6;border-radius:12px;font-size:15px;gap:12px}
+.res nav{display:grid;gap:6px;padding:12px}
+.res nav a{padding:11px 15px;color:#ffe2d6;border-radius:12px;font-size:15px;gap:12px;transition:background-color .16s,color .16s}
+.res nav a:hover,.res .idbox a:hover,.res .res-signout:hover{transform:none}
 .res nav a[aria-current],.res nav a:hover{background:#fff0df;color:#52233a}
 .idbox{padding:18px 20px 24px;border-top:1px solid #ffffff30}
 .idbox label{font-size:13px;padding:0}
 .idbox input{margin-top:6px;display:block;width:100%;border-radius:9px;border:1px solid #fff3;padding:10px;height:41px;background:#fff1;font-size:14px}
-.idbox a{font-size:14px;margin-top:16px;color:#ffcfab}
+.idbox a{font-size:14px;margin-top:16px;color:#ffcfab;padding:8px 10px;border-radius:10px}
+.idbox a[aria-current],.idbox a:hover{background:#fff0df;color:#52233a}
 .content{min-width:0;overflow-wrap:anywhere;display:grid;gap:18px;grid-template-columns:100%}
+.res .life-wrap{max-width:100%;margin:0;padding:0 0 24px}
+.res .spread{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px}
+.res .postcard{position:relative;top:auto;min-height:360px}
+@media(max-width:1120px){.res .spread{grid-template-columns:1fr}}
 .res .panel h1{font-size:clamp(32px,3.15vw,46px)}
 .res legend,.res .panel h2,.res-form h2{font:720 24px/1.2 'Fraunces Variable',serif;letter-spacing:-.03em}
 .res fieldset,.res .panel h2,.res-form h2{margin:26px 0 12px}
@@ -49,7 +55,7 @@ main .panic{bottom:auto;top:87px;right:var(--pad)}
 @media(max-width:820px){
   .res{grid-template-columns:100%;gap:18px}
   .res aside{position:relative;top:auto}
-  .res nav{display:flex;gap:4px;flex-wrap:wrap;padding:10px}
+  .res nav{display:flex;gap:8px;flex-wrap:wrap;padding:10px}
   .res nav a{padding:8px 10px;font-size:14px;gap:6px;min-height:40px}
   .identity{padding:16px}
   .idbox{display:flex;align-items:center;gap:14px;padding:10px 16px 16px}

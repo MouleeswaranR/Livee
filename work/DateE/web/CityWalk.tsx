@@ -1,14 +1,17 @@
 import {Bloom,bloomFront} from './Bloom'
 import {daylight,readDaylight,type Daylight} from './daylight'
 import {Sun} from 'lucide-react'
-import {Suspense,lazy,useCallback,useEffect,useMemo,useRef,useState} from 'react'
+import {createContext,useContext,Suspense,lazy,useCallback,useEffect,useMemo,useRef,useState} from 'react'
 import {Canvas,useFrame,useLoader,useThree} from '@react-three/fiber'
 import {CityLoader} from './cityAssets'
+import {cameraLimit,collisionFile,readSafe,safeKey,sceneryFiles,validSpot,type SafeSpot} from './walkSafety'
+import {followDistance,plazaTrunks} from './plazaCamera'
 import {usePreparedDistrict} from './prepareDistrict'
 import {frameBudget,nearbyDistricts} from './walkQuality'
 import {Plane,Vector3,DirectionalLight,ACESFilmicToneMapping,PCFSoftShadowMap,Mesh} from 'three'
 import {MapPin,ArrowLeft,Compass} from 'lucide-react'
 import {districtAt,districts,floorAt,streetMove,type District} from '../shared/streets'
+import {clampCafeUpperStep} from '../shared/cafeLayout'
 import type {Point} from '../shared/scene'
 import {buildings} from '../shared/city'
 import {venues} from '../shared/promenade'
@@ -18,12 +21,12 @@ import {scanSurface} from './heritage'
 import {Patio} from './Patio'
 import {Pad} from './main'
 import {CityBlocks} from './Blocks'
-import {CityPlayers,CityPresenceBadge} from './CityPlayers'
+import {CityPlayers,CityPresenceBadge,NearbyPlayerCard} from './CityPlayers'
 import {bloomVisitor} from './bloomVisitor'
 import {controls} from './controls'
 import {readAvatar,webGL} from './draft'
 import {useVisit,memberKey} from './session'
-import {useCentralBlocks} from './obstacles'
+import {useCentralBlocks,useCentralUpperBlocks} from './obstacles'
 import {bloomCutaway,bloomSign,stageModel,ModelFallback} from './BlenderPlaza'
 import {StreetLife} from './StreetLife'
 import {cutBloomFront,frameBloom,createHeading,placeBehindCamera,stepAngle} from './camera'
@@ -35,6 +38,14 @@ const PlazaSurroundings=lazy(()=>import('./PlazaSurroundings').then(m=>({default
 const names=['Central Plaza','Residential','Entertainment','Nature','Coastal','Educational','Business','Creative','Wedding Island','Adventure','Community','Fantasy']
 const title=(d:District)=>names[districts.indexOf(d)]
 const dirs:Record<string,string>={w:'up',s:'down',a:'left',d:'right',arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right'}
+
+type WalkStream={
+  trees:Map<District,Point[]>
+  safe?:SafeSpot
+  restore?:()=>void
+  failed:(d:District|null)=>void
+}
+const Stream=createContext<WalkStream|null>(null)
 
 // Match the mini-map silhouettes only while the district is loading.
 function DistrictPreview({d}:{d:District}){
@@ -51,14 +62,17 @@ function Neighborhood({d,position,low,active,time}:{time:Daylight;d:District;pos
 }
 
 function Fantasy({active,low}:{active:boolean;low:boolean}){
-  const files=useLoader(CityLoader,['floating_islands','magical_forest','space_station'].map(s=>'/models/experiences/fantasy_'+s+'.glb'))
+  const files=useLoader(CityLoader,sceneryFiles(districts[11]))
   const gl=useThree(s=>s.gl)
   const models=useMemo(()=>files.map(f=>stageModel(f.scene,!low)),[files,low])
   useEffect(()=>()=>{
     for(const m of models)m.materials.forEach(mat=>mat.dispose())
   },[models])
   useEffect(()=>{
-    if(active)gl.domElement.dataset.model='d12_fantasy'
+    if(!active)return
+    const meta=gl.domElement.dataset
+    meta.model='d12_fantasy'
+    return ()=>{if(meta.model==='d12_fantasy')delete meta.model}
   },[active,gl])
   return <>
     <primitive object={models[0].root}/>
@@ -71,7 +85,13 @@ function Fantasy({active,low}:{active:boolean;low:boolean}){
 function LocalModel({d,position,low,active,time}:{time:Daylight;d:District;position:Point;low:boolean;active:boolean}){
   const [id,x,z]=d
   const glow=daylight[time].glow, light=daylight[time].ambient/1.25
-  const file=useLoader(CityLoader,'/models/districts/'+id+'.glb')
+  const file=useLoader(CityLoader,sceneryFiles(d)[0])
+  const stream=useContext(Stream)!
+  useEffect(()=>{
+    const trees=plazaTrunks(file.scene,x).map(t=>({x:t.x,z:t.z+z}))
+    stream.trees.set(d,trees)
+    return ()=>{stream.trees.delete(d)}
+  },[stream,file,d,x,z])
   const model=useMemo(()=>{
     const stage=stageModel(file.scene,!low,id)
     if(!low)stage.root.traverse(o=>{
@@ -107,8 +127,8 @@ function LocalModel({d,position,low,active,time}:{time:Daylight;d:District;posit
     if(sign&&cut){
       const inside=active&&floorAt(id,position.x,position.z)>0
       const hide=cutBloomFront(inside,position.z,camera.position.z)
-      cut(hide)
-      sign.visible=!hide
+      cut(hide&&camera.position.y<4.5)
+      sign.visible=!(hide&&camera.position.y<4.5)
     }
   })
   if(!ready)return <DistrictPreview d={d}/>
@@ -151,11 +171,17 @@ function readWalkEntry(start:District):{x:number;z:number;yaw:number}|null{
   }catch{return null}
 }
 
-function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{current:Survey|null};time:Daylight;start:District;entry:string;goal?:WalkGoal;finish:(message:string)=>void;low:boolean;onChange:(d:District,link:string)=>void}){
-  const handoff=useMemo(()=>readWalkEntry(start),[start])
+function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{retries:Record<string,number>;survey:{current:Survey|null};time:Daylight;start:District;entry:string;goal?:WalkGoal;finish:(message:string)=>void;low:boolean;onChange:(d:District,link:string)=>void}){
+  const blocks=useCentralBlocks()
+  const upperBlocks=useCentralUpperBlocks()
+  const stream=useContext(Stream)!
+  const handoff=useMemo(()=>{
+    const point=readWalkEntry(start)
+    return point&&validSpot({...point,id:start[0]},blocks)?point:null
+  },[start,blocks])
   useEffect(()=>{
-    if(handoff)try{sessionStorage.removeItem('datee.walkEntry')}catch{/* storage optional */}
-  },[handoff])
+    if(start===districts[0])try{sessionStorage.removeItem('datee.walkEntry')}catch{/* storage optional */}
+  },[start])
   const player=useMemo(()=>bloomVisitor(readAvatar()),[])
   const offset=start[0]==='d12_fantasy'?(entry==='f_space'?36:entry==='f_forest'?-36:0):entry==='meadow'?26:start[3]
   const pos=useRef({x:handoff?handoff.x:start[1]+offset,z:handoff?handoff.z:start[2]+start[4]})
@@ -163,7 +189,6 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
   const [visible,show]=useState<readonly District[]>([start])
   const checked=useRef({x:Infinity,z:Infinity,low})
   const [district,setDistrict]=useState(start)
-  const blocks=useCentralBlocks()
   useEffect(()=>{
     survey.current={position:pos.current,blocks}
     return ()=>{survey.current=null}
@@ -177,10 +202,29 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
   },[goal,blocks,finish])
   const previous=useRef('')
   const gait=useRef(0)
+  const posY=useRef(0)
   const walkingRef=useRef(false)
   const camYaw=useRef(handoff?handoff.yaw:0)
   const heading=useMemo(createHeading,[])
   const zoom=useRef(0)
+  const savedAt=useRef(-Infinity)
+  useEffect(()=>{
+    try{stream.safe=readSafe(sessionStorage.getItem(safeKey),blocks)}catch{/* Storage disabled. */}
+    stream.restore=()=>{
+      const spot=stream.safe
+      if(!spot||!validSpot(spot,blocks))return
+      controls.keys.clear()
+      route.current=[]
+      finish('')
+      Object.assign(pos.current,{x:spot.x,z:spot.z})
+      posY.current=0
+      controls.yaw=camYaw.current=player.body.rotation.y=spot.yaw
+      heading(0,0,spot.yaw)
+      checked.current.x=Infinity
+      zoom.current=0
+    }
+    return ()=>{delete stream.restore}
+  },[stream,blocks,finish,heading,player])
   const shadowFrame=useRef(0)
   const sampling=useRef(frameBudget())
   const [economy,adapt]=useState(false)
@@ -189,7 +233,7 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
   const avatarAoRef=useRef<Mesh>(null)
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
-      if(e.type==='keydown'&&(document.querySelector('dialog[open]')||e.target instanceof HTMLSelectElement||e.ctrlKey||e.altKey||e.metaKey))return
+      if(e.type==='keydown'&&(document.querySelector('dialog[open]')||(e.target instanceof HTMLElement&&(e.target.isContentEditable||e.target.matches('input,textarea,select')))||e.ctrlKey||e.altKey||e.metaKey))return
       const k=dirs[e.key.toLowerCase()]
       if(!k)return
       e.preventDefault()
@@ -207,7 +251,8 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
     window.addEventListener('keydown',key)
     window.addEventListener('keyup',key)
     window.addEventListener('blur',stop)
-    return ()=>{stop();controls.redraw=redraw;controls.yaw=0;window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',stop)}
+    window.addEventListener('focusin',stop)
+    return ()=>{stop();controls.redraw=redraw;controls.yaw=0;window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',stop);window.removeEventListener('focusin',stop)}
   },[])
   useFrame(({camera,gl},dt)=>{
     // Keep shadow programs linked when switching resolution. Refresh the
@@ -239,14 +284,17 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
       if(goal){route.current=[];finish('')}
       const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
       const step=Math.min(dt,.085)*4.6*player.speed
-      Object.assign(p,streetMove(d,p,dx*step,dz*step,blocks))
+      const moved=streetMove(d,p,dx*step,dz*step,posY.current>=2.0?upperBlocks:blocks)
+      const nextPos=id==='d01_central'?clampCafeUpperStep(p.x,p.z,moved.x,moved.z,posY.current):moved
+      Object.assign(p,nextPos)
       player.body.rotation.y=Math.atan2(-dx,-dz)
     }
     if(!len&&target&&goal){
       const dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz)
       const step=Math.min(dist,Math.min(.24,dt)*5.2)
-      if(dist>.001){
-        const next=streetMove(d,p,dx*step/dist,dz*step/dist,blocks)
+      if(dist>0){
+        const raw=streetMove(d,p,dx*step/dist,dz*step/dist,posY.current>=2.0?upperBlocks:blocks)
+        const next=id==='d01_central'?clampCafeUpperStep(p.x,p.z,raw.x,raw.z,posY.current):raw
         if(Math.hypot(next.x-p.x,next.z-p.z)<step*.95){
           route.current=[]
           finish('Path blocked. Step back and retry.')
@@ -256,7 +304,9 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
           heading(0,0,controls.yaw)
         }
       }
-      if(dist<=step+.001&&route.current.length){
+      if(route.current.length&&Math.hypot(target.x-p.x,target.z-p.z)<1e-8){
+        p.x=target.x
+        p.z=target.z
         route.current.shift()
         if(!route.current.length){
           player.body.rotation.y=controls.yaw=goal.yaw
@@ -265,7 +315,8 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
         }
       }
     }
-    const x=p.x-cx,z=p.z-cz,y=Math.max(.024,floorAt(id,x,z))
+    const x=p.x-cx,z=p.z-cz,y=Math.max(.024,floorAt(id,x,z,posY.current))
+    posY.current=y
     const inside=id==='d01_central'&&y>.1
     const travel=Math.hypot(p.x-beforeX,p.z-beforeZ)
     walkingRef.current=travel>.0001
@@ -275,26 +326,39 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
     if(avatarAoRef.current)avatarAoRef.current.position.set(p.x,y+.016,p.z)
     const targetYaw=player.body.rotation.y
     camYaw.current=stepAngle(camYaw.current,targetYaw,Math.min(dt,.085),9,reduced)
-    let dist=inside?4.2:gl.domElement.clientWidth<550?8.8:6.6
-    // Pull the camera in before a building behind the avatar obscures the view.
-    const sx=Math.sin(camYaw.current),sz=Math.cos(camYaw.current)
-    for(let i=.5;i<dist;i+=.5){
-      const probe=streetMove(d,p,sx*i,sz*i,blocks,0,true)
-      if(Math.hypot(probe.x-p.x-sx*i,probe.z-p.z-sz*i)>.04){
-        dist=Math.max(.75,i-.55)
-        break
-      }
+    const wanted=inside?4.2:gl.domElement.clientWidth<550?8.8:6.6
+    const limit=cameraLimit(d,p,camYaw.current,wanted,blocks,stream.trees.get(d)||[],inside)
+    const dist=zoom.current=followDistance(zoom.current,limit,dt,reduced)
+    const fraction=Math.min(1,dist/4)
+    const wide=1-.46*(1-fraction)
+    if(camera.zoom!==wide){camera.zoom=wide;camera.updateProjectionMatrix()}
+    player.body.visible=dist>=.72
+    if(player.body.visible){
+      placeBehindCamera(camera,p.x,y,p.z,camYaw.current,dist,
+        2.48+(inside?.62:1.42)*fraction,3.8*fraction*fraction+.24*(1-fraction),1.16+(inside?0:.49)*fraction)
+      if(id==='d01_central')frameBloom(camera,p.x,p.z,2,y)
+    }else{
+      camera.position.set(p.x,y+1.64,p.z)
+      camera.lookAt(p.x-Math.sin(camYaw.current)*4,y+1.46,p.z-Math.cos(camYaw.current)*4)
     }
-    zoom.current=!zoom.current||dist<zoom.current||reduced?dist:zoom.current+(dist-zoom.current)*(1-Math.exp(-8*dt))
-    dist=zoom.current
-    placeBehindCamera(camera,p.x,y,p.z,camYaw.current,dist,Math.min(inside?3.1:3.9,2.28+dist*.36),3.8,inside?1.15:1.65)
-    if(id==='d01_central')frameBloom(camera,p.x,p.z)
     const [lx,ly,lz]=sky.direction
     sun.position.set(p.x+lx,ly,p.z+lz)
     sun.target.position.set(p.x,0,p.z)
     const meta=gl.domElement.dataset
     meta.yaw=String(targetYaw);meta.camYaw=String(camYaw.current)
-    if(len||target||!meta.x){meta.x=String(p.x);meta.z=String(p.z)}
+    if(len||target||Number(meta.x)!==p.x||Number(meta.z)!==p.z){meta.x=String(p.x);meta.z=String(p.z)}
+    const distance=dist.toFixed(2)
+    if(meta.cameraDistance!==distance)meta.cameraDistance=distance
+    // Leave the last known public position intact while a model is missing.
+    if(!inside&&meta.model===id&&Math.max(Math.abs(x),Math.abs(z))<49&&performance.now()-savedAt.current>1000){
+      savedAt.current=performance.now()
+      const spot={id,x:p.x,z:p.z,yaw:targetYaw}
+      const prev=stream.safe
+      if((!prev||prev.x!==p.x||prev.z!==p.z||prev.yaw!==targetYaw)&&validSpot(spot,blocks)){
+        stream.safe=spot
+        try{sessionStorage.setItem(safeKey,JSON.stringify(spot))}catch{/* In-memory return still works. */}
+      }
+    }
     const link=id==='d02_residential'&&Math.hypot(Math.abs(x)-26,z+3.85)<6?(x<0?'terrace':'meadow'):inside?'cafe':''
     if(previous.current!==id+link){previous.current=id+link;onChange(d,link)}
   })
@@ -316,7 +380,7 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
     <CityPlayers reduced={reduced} getPose={()=>{
       const p=pos.current
       const d=districtAt(p)
-      return {x:p.x,y:Math.max(0,floorAt(d[0],p.x-d[1],p.z-d[2])),z:p.z,yaw:player.body.rotation.y,walking:walkingRef.current}
+      return {x:p.x,y:Math.max(0,floorAt(d[0],p.x-d[1],p.z-d[2],posY.current)),z:p.z,yaw:player.body.rotation.y,walking:walkingRef.current}
     }}/>
     <primitive object={player.body}/>
     {district===districts[0]&&!low&&<ModelFallback fallback={null}><Suspense fallback={null}><Patio/></Suspense></ModelFallback>}
@@ -324,7 +388,7 @@ function Journey({start,entry,low,onChange,goal,finish,time,survey}:{survey:{cur
       <planeGeometry args={[1.35,1.35]}/>
       <meshBasicMaterial map={avatarAoTex} transparent depthWrite={false} opacity={0.95}/>
     </mesh>
-    {visible.map(v=><ModelFallback key={v[0]} fallback={<DistrictPreview d={v}/>}>
+    {visible.map(v=><ModelFallback key={v[0]+(retries[v[0]]||0)} onFailure={()=>stream.failed(v)} fallback={<DistrictPreview d={v}/>}>
       <Suspense fallback={<DistrictPreview d={v}/>}><Neighborhood time={time} d={v} active={v===district} position={pos.current} low={low}/></Suspense>
     </ModelFallback>)}
   </>
@@ -341,11 +405,25 @@ export default function CityWalk({route}:{route:string}){
   const [trip,newTrip]=useState(0)
   const [link,setLink]=useState('')
   const [available]=useState(webGL)
+  const [failures,fail]=useState<(District|null)[]>([])
+  const [retries,retry]=useState<Record<string,number>>({})
+  const stream=useMemo<WalkStream>(()=>({
+    trees:new Map(),
+    failed:d=>fail(list=>list.includes(d)?list:[...list,d])
+  }),[])
+  function reload(d:District|null){
+    const key=d?.[0]||'collision'
+    const files=d?sceneryFiles(d):[collisionFile]
+    useLoader.clear(CityLoader,files.length===1?files[0]:files)
+    retry(old=>({...old,[key]:(old[key]||0)+1}))
+    fail(old=>old.filter(item=>item!==d))
+  }
   const [low,setLow]=useState(()=>localStorage.streetQuality?localStorage.streetQuality==='low':window.innerWidth<700)
   const [time,setTime]=useState(()=>readDaylight(localStorage.streetLight))
   const sky=daylight[time]
   const drag=useRef<number|null>(null)
   const dragBase=useRef(0)
+  const signedIn=useVisit(s=>s.signedIn)
   const home=link==='terrace'||link==='meadow'?buildings[link]:null
   if(!available)return <main className="fallback"><h2>Sunbeam City</h2><a href="#city">Visit buildings in text view</a></main>
   return <main className="streets">
@@ -360,7 +438,11 @@ export default function CityWalk({route}:{route:string}){
         <hemisphereLight intensity={sky.ambient} color={sky.fill} groundColor={sky.ground}/>
         {!low&&<><RealisticSunsetSky time={time}/><ProceduralEnv time={time} photographic/></>}
 
-        <Suspense fallback={null}><Journey survey={survey} time={time} key={trip} start={start} entry={entry} goal={goal} finish={finish} low={low} onChange={(d,l)=>{setCurrent(d);setLink(l)}}/></Suspense>
+        <Stream.Provider value={stream}>
+          <ModelFallback key={retries.collision||0} fallback={null} onFailure={()=>stream.failed(null)}>
+            <Suspense fallback={null}><Journey retries={retries} survey={survey} time={time} key={trip} start={start} entry={entry} goal={goal} finish={finish} low={low} onChange={(d,l)=>{setCurrent(d);setLink(l)}}/></Suspense>
+          </ModelFallback>
+        </Stream.Provider>
       </Canvas>
     </div>
     <div className="street-bar">
@@ -402,12 +484,18 @@ export default function CityWalk({route}:{route:string}){
       <button onClick={()=>{const nextLow=!low;localStorage.streetQuality=nextLow?'low':'full';setLow(nextLow)}} aria-pressed={low}>Low graphics</button>
       <CityPresenceBadge/>
     </div>
+    {failures.filter(d=>!d||d===current).map(d=><div key={d?.[0]||'collision'} className="walk-recovery" role="alert">
+      <span>{d?title(d)+' scenery failed to load.':'Movement paused while the street map is unavailable.'}</span>
+      <button onClick={()=>reload(d)}>Retry</button>
+      {d&&stream.safe&&<button onClick={()=>{stream.restore?.();reload(d)}}>Return to safe spot</button>}
+    </div>)}
     <Pad/>
     <div className="street-actions">
       {home&&<a className="walk-link" href={localStorage.getItem(memberKey)?'#home':home.id==='meadow'?'#apartment/meadow':'#apartment'}>{home.name} · {home.capacity} homes</a>}
-      {link==='cafe'&&<a className="walk-link" href="#matches">Meet at Bloom Café</a>}
+      {link==='cafe'&&<a className="walk-link" href={signedIn?'#matches':'#join'}>{signedIn?'Meet at Bloom Café':'Sign in for dates'}</a>}
       <button aria-label="Reset camera" onClick={()=>{controls.yaw=controls.yaw===0?2*Math.PI:0}}><Compass/></button>
     </div>
+    <NearbyPlayerCard className="street-nearby"/>
     <div className="street-help">WASD to walk · Drag to look around</div>
   </main>
 }

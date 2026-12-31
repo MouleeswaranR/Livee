@@ -30,6 +30,10 @@ for(const [i,list] of sites.entries()){
 
 // Furniture, kiosks, hedge rows and trunks at the Blender anchors.
 for(const [x,z] of patio)add(0,x,z,1.22,2.12)
+// Bloom's projecting window boxes and menu board sit outside the wall mesh.
+// Keep the central entrance at x=2 open.
+for(const side of signs)add(0,2+side*3.36,-3.15,3.34,.72)
+add(0,3.75,-2.1,1.29,.24)
 for(const [i,[x,z]] of boards.entries())add(i,x,z,3,.42)
 for(const {i,x,z} of docks)add(i,x,z+1.15,3,1.7)
 add(6,8,6,2,2)

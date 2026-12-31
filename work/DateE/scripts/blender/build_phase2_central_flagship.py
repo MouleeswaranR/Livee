@@ -41,12 +41,16 @@ def build_flagship_bloom_cafe(col, col_collision, anc_col, origin=(2.0, 4.0, 0.0
                              datee_asset_type="flagship_cafe", datee_building_id="bloom",
                              datee_access="public_with_private_tables")
 
-    w, d, h = 10.6, 7.6, 4.35
+    w, d, h = 10.6, 14.0, 4.24
+    h2 = 3.54
+    upper_y = h + 0.14  # 4.38m walking surface of 2nd floor
     cream = get_mat("stucco_cream")
     apricot = get_mat("stucco_apricot")
     terracotta = get_mat("stucco_terracotta")
     teal = get_mat("wood_painted_teal")
     walnut = get_mat("wood_walnut")
+    brass = get_mat("metal_brass")
+    iron = get_mat("metal_iron_dark")
     floor_m = get_mat("wood_floor_warm")
 
     # Floor slab
@@ -110,54 +114,129 @@ def build_flagship_bloom_cafe(col, col_collision, anc_col, origin=(2.0, 4.0, 0.0
         make_uv_sphere(f"BC_SignBulb{sx}", radius=0.10, location=(sx, -0.68, 4.32),
                        mat=get_mat("emissive_lantern"), col=col, parent=cafe)
 
-    # Upper apartment story + tiled roof (separate group so browser can hide/fade when indoors!)
+    # Upper story front wall & terracotta roof (separate group so street-side ground cutaway hides only the front/roof!)
     upper = make_parent_empty("BC_UpperRoof", location=(0, 0, 0), col=col, parent=cafe, datee_hide_indoor=True)
-    make_box("BC_UpperBody", size=(w + 0.04, d + 0.06, 3.05), location=(0, d * 0.5, 4.35),
-             origin_bottom=True, bevel=0.03, mat=get_mat("stucco_peach"), col=col, parent=upper)
-    for zc in (4.35, 7.38):
-        make_box(f"BC_Cornice_{zc:.1f}", size=(w + 0.55, d + 0.55, 0.24), location=(0, d * 0.5, zc),
-                 bevel=0.025, mat=cream, col=col, parent=upper)
+    # Front wall with REAL clear window openings overlooking Sunbeam Plaza!
+    make_box("BC_UFrontLow", size=(w + 0.04, 0.30, 0.68), location=(0, 0.0, h),
+             origin_bottom=True, bevel=0.02, mat=get_mat("stucco_peach"), col=col, parent=upper)
+    make_box("BC_UFrontTop", size=(w + 0.04, 0.30, 0.90), location=(0, 0.0, h + 2.66),
+             origin_bottom=True, bevel=0.02, mat=get_mat("stucco_peach"), col=col, parent=upper)
+    for px, pw in [(-4.95, 0.72), (-2.85, 0.56), (-0.95, 0.56), (0.95, 0.56), (2.85, 0.56), (4.95, 0.72)]:
+        make_box(f"BC_UFrontPier_{px:.2f}", size=(pw, 0.30, 2.02), location=(px, 0.0, h + 0.66),
+                 origin_bottom=True, bevel=0.015, mat=get_mat("stucco_peach"), col=col, parent=upper)
+    for zc in (h, h + h2):
+        # Hollow perimeter cornice molding (never block the interior or stairwell void!)
+        for tag, sz, loc in [
+            ("S", (w + 0.55, 0.36, 0.24), (0, -0.04, zc)),
+            ("N", (w + 0.55, 0.36, 0.24), (0, d + 0.04, zc)),
+            ("W", (0.36, d + 0.55, 0.24), (-w * 0.5 - 0.08, d * 0.5, zc)),
+            ("E", (0.36, d + 0.55, 0.24), (w * 0.5 + 0.08, d * 0.5, zc)),
+        ]:
+            make_box(f"BC_Cornice_{zc:.1f}_{tag}", size=sz, location=loc,
+                     bevel=0.025, mat=cream, col=col, parent=upper)
     for i, dx in enumerate((-3.8, -1.9, 0.0, 1.9, 3.8)):
-        make_box(f"BC_UWinFrm_{i}", size=(1.36, 0.16, 1.82), location=(dx, -0.05, 5.88),
-                 bevel=0.02, mat=cream, col=col, parent=upper)
-        make_box(f"BC_UWinGlow_{i}", size=(1.04, 0.08, 1.48), location=(dx, -0.10, 5.88),
-                 mat=get_mat("glass_warm_glow"), col=col, parent=upper)
-        make_box(f"BC_UWinMulH_{i}", size=(1.10, 0.10, 0.07), location=(dx, -0.13, 5.95), mat=teal, col=col, parent=upper)
-        make_box(f"BC_UWinMulV_{i}", size=(0.07, 0.10, 1.54), location=(dx, -0.13, 5.88), mat=teal, col=col, parent=upper)
-        make_flower_bed(f"BC_UBox_{i}", location=(dx, -0.35, 4.82), size=(1.38, 0.42, 0.26),
+        make_box(f"BC_UWinSill_{i}", size=(1.50, 0.28, 0.12), location=(dx, -0.05, h + 0.66),
+                 bevel=0.015, mat=cream, col=col, parent=upper)
+        make_box(f"BC_UWinHead_{i}", size=(1.50, 0.26, 0.14), location=(dx, -0.05, h + 2.62),
+                 bevel=0.015, mat=cream, col=col, parent=upper)
+        for ex in (-0.68, 0.68):
+            make_box(f"BC_UWinJamb_{i}_{ex:.2f}", size=(0.12, 0.24, 1.94), location=(dx + ex, -0.05, h + 1.64),
+                     bevel=0.01, mat=cream, col=col, parent=upper)
+        make_box(f"BC_UWinGlass_{i}", size=(1.24, 0.04, 1.84), location=(dx, -0.06, h + 1.64),
+                 mat=get_mat("glass_showcase"), col=col, parent=upper)
+        make_box(f"BC_UWinMulH_{i}", size=(1.24, 0.08, 0.06), location=(dx, -0.08, h + 1.72), mat=teal, col=col, parent=upper)
+        make_box(f"BC_UWinMulV_{i}", size=(0.06, 0.08, 1.86), location=(dx, -0.08, h + 1.64), mat=teal, col=col, parent=upper)
+        make_flower_bed(f"BC_UBox_{i}", location=(dx, -0.35, h + 0.44), size=(1.38, 0.42, 0.26),
                         seed=50 + i, col=col, parent=upper)
-    # Stepped terracotta hipped roof + chimney
+    # Stepped terracotta hipped roof + chimney (above 2nd floor ceiling h + h2 = 7.78!)
     for i in range(6):
         make_box(f"BC_RoofTier_{i}", size=(w + 0.9 - i * 0.4, d + 0.9 - i * 0.95, 0.28),
-                 location=(0, d * 0.5, 7.62 + i * 0.24), bevel=0.03,
+                 location=(0, d * 0.5, h + h2 + 0.24 + i * 0.24), bevel=0.03,
                  mat=get_mat("roof_terracotta" if i % 2 == 0 else "roof_terracotta_alt"), col=col, parent=upper)
-    make_box("BC_Chimney", size=(0.95, 0.95, 2.1), location=(3.6, 5.2, 8.2), origin_bottom=True,
+    make_box("BC_Chimney", size=(0.95, 0.95, 2.2), location=(3.6, 11.4, h + h2 + 0.7), origin_bottom=True,
              bevel=0.02, mat=get_mat("brick_warm"), col=col, parent=upper)
-    make_box("BC_ChimCap", size=(1.18, 1.18, 0.22), location=(3.6, 5.2, 10.3), origin_bottom=True,
+    make_box("BC_ChimCap", size=(1.18, 1.18, 0.22), location=(3.6, 11.4, h + h2 + 2.9), origin_bottom=True,
              mat=cream, col=col, parent=upper)
 
-    # ===== HERO INTERIOR (Detailed Coffee Shop) =====
-    # Service counter + marble lip + ribbed wood slats
-    make_box("BC_CounterBase", size=(3.4, 1.18, 1.05), location=(2.9, 5.3, 0.14), origin_bottom=True,
+    # ===== SECOND FLOOR SHELL & MEZZANINE SLAB (Always visible when climbing stairs!) =====
+    upper_in = make_parent_empty("BC_UpperInterior", location=(0, 0, 0), col=col, parent=cafe)
+    make_box("BC_UWallBack", size=(w, 0.34, h2), location=(0, d, h), origin_bottom=True,
+             bevel=0.02, mat=terracotta, col=col, parent=upper_in)
+    for s in (-1, 1):
+        make_box(f"BC_UWallSide_{s}", size=(0.30, d, h2), location=(s * w * 0.5, d * 0.5, h),
+                 origin_bottom=True, bevel=0.02, mat=apricot, col=col, parent=upper_in)
+    # Split 2nd-floor slab leaving a clean stairwell void: x in [3.45, 5.15], y in [4.2, 10.6]
+    # 1. Main west deck: x [-5.3, 3.45] (width 8.75), full depth y [0, 14.0]
+    make_box("BC_UFloorWest", size=(8.75, d, 0.14), location=(-0.925, d * 0.5, h),
+             origin_bottom=True, mat=floor_m, col=col, parent=upper_in)
+    # 2. East front balcony slab (south of stair opening): x [3.45, 5.3], y [0, 4.2]
+    make_box("BC_UFloorEastS", size=(1.85, 4.2, 0.14), location=(4.375, 2.1, h),
+             origin_bottom=True, mat=floor_m, col=col, parent=upper_in)
+    # 3. East rear landing slab (north of stair opening): x [3.45, 5.3], y [10.6, 14.0]
+    make_box("BC_UFloorEastN", size=(1.85, 3.4, 0.14), location=(4.375, 12.3, h),
+             origin_bottom=True, mat=floor_m, col=col, parent=upper_in)
+    # Mezzanine safety balustrade along west & south sides of stairwell void (top edge y=10.6 stays OPEN!)
+    make_box("BC_RailW_Top", size=(0.08, 6.48, 0.08), location=(3.45, 7.4, upper_y + 0.96),
+             mat=walnut, col=col, parent=upper_in)
+    make_box("BC_RailW_Bot", size=(0.06, 6.48, 0.06), location=(3.45, 7.4, upper_y + 0.10),
+             mat=iron, col=col, parent=upper_in)
+    for bi in range(17):
+        make_box(f"BC_RailW_Bal_{bi}", size=(0.04, 0.04, 0.92), location=(3.45, 4.2 + bi * 0.4, upper_y + 0.48),
+                 mat=iron, col=col, parent=upper_in)
+    make_box("BC_RailS_Top", size=(1.85, 0.08, 0.08), location=(4.375, 4.2, upper_y + 0.96),
+             mat=walnut, col=col, parent=upper_in)
+    for bi in range(5):
+        make_box(f"BC_RailS_Bal_{bi}", size=(0.04, 0.04, 0.92), location=(3.45 + bi * 0.42, 4.2, upper_y + 0.48),
+                 mat=iron, col=col, parent=upper_in)
+    for px, py in [(3.45, 4.2), (3.45, 10.6), (5.12, 4.2)]:
+        make_box(f"BC_Newel_{px:.1f}_{py:.1f}", size=(0.11, 0.11, 1.08), location=(px, py, upper_y),
+                 origin_bottom=True, bevel=0.015, mat=walnut, col=col, parent=upper_in)
+        make_uv_sphere(f"BC_NewelCap_{px:.1f}_{py:.1f}", radius=0.075, location=(px, py, upper_y + 1.12),
+                       mat=brass, col=col, parent=upper_in)
+
+    # ===== OPEN-RISE OAK & IRON STAIRCASE (East Wall: x in [3.55, 5.05], y 4.2 -> 10.6, z 0.14 -> 4.38) =====
+    stair_n = 18
+    for si in range(stair_n):
+        t = (si + 0.5) / stair_n
+        ty = 4.2 + t * 6.4
+        tz = 0.14 + (si + 1) * (4.24 / stair_n)
+        make_box(f"BC_StairTread_{si}", size=(1.46, 0.40, 0.06), location=(4.30, ty, tz - 0.03),
+                 bevel=0.01, mat=walnut, col=col, parent=cafe)
+        if si % 2 == 0:
+            make_box(f"BC_StairBal_{si}", size=(0.035, 0.035, 0.92), location=(3.60, ty, tz + 0.44),
+                     mat=iron, col=col, parent=cafe)
+    # Sloped stringers & brass handrail along stair flight
+    slope_len = math.hypot(6.4, 4.24)
+    slope_ang = math.atan2(4.24, 6.4)
+    for sx in (3.62, 4.98):
+        make_box(f"BC_StairStr_{sx:.2f}", size=(0.09, slope_len, 0.22),
+                 location=(sx, 7.4, 2.22), rotation=(slope_ang, 0, 0), mat=iron, col=col, parent=cafe)
+    make_box("BC_StairRail", size=(0.065, slope_len + 0.15, 0.065),
+             location=(3.60, 7.4, 3.16), rotation=(slope_ang, 0, 0), mat=brass, col=col, parent=cafe)
+    make_box("BC_StairRailE", size=(0.065, slope_len + 0.15, 0.065),
+             location=(5.00, 7.4, 3.16), rotation=(slope_ang, 0, 0), mat=brass, col=col, parent=cafe)
+
+    # ===== HERO INTERIOR (Ground Floor — Snug HEAD-style back bar + mixed 2/4-seaters + under-stair 4-seater!) =====
+    # Exact HEAD east-side Espresso & Pastry Service Counter (flush beside east wall, snug 1.6m aisle to back wall!)
+    make_box("BC_CounterBase", size=(3.4, 1.18, 1.05), location=(2.85, 12.0, 0.14), origin_bottom=True,
              bevel=0.02, mat=walnut, col=col, parent=cafe)
-    make_box("BC_CounterTop", size=(3.55, 1.32, 0.09), location=(2.9, 5.3, 1.19), origin_bottom=True,
+    make_box("BC_CounterTop", size=(3.55, 1.32, 0.09), location=(2.85, 12.0, 1.19), origin_bottom=True,
              bevel=0.015, mat=get_mat("marble_cream"), col=col, parent=cafe)
     for i in range(9):
-        make_box(f"BC_Slat{i}", size=(0.24, 0.06, 0.92), location=(1.55 + i * 0.34, 4.68, 0.18),
+        make_box(f"BC_Slat{i}", size=(0.24, 0.06, 0.92), location=(1.50 + i * 0.34, 11.38, 0.18),
                  origin_bottom=True, mat=get_mat("wood_teak"), col=col, parent=cafe)
 
-    # Dual-group brass espresso machine & glass pastry showcase
-    make_espresso_machine("BC_Espresso", location=(3.65, 5.32, 1.28), col=col, parent=cafe)
-    make_pastry_case("BC_PastryCase", location=(1.95, 5.30, 0.14), col=col, parent=cafe)
+    make_espresso_machine("BC_Espresso", location=(3.60, 12.02, 1.28), col=col, parent=cafe)
+    make_pastry_case("BC_PastryCase", location=(1.90, 12.00, 0.14), col=col, parent=cafe)
 
-    # Back wall menu chalkboard (planar [0..1] chalk texture!), shelves, coffee canisters, jars, wainscot
+    # Back wall menu chalkboard, full-width shelves, canisters, jars, wainscot (exact HEAD X spacing!)
     make_box("BC_Wainscot", size=(w - 0.5, 0.14, 1.02), location=(0, d - 0.22, 0.14), origin_bottom=True,
              mat=walnut, col=col, parent=cafe)
-    make_box("BC_MenuBoard", size=(3.9, 0.08, 1.85), location=(0, d - 0.30, 2.75),
+    make_box("BC_MenuBoard", size=(3.9, 0.08, 1.85), location=(0.0, d - 0.30, 2.75),
              mat=make_menu_board_mat("bloom_menu"), col=col, parent=cafe, fit_front_uv=True)
-    make_box("BC_MenuFrame", size=(4.12, 0.10, 2.08), location=(0, d - 0.22, 2.75), bevel=0.02,
-             mat=get_mat("metal_brass"), col=col, parent=cafe)
-    for sx in (-3.35, 3.35):
+    make_box("BC_MenuFrame", size=(4.12, 0.10, 2.08), location=(0.0, d - 0.22, 2.75), bevel=0.02,
+             mat=brass, col=col, parent=cafe)
+    for sx in (-3.47, 3.47):
         for sy_z in (1.95, 2.95):
             make_box(f"BC_Shelf_{sx}_{sy_z}", size=(2.25, 0.42, 0.08), location=(sx, d - 0.42, sy_z),
                      mat=walnut, col=col, parent=cafe)
@@ -167,33 +246,83 @@ def build_flagship_bloom_cafe(col, col_collision, anc_col, origin=(2.0, 4.0, 0.0
                               location=(jx, d - 0.42, sy_z + 0.04),
                               mat=get_mat(["stucco_cream", "stucco_apricot", "wood_painted_teal"][j % 3]),
                               col=col, parent=cafe)
-        # Hanging pendant lights over counter & seating
-        make_pendant_light(f"BC_Pend_C_{sx}", location=(sx, 5.2, 4.25), drop=1.05, col=col, parent=cafe)
+    for px in (1.66, 2.83, 4.00):
+        make_pendant_light(f"BC_Pend_Bar_{px:.2f}", location=(px, 11.64, 4.18), drop=1.05, col=col, parent=cafe)
 
-    # Hero Private Two-Person Window Table (chair backrests oriented OUTWARD facing table center!)
-    make_bistro_table("BC_WindowTable", location=(-2.7, 2.0, 0.14), round_top=True, col=col, parent=cafe, add_cups=True)
-    make_cafe_chair("BC_WindowChair_0", location=(-3.65, 2.0, 0.14), rotation=(0, 0, math.pi * 0.5),
-                    cushion_key="fabric_velvet_teal", col=col, parent=cafe)
-    make_cafe_chair("BC_WindowChair_1", location=(-1.75, 2.0, 0.14), rotation=(0, 0, -math.pi * 0.5),
-                    cushion_key="fabric_coral", col=col, parent=cafe)
-    make_pendant_light("BC_Pend_Win", location=(-2.7, 2.0, 4.25), drop=1.22, col=col, parent=cafe)
+    # Cozy rear-west sofa nook beside the bar (fills back-left corner just like original HEAD!)
+    make_sofa("BC_CozySofa", location=(-3.2, 12.6, 0.14), rotation=(0, 0, math.pi),
+              fabric_key="fabric_velvet_teal", width=2.05, col=col, parent=cafe)
+    make_bistro_table("BC_NookTable", location=(-3.2, 11.4, 0.14), round_top=False, col=col, parent=cafe, add_cups=True)
 
-    # Second cozy sofa nook + coffee table + inward-facing wall artwork!
-    make_sofa("BC_CozySofa", location=(-3.5, 5.4, 0.14), rotation=(0, 0, math.pi),
-              fabric_key="fabric_velvet_teal", width=1.85, col=col, parent=cafe)
-    make_bistro_table("BC_NookTable", location=(-3.5, 4.25, 0.14), round_top=False, col=col, parent=cafe, add_cups=True)
-    make_photo_frame("BC_WallArt_L", location=(-4.95, 3.6, 2.25), rotation=(0, 0, math.pi * 0.5), size=(1.15, 0.85), seed=0, col=col, parent=cafe)
-    make_photo_frame("BC_WallArt_R", location=(4.95, 3.2, 2.25), rotation=(0, 0, -math.pi * 0.5), size=(1.15, 0.85), seed=1, col=col, parent=cafe)
+    # ===== GROUND-FLOOR MIX OF 2-SEATERS & 4-SEATERS + 4-SEATER UNDER STAIRS =====
+    ground_setups = [
+        ("G1_WinW", -2.7, 2.0, 2, "fabric_velvet_teal", "fabric_coral", 1.18),
+        ("G2_WinE", 2.6, 2.0, 2, "fabric_mustard", "fabric_velvet_teal", 1.18),
+        ("G3_MidW", -2.7, 5.4, 4, "fabric_coral", "fabric_mustard", 1.18),
+        ("G4_MidC", 1.1, 5.6, 2, "fabric_velvet_teal", "fabric_mustard", 1.18),
+        ("G5_BackW", -2.7, 8.8, 4, "fabric_velvet_teal", "fabric_coral", 1.18),
+        ("G6_UnderStair", 3.9, 9.8, 4, "fabric_mustard", "fabric_coral", 0.0),
+    ]
+    for sid, tx, ty, n_seats, c0, c1, p_drop in ground_setups:
+        make_bistro_table(f"BC_Table_{sid}", location=(tx, ty, 0.14), round_top=True, col=col, parent=cafe, add_cups=True)
+        seat_defs = [(-0.60, 0.0, math.pi * 0.5, c0), (0.60, 0.0, -math.pi * 0.5, c1)]
+        if n_seats == 4:
+            seat_defs += [(0.0, -0.60, math.pi, c1), (0.0, 0.60, 0.0, c0)]
+        for ci, (dx, dy, rz, ck) in enumerate(seat_defs):
+            make_cafe_chair(f"BC_Chair_{sid}_{ci}", location=(tx + dx, ty + dy, 0.14), rotation=(0, 0, rz),
+                            cushion_key=ck, col=col, parent=cafe)
+        if p_drop > 0:
+            make_pendant_light(f"BC_Pend_{sid}", location=(tx, ty, 4.18), drop=p_drop, col=col, parent=cafe)
 
-    # Potted indoor plants
-    for pname, px, py in [("BC_PlantL", -4.4, 0.85), ("BC_PlantR", 4.4, 0.85)]:
+    # Inward-facing wall artwork along both ground-floor side walls
+    make_photo_frame("BC_WallArt_L1", location=(-4.95, 3.8, 2.25), rotation=(0, 0, math.pi * 0.5), size=(1.15, 0.85), seed=0, col=col, parent=cafe)
+    make_photo_frame("BC_WallArt_L2", location=(-4.95, 8.8, 2.25), rotation=(0, 0, math.pi * 0.5), size=(1.15, 0.85), seed=2, col=col, parent=cafe)
+    make_photo_frame("BC_WallArt_R1", location=(4.95, 3.2, 2.25), rotation=(0, 0, -math.pi * 0.5), size=(1.15, 0.85), seed=1, col=col, parent=cafe)
+
+    # ===== DENSE GAP-FREE TOP-FLOOR LOFT (mixed 2/4-seaters + dual sofa lounge + bookshelf!) =====
+    upper_setups = [
+        ("U1_LoftFW", -3.0, 2.2, 4, "fabric_velvet_teal", "fabric_coral"),
+        ("U2_LoftFC", 0.0, 2.2, 2, "fabric_mustard", "fabric_velvet_teal"),
+        ("U3_LoftFE", 3.0, 2.2, 4, "fabric_coral", "fabric_mustard"),
+        ("U4_LoftMW", -3.2, 5.8, 4, "fabric_coral", "fabric_velvet_teal"),
+        ("U5_LoftRC", 1.4, 5.8, 2, "fabric_mustard", "fabric_velvet_teal"),
+        ("U6_LoftBW", -3.2, 9.0, 2, "fabric_velvet_teal", "fabric_coral"),
+        ("U7_LoftBC", 1.2, 9.2, 4, "fabric_mustard", "fabric_coral"),
+    ]
+    for sid, tx, ty, n_seats, c0, c1 in upper_setups:
+        make_bistro_table(f"BC_Table_{sid}", location=(tx, ty, upper_y), round_top=True, col=col, parent=upper_in, add_cups=True)
+        seat_defs = [(-0.60, 0.0, math.pi * 0.5, c0), (0.60, 0.0, -math.pi * 0.5, c1)]
+        if n_seats == 4:
+            seat_defs += [(0.0, -0.60, math.pi, c1), (0.0, 0.60, 0.0, c0)]
+        for ci, (dx, dy, rz, ck) in enumerate(seat_defs):
+            make_cafe_chair(f"BC_Chair_{sid}_{ci}", location=(tx + dx, ty + dy, upper_y), rotation=(0, 0, rz),
+                            cushion_key=ck, col=col, parent=upper_in)
+        make_pendant_light(f"BC_Pend_{sid}", location=(tx, ty, h + h2 - 0.08), drop=0.92, col=col, parent=upper_in)
+    # Upstairs cozy dual-sofa lounge + coffee tables + rear bookshelf + plants filling every gap!
+    make_sofa("BC_UpperSofaW", location=(-3.0, 12.6, upper_y), rotation=(0, 0, math.pi),
+              fabric_key="fabric_velvet_teal", width=2.05, col=col, parent=upper_in)
+    make_bistro_table("BC_UpperNookW", location=(-3.0, 11.4, upper_y), round_top=False, col=col, parent=upper_in, add_cups=True)
+    make_sofa("BC_UpperSofaC", location=(0.8, 12.6, upper_y), rotation=(0, 0, math.pi),
+              fabric_key="fabric_coral", width=2.05, col=col, parent=upper_in)
+    make_bistro_table("BC_UpperNookC", location=(0.8, 11.4, upper_y), round_top=False, col=col, parent=upper_in, add_cups=True)
+    make_box("BC_UpperBookcase", size=(1.45, 0.42, 2.2), location=(-1.1, d - 0.45, upper_y),
+             origin_bottom=True, mat=walnut, col=col, parent=upper_in)
+    make_photo_frame("BC_UWallArt_L", location=(-4.95, 6.8, upper_y + 1.85), rotation=(0, 0, math.pi * 0.5), size=(1.35, 0.95), seed=3, col=col, parent=upper_in)
+    make_photo_frame("BC_UWallArt_B", location=(-1.4, d - 0.25, upper_y + 1.95), rotation=(0, 0, 0), size=(1.45, 0.95), seed=4, col=col, parent=upper_in)
+    for pname, px, py, pz, par in [
+        ("BC_PlantL", -4.4, 0.85, 0.14, cafe),
+        ("BC_PlantR", 4.4, 0.85, 0.14, cafe),
+        ("BC_UPlantL", -4.4, 12.8, upper_y, upper_in),
+        ("BC_UPlantR", 2.6, 12.8, upper_y, upper_in),
+        ("BC_UPlantFE", 4.5, 0.9, upper_y, upper_in),
+    ]:
         make_cylinder(f"{pname}_Pot", radius=0.28, radius_top=0.34, height=0.48, origin_bottom=True,
-                      location=(px, py, 0.14), mat=get_mat("stucco_terracotta"), col=col, parent=cafe)
+                      location=(px, py, pz), mat=get_mat("stucco_terracotta"), col=col, parent=par)
         for l in range(5):
             la = l * 2 * math.pi / 5
             make_ico(f"{pname}_Lf{l}", radius=(0.18, 0.34, 0.10),
-                     location=(px + math.cos(la) * 0.24, py + math.sin(la) * 0.24, 0.78 + (l % 2) * 0.18),
-                     rotation=(0.45, 0, la), subdivisions=1, mat=get_mat("foliage_oak_a"), col=col, parent=cafe)
+                     location=(px + math.cos(la) * 0.24, py + math.sin(la) * 0.24, pz + 0.64 + (l % 2) * 0.18),
+                     rotation=(0.45, 0, la), subdivisions=1, mat=get_mat("foliage_oak_a"), col=col, parent=par)
 
     # Sidewalk menu board + outdoor seating pair
     make_noticeboard("BC_SideMenu", location=(1.75, -1.65, 0.0), rotation=(0, 0, -0.25), col=col, parent=cafe)
@@ -201,12 +330,15 @@ def build_flagship_bloom_cafe(col, col_collision, anc_col, origin=(2.0, 4.0, 0.0
     make_cafe_chair("BC_PatioC0", location=(2.9, -1.35, 0.08), rotation=(0, 0, -math.pi * 0.5), cushion_key="fabric_mustard", col=col, parent=cafe)
     make_cafe_chair("BC_PatioC1", location=(4.3, -1.35, 0.08), rotation=(0, 0, math.pi * 0.5), cushion_key="fabric_mustard", col=col, parent=cafe)
 
-    # Exact DateE interior point lights for warm inviting renders
+    # Exact DateE interior point lights for both floors
     lcol = get_collection("Cafe_Lights")
     for idx, (lx, ly, lz, pwr) in enumerate([
         (ox - 2.7, oy + 2.0, 2.75, 85.0),
-        (ox + 2.8, oy + 4.8, 2.85, 110.0),
-        (ox - 3.3, oy + 4.8, 2.75, 65.0),
+        (ox + 2.7, oy + 2.0, 2.75, 75.0),
+        (ox - 1.0, oy + 7.2, 2.85, 90.0),
+        (ox + 2.85, oy + 11.8, 2.85, 115.0),
+        (ox - 1.5, oy + 3.0, 6.85, 95.0),
+        (ox + 0.5, oy + 9.2, 6.85, 95.0),
         (ox, oy - 1.2, 2.95, 55.0),
     ]):
         ld = bpy.data.lights.new(f"BC_Light_{idx}", type="POINT")
@@ -217,7 +349,7 @@ def build_flagship_bloom_cafe(col, col_collision, anc_col, origin=(2.0, 4.0, 0.0
         lo.location = (lx, ly, lz)
         lcol.objects.link(lo)
 
-    # Canonical DateE Interaction Anchors (exported into manifest + GLB extras!)
+    # Canonical DateE Interaction Anchors (preserves G1 bloom.window.0/.1 verbatim!)
     anchor_defs = [
         ("bloom.door", "entrance", (ox, oy - 0.5, 0.0), 0.0, {"datee_venue": "bloom"}),
         ("bloom.exit", "exit", (ox, oy + 1.0, 0.14), 180.0, {"datee_venue": "bloom"}),
@@ -229,19 +361,34 @@ def build_flagship_bloom_cafe(col, col_collision, anc_col, origin=(2.0, 4.0, 0.0
         ("bloom.window.0.chat", "chat_bubble", (ox - 3.55, oy + 2.0, 1.92), 0.0, {}),
         ("bloom.window.1.chat", "chat_bubble", (ox - 1.85, oy + 2.0, 1.92), 0.0, {}),
         ("bloom.cam.window_pair", "camera", (ox - 2.7, oy - 0.5, 1.85), 0.0, {}),
-        ("bloom.nook.0", "seat", (ox - 3.95, oy + 5.3, 0.52), 180.0, {"datee_private_table": "bloom_table_n0"}),
-        ("bloom.nook.1", "seat", (ox - 3.05, oy + 5.3, 0.52), 180.0, {"datee_private_table": "bloom_table_n0"}),
+        ("bloom.stair.bottom", "stair", (ox + 4.3, oy + 4.0, 0.14), 0.0, {}),
+        ("bloom.stair.top", "stair", (ox + 4.3, oy + 10.8, upper_y), 180.0, {}),
     ]
     for aid, kind, pos, yaw, extra in anchor_defs:
         make_empty(aid, location=pos, rotation=(0, 0, math.radians(yaw)), col=anc_col,
                    datee_id=aid, datee_anchor_kind=kind, **extra)
 
-    # Collision proxies
+    # Collision proxies (ground walls, moved counter, ALL ground furniture; east stair stays climbable from foot!)
     make_collision_box("COL_BC_WallBack", size=(w, 0.4, h), location=(ox, oy + d, 0), col=col_collision)
     make_collision_box("COL_BC_WallW", size=(0.35, d, h), location=(ox - w * 0.5, oy + d * 0.5, 0), col=col_collision)
     make_collision_box("COL_BC_WallE", size=(0.35, d, h), location=(ox + w * 0.5, oy + d * 0.5, 0), col=col_collision)
-    make_collision_box("COL_BC_Counter", size=(3.5, 1.3, 1.25), location=(ox + 2.9, oy + 5.3, 0), col=col_collision)
-    make_collision_box("COL_BC_WinTable", size=(1.1, 1.1, 0.9), location=(ox - 2.7, oy + 2.0, 0), col=col_collision)
+    make_collision_box("COL_BC_Counter", size=(3.64, 1.32, 1.25), location=(ox + 2.85, oy + 12.0, 0), col=col_collision)
+    make_collision_box("COL_BC_WinTable", size=(1.52, 1.14, 0.9), location=(ox - 2.7, oy + 2.0, 0), col=col_collision)
+    make_collision_box("COL_BC_Table_G2", size=(1.52, 1.14, 0.9), location=(ox + 2.6, oy + 2.0, 0), col=col_collision)
+    make_collision_box("COL_BC_Table_G3", size=(1.52, 1.52, 0.9), location=(ox - 2.7, oy + 5.4, 0), col=col_collision)
+    make_collision_box("COL_BC_Table_G4", size=(1.52, 1.14, 0.9), location=(ox + 1.1, oy + 5.6, 0), col=col_collision)
+    make_collision_box("COL_BC_Table_G5", size=(1.52, 1.52, 0.9), location=(ox - 2.7, oy + 8.8, 0), col=col_collision)
+    make_collision_box("COL_BC_Table_G6", size=(1.52, 1.52, 0.9), location=(ox + 3.9, oy + 9.8, 0), col=col_collision)
+    make_collision_box("COL_BC_Sofa", size=(2.12, 0.90, 0.95), location=(ox - 3.2, oy + 12.6, 0), col=col_collision)
+    make_collision_box("COL_BC_NookTable", size=(1.38, 0.76, 0.55), location=(ox - 3.2, oy + 11.4, 0), col=col_collision)
+    make_collision_box("COL_BC_Console", size=(1.72, 0.62, 0.95), location=(ox - 0.6, oy + 13.1, 0), col=col_collision)
+    make_collision_box("COL_BC_PlantL", size=(0.68, 0.68, 1.0), location=(ox - 4.4, oy + 0.85, 0), col=col_collision)
+    make_collision_box("COL_BC_PlantR", size=(0.68, 0.68, 1.0), location=(ox + 4.4, oy + 0.85, 0), col=col_collision)
+    # Exterior café sidewalk props (window boxes, patio table/chairs, sidewalk menu)
+    for side in (-1, 1):
+        make_collision_box(f"COL_BC_WinBox_{side}", size=(3.34, 0.72, 0.55), location=(ox + side * 3.18, oy - 0.78, 0), col=col_collision)
+    make_collision_box("COL_BC_SideMenu", size=(0.95, 0.55, 1.4), location=(ox + 1.75, oy - 1.65, 0), col=col_collision)
+    make_collision_box("COL_BC_PatioSet", size=(1.95, 1.15, 0.9), location=(ox + 3.6, oy - 1.35, 0), col=col_collision)
     return cafe
 
 
@@ -274,22 +421,32 @@ def build_central_plaza():
     make_fountain("D01_CentralFountain", location=(-5.8, 1.0, 0.0), col=props_col)
     make_collision_box("COL_Fountain", size=(4.8, 4.8, 1.2), location=(-5.8, 1.0, 0.0), col=col_col)
 
-    # Grand DateE Welcome Arch at south plaza entrance
+    # Grand DateE Welcome Arch at south plaza entrance (+ solid pier colliders leaving center open!)
     make_welcome_arch("D01_WelcomeArch", location=(0.0, -13.5, 0.0), width=8.6, height=6.2, col=props_col, festive=True)
+    for side in (-1, 1):
+        make_collision_box(f"COL_D01_ArchPier_{side}", size=(1.55, 1.55, 6.2), location=(side * 3.65, -13.5, 0.0), col=col_col)
     make_empty("south.walk", location=(0.0, -5.4, 0.0), col=anc_col, datee_id="south.walk", datee_anchor_kind="spawn")
 
     # Information Center kiosk + street food stalls + public benches + noticeboard
     make_kiosk("D01_InfoCenter", location=(11.5, -6.5, 0.0), col=props_col)
+    make_collision_box("COL_D01_InfoCenter", size=(3.0, 2.8, 3.2), location=(11.5, -6.5, 0.0), col=col_col)
     make_food_stall("D01_FoodStall_1", location=(-11.5, -5.2, 0.0), rotation=(0, 0, 0.45), awning_key="awning_mustard_cream", col=props_col)
+    make_collision_box("COL_D01_FoodStall_1", size=(3.4, 1.62, 2.8), location=(-11.5, -5.2, 0.0), rotation=(0, 0, 0.45), col=col_col)
     make_food_stall("D01_FoodStall_2", location=(12.2, 1.8, 0.0), rotation=(0, 0, -0.65), awning_key="awning_teal_cream", col=props_col)
+    make_collision_box("COL_D01_FoodStall_2", size=(3.4, 1.62, 2.8), location=(12.2, 1.8, 0.0), rotation=(0, 0, -0.65), col=col_col)
     make_bench("D01_Bench_East", location=(7.6, -2.9, 0.0), rotation=(0, 0, -0.22), col=props_col)
+    make_collision_box("COL_D01_Bench_East", size=(2.2, 0.84, 1.0), location=(7.6, -2.9, 0.0), rotation=(0, 0, -0.22), col=col_col)
     make_bench("D01_Bench_West", location=(-8.8, -2.5, 0.0), rotation=(0, 0, 0.45), col=props_col)
+    make_collision_box("COL_D01_Bench_West", size=(2.2, 0.84, 1.0), location=(-8.8, -2.5, 0.0), rotation=(0, 0, 0.45), col=col_col)
     make_bench("D01_Bench_FountainN", location=(-5.8, 5.2, 0.0), rotation=(0, 0, 0.0), col=props_col)
+    make_collision_box("COL_D01_Bench_FountainN", size=(2.2, 0.84, 1.0), location=(-5.8, 5.2, 0.0), col=col_col)
     make_noticeboard("D01_Noticeboard", location=(-1.8, -8.8, 0.0), rotation=(0, 0, 0.25), col=props_col)
+    make_collision_box("COL_D01_Noticeboard", size=(1.8, 0.55, 2.2), location=(-1.8, -8.8, 0.0), rotation=(0, 0, 0.25), col=col_col)
 
     # Ornate wrought-iron streetlamps & festoon string lights framing Bloom Café
     for idx, (lx, ly) in enumerate([(-3.2, 3.6), (8.2, 2.2), (-3.8, -6.8), (4.6, -6.8), (-11.0, 4.5), (14.5, -1.5)]):
         make_streetlamp(f"D01_Lamp_{idx}", location=(lx, ly, 0.0), col=props_col)
+        make_collision_box(f"COL_D01_Lamp_{idx}", size=(0.56, 0.56, 4.6), location=(lx, ly, 0.0), col=col_col)
     make_string_lights("D01_String_W", (-3.2, 3.6, 4.15), (-3.8, -6.8, 4.15), bulbs=11, sag=0.72, col=props_col)
     make_string_lights("D01_String_E", (8.2, 2.2, 4.15), (4.6, -6.8, 4.15), bulbs=10, sag=0.68, col=props_col)
     make_string_lights("D01_String_S", (-3.8, -6.8, 4.15), (4.6, -6.8, 4.15), bulbs=10, sag=0.55, col=props_col)
@@ -304,8 +461,11 @@ def build_central_plaza():
         ("D01_Sakura_SE2", "sakura", (16.5, -9.8, 0.0), 5.5),
     ]:
         make_tree(name, species=sp, location=loc, height=h, seed=hash(name) % 9999, col=veg_col, lod=0)
+        make_collision_box(f"COL_{name}", size=(0.72, 0.72, 2.8), location=loc, col=col_col)
     make_hedge("D01_Hedge_W", length=6.0, location=(-14.5, 1.5, 0.0), rotation=(0, 0, math.pi * 0.5), col=veg_col, seed=11)
+    make_collision_box("COL_D01_Hedge_W", size=(1.0, 6.0, 1.2), location=(-14.5, 1.5, 0.0), col=col_col)
     make_hedge("D01_Hedge_E", length=5.0, location=(15.5, 4.5, 0.0), rotation=(0, 0, math.pi * 0.5), col=veg_col, seed=12)
+    make_collision_box("COL_D01_Hedge_E", size=(1.0, 5.0, 1.2), location=(15.5, 4.5, 0.0), col=col_col)
 
     # Diverse surrounding European / Japanese / Indian-coastal / Modern storefronts & cafés!
     street_buildings = [
@@ -327,21 +487,22 @@ def build_central_plaza():
     d01_path = os.path.join(REPO, "assets", "blender", "districts", "d01_central.blend")
     save_blend(d01_path)
 
-    # Render required visual QA suite (clear unobstructed camera sightlines!)
+    # Render required visual QA suite (skip when DATEE_SKIP_PREVIEWS=1 for fast iteration)
     prev_dir = os.path.join(REPO, "assets", "previews")
-    render_preview(os.path.join(prev_dir, "d01_aerial_golden.png"), (-18, -28, 25), (0, 2, 2), lens=24, res=(960, 540), mood="golden_hour", samples=14)
-    render_preview(os.path.join(prev_dir, "d01_street_day.png"), (-2.2, -10.8, 2.0), (1.2, 4.0, 2.6), lens=26, res=(960, 540), mood="day", samples=14)
-    render_preview(os.path.join(prev_dir, "d01_eyelevel_sunset.png"), (0.5, -7.2, 1.75), (2.0, 4.0, 2.5), lens=26, res=(960, 540), mood="sunset", samples=14)
-    render_preview(os.path.join(prev_dir, "d01_street_night.png"), (-1.5, -10.4, 2.6), (1.8, 4.0, 2.5), lens=25, res=(960, 540), mood="night", samples=14)
-    render_preview(os.path.join(prev_dir, "d01_interior_cafe.png"), (1.2, 4.9, 1.75), (1.8, 8.8, 1.45), lens=22, res=(960, 540), mood="golden_hour", samples=16)
-    render_preview(os.path.join(prev_dir, "d01_interior_window_pair.png"), (2.8, 6.2, 1.65), (-0.7, 6.0, 1.15), lens=24, res=(960, 540), mood="sunset", samples=16)
+    if not os.environ.get("DATEE_SKIP_PREVIEWS"):
+        render_preview(os.path.join(prev_dir, "d01_aerial_golden.png"), (-18, -28, 25), (0, 2, 2), lens=24, res=(960, 540), mood="golden_hour", samples=14)
+        render_preview(os.path.join(prev_dir, "d01_street_day.png"), (-2.2, -10.8, 2.0), (1.2, 4.0, 2.6), lens=26, res=(960, 540), mood="day", samples=14)
+        render_preview(os.path.join(prev_dir, "d01_eyelevel_sunset.png"), (0.5, -7.2, 1.75), (2.0, 4.0, 2.5), lens=26, res=(960, 540), mood="sunset", samples=14)
+        render_preview(os.path.join(prev_dir, "d01_street_night.png"), (-1.5, -10.4, 2.6), (1.8, 4.0, 2.5), lens=25, res=(960, 540), mood="night", samples=14)
+        render_preview(os.path.join(prev_dir, "d01_interior_cafe.png"), (1.2, 4.9, 1.75), (1.8, 8.8, 1.45), lens=22, res=(960, 540), mood="golden_hour", samples=16)
+        render_preview(os.path.join(prev_dir, "d01_interior_window_pair.png"), (2.8, 6.2, 1.65), (-0.7, 6.0, 1.15), lens=24, res=(960, 540), mood="sunset", samples=16)
 
-    # Export District 01 & Flagship Café GLBs
+    # Export District 01 & Flagship Café GLBs (merged by material to minimize draw calls; BC_UpperRoof stays separate!)
     d01_glb = os.path.join(REPO, "web", "public", "models", "districts", "d01_central.glb")
     cafe_glb = os.path.join(REPO, "web", "public", "models", "interiors", "bloom_cafe_flagship.glb")
     col_glb = os.path.join(REPO, "web", "public", "models", "districts", "d01_central_collisions.glb")
-    d01_info = export_glb(d01_glb, collections=[plaza_col, hero_col, surr_col, veg_col, props_col, anc_col])
-    cafe_info = export_glb(cafe_glb, collections=[hero_col, anc_col])
+    d01_info = export_glb(d01_glb, collections=[plaza_col, hero_col, surr_col, veg_col, props_col, anc_col], merge_by_material=True)
+    cafe_info = export_glb(cafe_glb, collections=[hero_col, anc_col], merge_by_material=True)
     col_info = export_glb(col_glb, collections=[col_col])
 
     # Export standalone Bloom Café .blend
