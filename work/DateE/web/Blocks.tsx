@@ -56,9 +56,9 @@ function house(p:Painter,x:number,z:number,front:number,i:number,mini:boolean){
   }
 }
 
-export function blockModel(i:number,mini=false,detailed=false,landmarks=mini){
+export function blockModel(i:number,mini=false,detailed=false,landmarks=mini,arcade=false){
   const p=new Painter(detailed?streetFinish:undefined)
-  for(const item of terraces)if(item.district===i)
+  for(const item of terraces)if(item.district===i&&!(arcade&&i===0&&item.z===-42&&item.x>0))
     house(p,item.x,item.z,item.front,Math.abs(item.x/10|0)+i+(item.front===1?1:0),mini)
   for(const {district,x,z,pine} of streetTrees)if(district===i){
     const h=5+Math.abs(x+z)%4
@@ -277,8 +277,8 @@ export function streetsModel(mini=false,exclude?:number){
   return p.finish()
 }
 
-export function CityBlocks({index,detailed=false,light=1,mini=false,preview=false,exclude}:{exclude?:number;preview?:boolean;index?:number;detailed?:boolean;light?:number;mini?:boolean}){
-  const model=useMemo(()=>index===undefined?streetsModel(mini,exclude):blockModel(index,mini,detailed,preview),[index,mini,detailed,preview,exclude])
+export function CityBlocks({index,detailed=false,light=1,mini=false,preview=false,exclude,arcade=false}:{arcade?:boolean;exclude?:number;preview?:boolean;index?:number;detailed?:boolean;light?:number;mini?:boolean}){
+  const model=useMemo(()=>index===undefined?streetsModel(mini,exclude):blockModel(index,mini,detailed,preview,arcade),[index,mini,detailed,preview,exclude,arcade])
   useEffect(()=>()=>model.traverse(o=>{
     if(o instanceof InstancedMesh)o.dispose()
     if(o instanceof Mesh){

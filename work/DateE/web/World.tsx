@@ -1,18 +1,21 @@
 import { Canvas,useFrame,useThree,invalidate } from '@react-three/fiber'
 import { useEffect,useMemo,useRef,useState } from 'react'
-import { PCFSoftShadowMap, SRGBColorSpace, NoToneMapping, ACESFilmicToneMapping, Plane } from 'three'
-import { bounds, move, radius } from '../shared/scene'
+import { PCFSoftShadowMap, SRGBColorSpace, NoToneMapping, ACESFilmicToneMapping, Plane, Vector3 } from 'three'
+import type {Point} from '../shared/scene'
+import { bounds, radius } from '../shared/scene'
+import { resolveSurfaceY, findBuildingAt, resolveWorldCamera, resolveWorldMove } from '../shared/worldCollision'
 import { BlenderPlaza,clearPlazaLoad } from './BlenderPlaza'
 import { CityBlocks } from './Blocks'
 import { CityPlayers, CityPresenceBadge, NearbyPlayerCard } from './CityPlayers'
-import {clearPlazaDistance,followDistance} from './plazaCamera'
+import {followDistance} from './plazaCamera'
+import {updateCameraOccluders} from './cameraFade'
 import {bloomVisitor} from './bloomVisitor'
 import { useVisit } from './session'
 
 import { controls } from './controls'
 import { readAvatar } from './draft'
-import {streetMove,districts} from '../shared/streets'
-import { frameBloom,createHeading, angleDiff, placeBehindCamera, stepAngle } from './camera'
+import {getStaticWorld} from '../shared/streets'
+import {createHeading, angleDiff, stepAngle } from './camera'
 import { isDesktopApp, readStreetQuality } from './desktop'
 const dirs:Record<string,string>={w:'up',a:'left',s:'down',d:'right',arrowup:'up',arrowleft:'left',arrowdown:'down',arrowright:'right'}
 function Stage({attempt,onFailure,onEdge}:{attempt:number;onFailure:()=>void;onEdge:(edge:boolean)=>void}){
@@ -23,10 +26,14 @@ function Stage({attempt,onFailure,onEdge}:{attempt:number;onFailure:()=>void;onE
   const camYaw=useRef(0)
   const boom=useRef(0)
   const walkingRef=useRef(false)
+  const posY=useRef(0)
   const edgeRef=useRef(false)
   const leavingRef=useRef(false)
-  const view=useMemo(()=>({trees:[],foliage:new Plane()}),[])
+  const view=useMemo(()=>({trees:[] as Point[],foliage:new Plane()}),[])
   const heading=useMemo(createHeading,[])
+  const fadeHead=useMemo(()=>new Vector3(),[])
+  const fadeLook=useMemo(()=>new Vector3(),[])
+  const lastFadeShift=useRef({x:0,z:0})
   useEffect(()=>{
     controls.redraw=invalidate
     const unsubscribe=useVisit.subscribe(()=>invalidate())
@@ -59,7 +66,7 @@ function Stage({attempt,onFailure,onEdge}:{attempt:number;onFailure:()=>void;onE
       window.removeEventListener('blur',stop)
     }
   },[canvas])
-  useFrame(({camera,size},delta)=>{
+  useFrame(({camera,scene:threeScene,size},delta)=>{
     const {position,reduced}=useVisit.getState()
     const dt=Math.min(delta,.09)
     const pressed=(k:string)=>Number(!controls.paused&&controls.keys.has(k))
@@ -71,8 +78,20 @@ function Stage({attempt,onFailure,onEdge}:{attempt:number;onFailure:()=>void;onE
     if(right||forward){
       const step=dt*4*player.speed
       const shift=scene.entrance.x-2
-      const local=streetMove(districts[0],{x:position.x-shift,z:position.z},-Math.sin(yaw)*step,-Math.cos(yaw)*step,[])
-      point=move(scene,position,local.x+shift-position.x,local.z-position.z)
+      const prevLocal={x:position.x-shift,z:position.z}
+      const world=getStaticWorld()
+      const curY=resolveSurfaceY(world,prevLocal.x,prevLocal.z,posY.current)
+      const building=findBuildingAt(world,prevLocal.x,prevLocal.z)
+      const moved=resolveWorldMove(world,prevLocal.x,prevLocal.z,-Math.sin(yaw)*step,-Math.cos(yaw)*step,{
+        y:curY,
+        bounds:{
+          minX:bounds.left+radius-shift,
+          maxX:bounds.right-radius-shift,
+          minZ:building?building.minZ:bounds.back+radius,
+          maxZ:bounds.front-radius,
+        },
+      })
+      point={x:moved.x+shift,z:moved.z}
       useVisit.setState({position:point})
       invalidate()
       // Walking straight through the south arch continues seamlessly into Walk city.
@@ -82,15 +101,17 @@ function Stage({attempt,onFailure,onEdge}:{attempt:number;onFailure:()=>void;onE
         location.hash='walk/d01_central'
       }
     }
+    const shift=scene.entrance.x-2
+    const y=resolveSurfaceY(getStaticWorld(),point.x-shift,point.z,posY.current)
+    posY.current=y
     const atEdge=point.z>=bounds.front-radius-1.1||Math.abs(point.x)>=bounds.right-radius-1.1
     if(atEdge!==edgeRef.current){edgeRef.current=atEdge;onEdge(atEdge)}
     const distanceWalked=Math.hypot(point.x-position.x,point.z-position.z)
     walkingRef.current=distanceWalked>.0001
     stride.current+=distanceWalked*2.25
     const lift=player.animate(stride.current,distanceWalked>.0001&&!reduced,true)
-    player.body.position.set(point.x,.03+lift,point.z)
-    const indoors=point.z< -3.83&&Math.abs(point.x-scene.entrance.x)<5
-    if(indoors)player.body.position.y+=.14
+    player.body.position.set(point.x,y+.03+lift,point.z)
+    const indoors=y>.1
     const targetYaw=player.body.rotation.y
     camYaw.current=stepAngle(camYaw.current,targetYaw,dt,9,reduced)
     if(Math.abs(angleDiff(targetYaw,camYaw.current))>.002)invalidate()
@@ -99,27 +120,42 @@ function Stage({attempt,onFailure,onEdge}:{attempt:number;onFailure:()=>void;onE
     const preferred=indoors?4.4:mobile?7.4:5.8
     const eyeH=indoors?3.0:mobile?4.1:3.3
     const lookH=indoors?1.05:mobile?1.75:1.55
-    const clear=indoors?preferred:clearPlazaDistance(scene,view.trees,point,camYaw.current,preferred,eyeH)
-    const distance=boom.current=followDistance(boom.current,clear,dt,reduced)
-    if(distance<clear)invalidate()
-    const fraction=distance/preferred
+    const cam=resolveWorldCamera(getStaticWorld(),{x:point.x-shift,z:point.z},y,camYaw.current,preferred,eyeH,{
+      trees:view.trees.map(t=>({x:t.x-shift,z:t.z})),
+      lookHeight:lookH,
+      lookAhead:3.6,
+    })
+    const distance=boom.current=followDistance(boom.current,cam.distance,dt,reduced)
+    if(distance<cam.distance)invalidate()
+    const frac=cam.distance>0?distance/cam.distance:0
+    const sx=Math.sin(camYaw.current),sz=Math.cos(camYaw.current)
+    const rawShiftX=cam.eyeX-(point.x-shift+sx*cam.distance)
+    const rawShiftZ=cam.eyeZ-(point.z+sz*cam.distance)
+    const blend=reduced?1:1-Math.exp(-8*dt)
+    lastFadeShift.current.x+=(rawShiftX*frac-lastFadeShift.current.x)*blend
+    lastFadeShift.current.z+=(rawShiftZ*frac-lastFadeShift.current.z)*blend
     // Trim foreground branches up to the avatar, including leaves extending
     // past their planter. Keep the same plane attached through camera turns.
     const plane=view.foliage
-    plane.normal.set(-Math.sin(camYaw.current),0,-Math.cos(camYaw.current))
+    plane.normal.set(-sx,0,-sz)
     plane.constant=distance*.1-.18-plane.normal.x*point.x-plane.normal.z*point.z
-    // Raise the view and widen the field of view as the camera moves in.
-    // At the normal follow distance the original composition is unchanged.
-    const close=indoors?0:Math.max(0,1-distance/3.8)
-    const zoom=1-.46*close
-    if(camera.zoom!==zoom){
-      camera.zoom=zoom
+    if(camera.zoom!==cam.zoom){
+      camera.zoom=cam.zoom
       camera.updateProjectionMatrix()
     }
     canvas.dataset.cameraDistance=distance.toFixed(2)
-    placeBehindCamera(camera,point.x,indoors?.14:0,point.z,camYaw.current,distance,
-      2.48+(eyeH-2.48)*fraction,3.6*fraction*fraction+.24*close,1.16+(lookH-1.16)*fraction)
-    frameBloom(camera,point.x,point.z,scene.entrance.x)
+    player.body.visible=!cam.firstPerson
+    if(cam.firstPerson){
+      camera.position.set(point.x,cam.eyeY,point.z)
+      camera.lookAt(cam.lookX+shift,cam.lookY,cam.lookZ)
+    }else{
+      const eyeY=y+1.64+(cam.eyeY-y-1.64)*(distance/Math.max(.01,cam.distance))
+      camera.position.set(point.x+sx*distance+lastFadeShift.current.x,Math.min(cam.eyeY,eyeY),point.z+sz*distance+lastFadeShift.current.z)
+      camera.lookAt(cam.lookX+shift,cam.lookY,cam.lookZ)
+    }
+    fadeHead.set(point.x,y+1.55,point.z)
+    fadeLook.set(cam.lookX+shift,cam.lookY,cam.lookZ)
+    updateCameraOccluders([threeScene],camera.position,fadeHead,fadeLook,dt)
   })
   return <>
     <fog attach="fog" args={['#ffd6bc',46,185]}/>
@@ -132,8 +168,8 @@ function Stage({attempt,onFailure,onEdge}:{attempt:number;onFailure:()=>void;onE
     <CityPlayers shiftX={scene.entrance.x-2} reduced={useVisit.getState().reduced} getPose={()=>{
       const {position}=useVisit.getState()
       const shift=scene.entrance.x-2
-      const indoors=position.z< -3.83&&Math.abs(position.x-scene.entrance.x)<5
-      return {x:position.x-shift,y:indoors?.14:0,z:position.z,yaw:player.body.rotation.y,walking:walkingRef.current}
+      const indoors=posY.current>.1
+      return {x:position.x-shift,y:indoors?posY.current:0,z:position.z,yaw:player.body.rotation.y,walking:walkingRef.current}
     }}/>
     <primitive object={player.body}/>
   </>

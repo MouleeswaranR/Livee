@@ -7,7 +7,7 @@ import {Join,Letter,Seal} from './Garden'
 import {memberKey} from './session'
 import {Resident,Recovery,QuickExit} from './Resident'
 import {Cafe} from './Cafe'
-import {markMilestone} from './pwa'
+import {markMilestone,usePwa} from './pwa'
 const Apartment=lazy(()=>import('./Apartment'))
 const CityMapStage=lazy(()=>import('./CityMapStage'))
 
@@ -140,7 +140,7 @@ export function Postcard({plan}:{plan:DatePlan}){
     <p>{dateOptions.Activity[plan.Activity]} · {dateOptions.Mood[plan.Mood]}</p></div>
   </article>
 }
-export function DatesPanel({shared}:{shared?:string}){
+export function DatesPanel({shared,localOnly=false}:{shared?:string;localOnly?:boolean}){
   const [plan,set]=useState<DatePlan>(()=>clean(dateOptions,{}))
   const [ready,share]=useState(false)
   const selected=shared===undefined?plan:decodeDate(shared)
@@ -155,7 +155,7 @@ export function DatesPanel({shared}:{shared?:string}){
         <Fields options={dateOptions} value={plan} change={v=>{set(v);share(false)}}/>
         {ready?<><Share path={'preview/'+code} label="Public preview link"/><a className="textLink" href={'#preview/'+code}>Open preview</a></>:
           <button className="cta" onClick={()=>{markMilestone();share(true)}}>Create preview <ArrowRight/></button>}
-        {plan.Venue===1?<Seal key={code} code={code}/>:<button className="textLink" onClick={()=>{set({...plan,Venue:1});share(false)}}>Make a private Secret Garden invitation</button>}
+        {localOnly?<p>Reconnect to send private invitations.</p>:plan.Venue===1?<Seal key={code} code={code}/>:<button className="textLink" onClick={()=>{set({...plan,Venue:1});share(false)}}>Make a private Secret Garden invitation</button>}
       </>}
     </section>
   </div>
@@ -170,11 +170,13 @@ const residentPages = new Set([
 ])
 export function Guest({page}:{page:string}){
   const signedIn=!!localStorage.getItem(memberKey)
+  const offlinePlanner=usePwa(s=>page==='date'&&!s.online)
   if(page==='join'||page==='login')return signedIn?<Shell><Resident page="account"/></Shell>:<Join firstVisit={page==='login'}/>
   if(page==='recover')return <Shell><Recovery/></Shell>
   if(page.startsWith('preview/'))return <Dates shared={page.slice(8)}/>
   if(page.startsWith('garden/'))return <Shell><Letter id={page.slice(7)}/></Shell>
   if(!signedIn&&page)return <GuestGate/>
+  if(offlinePlanner)return <Shell><DatesPanel localOnly/></Shell>
   if(page==='avatar')return <Character/>
   if(page==='apartment'||page==='apartment/meadow')return <ApartmentStudio meadow={page==='apartment/meadow'}/>
   if(residentPages.has(page)||page.startsWith('person/')||page.startsWith('showroom/'))return <Shell><Resident page={page}/></Shell>

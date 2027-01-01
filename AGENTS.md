@@ -4,7 +4,7 @@ These instructions apply to the desktop checkout at `C:\Users\ffmou\Desktop\plan
 
 ## Repository layout (web vs desktop)
 
-- **Web version:** local path `C:\Users\ffmou\Desktop\plans\DateE`, GitHub branch `prepare-free-web-hosting` (`origin/prepare-free-web-hosting`). Keep this branch focused on the hosted web version (Full and Low graphics only; do not add Ultra graphics files or desktop-only helpers here).
+- **Web version:** local path `C:\Users\ffmou\Desktop\plans\DateE`, GitHub branch `prepare-free-web-hosting` (`origin/prepare-free-web-hosting`). Keep this branch focused on the hosted web version (Full and Low graphics only; do not add Ultra graphics files or desktop-only helpers here — **exception: leaves/foliage in Full graphics always use the Ultra leaf sprig assets, textures, shader, and shadows via `web/HeroLeaves.tsx`, `web/PetShelterRealism.tsx`, and `web/public/models/vegetation/hero_*.{glb,json}` only**).
 - **Desktop version:** local path `C:\Users\ffmou\Desktop\plans\DateE-Desktop`, GitHub branch `desktop-02` (`origin/desktop-02`). Keep the Electron desktop app, Ultra graphics modules, `desktop-assets/`, and desktop Blender sources there.
 
 Verify which path and branch you are in before editing, staging, committing, or pushing. Run desktop application commands from `C:\Users\ffmou\Desktop\plans\DateE-Desktop\work\DateE`. Follow `DateE_Desktop_Map.md` for desktop graphics and keep desktop verification records in this checkout.
@@ -22,6 +22,8 @@ foreach ($rel in @('<relative-path-1>', '<relative-path-2>')) {
 Set-Location $dst; npm.cmd run check; npm.cmd test; npm.cmd run build
 Get-ChildItem -Recurse "$dst\dist" -Include *ultra*,*Ultra* -ErrorAction SilentlyContinue
 ```
+
+Use Blender MCP for creating or updating 3D models if required (if the Blender MCP server on port 9876 is unavailable, fall back to headless Blender CLI).
 
 ## Build one iteration at a time
 

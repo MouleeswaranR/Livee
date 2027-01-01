@@ -3,8 +3,14 @@ import * as T from 'three'
 import {Painter} from './geometry'
 import {getGlowTexture} from './Atmosphere'
 import {getRichWoodPbr} from './PetShelterRealism'
+import {
+  CAFE_GROUND_FIXTURES, CAFE_GROUND_SETUPS, CAFE_GROUND_Y, CAFE_INNER, CAFE_STAIR,
+  CAFE_UPPER_CEIL_Y, CAFE_UPPER_FIXTURES, CAFE_UPPER_SETUPS, CAFE_UPPER_Y,
+  type SeatColor
+} from '../shared/cafeLayout'
 
 const enamel='#17453d',dark='#102b2b',gold='#d8a559',oak='#925338',ivory='#ffeacc'
+const seatHex=(c:SeatColor)=>c==='teal'?enamel:c==='coral'?'#c85d52':'#d49b3a'
 const palette=(c:string)=>c===gold?':brass':c===oak?':wood':c===enamel?':paint':''
 
 function texture(width:number,height:number,paint:(c:CanvasRenderingContext2D)=>void){
@@ -252,7 +258,20 @@ function floorLighting(p:Painter){
   p.group.add(floor)
 }
 
-function addChairSetup(p:Painter,x:number,y:number,z:number,seatCount:2|4,c0:string,c1:string,ceilY:number,drop:number){
+function addPendant(parent:T.Group,name:string,x:number,y:number,z:number,ceilY:number,drop:number,capH:number,globeR:number,haloY?:number,haloSize=1.0){
+  const lp=new Painter(palette)
+  lp.tube(dark,x,ceilY-drop/2,z,.022,drop,.022)
+  lp.tube(gold,x,ceilY-drop,z,.14,capH,.14)
+  lp.ball('!#ffe6bc',x,ceilY-drop-.16,z,globeR,globeR+.02,globeR)
+  if(haloY!==undefined)halo(lp,x,haloY,z+.1,haloSize)
+  const g=assemble(lp)
+  g.name=`camFade_pend_${name}`
+  g.userData.camFade='lamp'
+  for(const m of g.children)m.castShadow=false
+  parent.add(g)
+}
+
+function addChairSetup(p:Painter,lampRoot:T.Group,id:string,x:number,y:number,z:number,seatCount:2|4,c0:string,c1:string,ceilY:number,drop:number){
   p.tube(dark,x,y+.04,z,.64,.07,.64)
   p.tube(gold,x,y+.39,z,.095,.70,.095)
   p.tube('#f6eee2',x,y+.74,z,1.18,.055,1.18)
@@ -272,9 +291,7 @@ function addChairSetup(p:Painter,x:number,y:number,z:number,seatCount:2|4,c0:str
     p.tube(ivory,x+dx*.42,y+.825,z+dz*.42,.085,.07,.085)
   }
   if(drop>0){
-    p.tube(dark,x,ceilY-drop/2,z,.022,drop,.022)
-    p.tube(gold,x,ceilY-drop,z,.14,.18,.14)
-    p.ball('!#ffe6bc',x,ceilY-drop-.16,z,.32,.34,.32)
+    addPendant(lampRoot,id,x,y,z,ceilY,drop,.18,.32,y>2?6.75:3.05,1.0)
   }
 }
 
@@ -305,7 +322,7 @@ function windowWall(p:Painter){
 }
 
 function interior(seated:boolean){
-  const p=new Painter(palette),plants=garden(640)
+  const p=new Painter(palette),plants=garden(640),fadeGroups=new T.Group()
   if(seated)windowWall(p)
   // Ground-floor expanded 10.6 × 14.0m coffered ceiling (leaves stairwell opening clear!)
   p.box('#f4d7ac',-0.9,4.21,-11.0,8.55,.12,13.6)
@@ -352,6 +369,8 @@ function interior(seated:boolean){
   for(const y of [.24,1.19])p.box(gold,4.85,y,-15.27,3.64,.049,.05)
   for(const x of [3.22,4.9,6.48])p.box(gold,x,.33,-15.24,.052,.05,.27)
   p.box(gold,4.85,.33,-15.12,3.4,.054,.06)
+  // Solid plinth under pastry showcase so glass case sits flush on marble counter (zero floating!)
+  p.box(dark,3.97,1.307,-16.07,1.58,.054,.78)
   for(const y of [1.35,1.68,2.05]){
     p.box(gold,3.97,y,-16.07,1.64,.032,.85)
     p.box(ivory,3.97,y+.02,-16.07,1.6,.015,.8)
@@ -380,70 +399,67 @@ function interior(seated:boolean){
     p.tube(gold,x,1.97,-16.02,.188,.027,.188)
   }
   for(const x of [6.34,6.56]){
-    p.tube(enamel,x,1.54,-16.02,.17,.38,.17)
-    p.tube(gold,x,1.79,-16.02,.062,.133,.062)
-    p.box(gold,x,1.86,-16.02,.13,.025,.04)
+    p.tube(enamel,x,1.47,-16.02,.17,.38,.17)
+    p.tube(gold,x,1.72,-16.02,.062,.133,.062)
+    p.box(gold,x,1.79,-16.02,.13,.025,.04)
   }
-  for(const x of [3.66,4.83,6]){
-    p.tube(dark,x,3.65,-15.64,.022,.75,.022)
-    p.tube(gold,x,3.27,-15.64,.14,.22,.14)
-    p.ball('!#ffe6bc',x,3.08,-15.64,.33,.35,.33)
-    halo(p,x,3.08,-15.45,1.15)
+  for(const [bi,x] of [3.66,4.83,6].entries()){
+    addPendant(fadeGroups,`bar_${bi}`,x,0,-15.64,4.02,.75,.22,.33,3.08,1.15)
   }
-  // Cozy rear-west sofa nook beside the bar (fills back-left wall just like original HEAD!)
-  addRug(p,-1.2,.14,-15.8,3.2,2.6,'#6e2f34')
-  addSofaNook(p,-1.2,.14,-16.6,enamel,'#e7a4a8')
-  // Side accent table between sofa nook and bar so zero awkward wall gap!
-  p.box(oak,1.4,.85,-17.1,1.65,.08,.55)
-  p.box(dark,1.4,.44,-17.1,1.55,.78,.48)
-  plants.bed(1.4,.92,-17.1,1.25,.28)
-  // Ground-floor mix of 2-seaters & 4-seaters + 4-seater tucked under the high north end of East stairs!
-  for(const [x,z,n,c0,c1,drop] of [
-    [-.7,-6.0,2,enamel,'#c85d52',1.05],
-    [4.6,-6.0,2,'#d49b3a',enamel,1.05],
-    [-.7,-9.4,4,'#c85d52','#d49b3a',1.05],
-    [3.1,-9.6,2,enamel,'#d49b3a',1.05],
-    [-.7,-12.8,4,enamel,'#c85d52',1.05],
-    [5.9,-13.8,4,'#d49b3a','#c85d52',0],
-  ] as const){
-    addChairSetup(p,x,.14,z,n,c0,c1,4.2,drop)
-    halo(p,x,drop?3.05:2.75,z+.1,1.0)
+  // Ground-floor fixtures & seating driven directly from shared/bloomCafeManifest.json!
+  addRug(p,-1.2,CAFE_GROUND_Y,-15.8,3.2,2.6,'#6e2f34')
+  for(const fx of CAFE_GROUND_FIXTURES){
+    if(fx.kind==='sofa')addSofaNook(p,fx.x,CAFE_GROUND_Y,fx.z,seatHex(fx.color??'teal'),'#e7a4a8')
+    else if(fx.kind==='console'){
+      p.box(oak,fx.x,.94,fx.z,fx.w-.07,.08,fx.d-.07)
+      p.box(dark,fx.x,.53,fx.z,fx.w-.17,.78,fx.d-.14)
+      plants.bed(fx.x,.99,fx.z,fx.w-.47,.28)
+    }
   }
-  // Open-rise walnut & iron staircase along East wall (x=6.3, z=-8.2 -> -14.6, y=0.14 -> 4.38)
-  for(let si=0;si<18;si++){
-    const t=(si+.5)/18,sz=-8.2-t*6.4,sy=.14+(si+1)*(4.24/18)
-    p.box(oak,6.3,sy-.03,sz,1.46,.06,.38)
-    if(si%2===0)p.box(dark,5.6,sy+.44,sz,.04,.92,.04)
+  for(const s of CAFE_GROUND_SETUPS){
+    addChairSetup(p,fadeGroups,s.id,s.x,CAFE_GROUND_Y,s.z,s.seats,seatHex(s.colors[0]),seatHex(s.colors[1]),4.2,s.drop)
+    if(!s.drop)halo(p,s.x,2.75,s.z+.1,1.0)
   }
-  // 2nd-floor mezzanine balustrade & gap-free loft (mixed 2-seaters & 4-seaters + rugs + dual sofa lounge!)
-  for(let bi=0;bi<=16;bi++)p.box(dark,5.45,4.88,-8.2-bi*.4,.04,.96,.04)
-  p.box(oak,5.45,5.36,-11.4,.08,.08,6.5)
-  p.box(oak,6.35,5.36,-8.2,1.8,.08,.08)
-  addRug(p,1.6,4.38,-6.2,7.6,2.8,'#1d4b44')
-  addRug(p,-1.2,4.38,-11.4,3.4,5.4,'#6e2f34')
-  addRug(p,3.2,4.38,-11.4,3.2,5.6,'#1d4b44')
-  addRug(p,.9,4.38,-15.9,6.8,2.8,'#6e2f34')
-  for(const [x,z,n,c0,c1] of [
-    [-1.0,-6.2,4,enamel,'#c85d52'],
-    [2.0,-6.2,2,'#d49b3a',enamel],
-    [5.0,-6.2,4,'#c85d52','#d49b3a'],
-    [-1.2,-9.8,4,'#c85d52',enamel],
-    [3.4,-9.8,2,'#d49b3a',enamel],
-    [-1.2,-13.0,2,enamel,'#c85d52'],
-    [3.2,-13.2,4,'#d49b3a','#c85d52'],
-  ] as const){
-    addChairSetup(p,x,4.38,z,n,c0,c1,7.78,0.92)
-    halo(p,x,6.75,z+.1,1.0)
+  // Open-rise walnut & iron staircase derived strictly from bloomCafeManifest.json (clear of east wainscoting wall!)
+  const stairsP=new Painter(palette)
+  const stCx=(CAFE_STAIR.minX+CAFE_STAIR.maxX)/2
+  const stW=(CAFE_STAIR.maxX-CAFE_STAIR.minX)-.04
+  const stSpan=CAFE_STAIR.startZ-CAFE_STAIR.endZ
+  const stMidZ=(CAFE_STAIR.startZ+CAFE_STAIR.endZ)/2
+  for(let si=0;si<CAFE_STAIR.steps;si++){
+    const t=(si+.5)/CAFE_STAIR.steps,sz=CAFE_STAIR.startZ-t*stSpan,sy=CAFE_GROUND_Y+(si+1)*(4.24/CAFE_STAIR.steps)
+    stairsP.box(oak,stCx,sy-.03,sz,stW,.06,.38)
+    if(si%2===0)stairsP.box(dark,CAFE_STAIR.minX+.05,sy+.44,sz,.04,.92,.04)
   }
-  addSofaNook(p,-1.0,4.38,-16.6,enamel,'#e7a4a8')
-  addSofaNook(p,2.8,4.38,-16.6,'#9b4930','#f4d7ac')
-  // Rear bookshelf divider filling top-floor back wall between sofas & landing
-  p.box(oak,.9,5.55,-17.55,1.45,2.2,.42)
-  for(const sy of [4.85,5.38,5.9,6.42])p.box(dark,.9,sy,-17.5,1.35,.06,.38)
+  const stairsGrp=assemble(stairsP)
+  stairsGrp.name='camFade_stairs'
+  stairsGrp.userData.camFade='stairs'
+  for(const m of stairsGrp.children)m.castShadow=false
+  fadeGroups.add(stairsGrp)
+  // 2nd-floor mezzanine balustrade & loft driven directly from shared/bloomCafeManifest.json!
+  const southRailW=Math.min(CAFE_INNER.eastX-.03,CAFE_STAIR.maxX)-CAFE_STAIR.railX
+  for(let bi=0;bi<=16;bi++)p.box(dark,CAFE_STAIR.railX,4.88,CAFE_STAIR.startZ-bi*.4,.04,.96,.04)
+  p.box(oak,CAFE_STAIR.railX,5.36,stMidZ,.08,.08,stSpan+.1)
+  p.box(oak,CAFE_STAIR.railX+southRailW/2,5.36,CAFE_STAIR.startZ,southRailW,.08,.08)
+  addRug(p,1.6,CAFE_UPPER_Y,-6.2,7.6,2.8,'#1d4b44')
+  addRug(p,-1.2,CAFE_UPPER_Y,-11.4,3.4,5.4,'#6e2f34')
+  addRug(p,3.2,CAFE_UPPER_Y,-11.4,3.2,5.6,'#1d4b44')
+  addRug(p,.9,CAFE_UPPER_Y,-15.9,6.8,2.8,'#6e2f34')
+  for(const s of CAFE_UPPER_SETUPS){
+    addChairSetup(p,fadeGroups,s.id,s.x,CAFE_UPPER_Y,s.z,s.seats,seatHex(s.colors[0]),seatHex(s.colors[1]),CAFE_UPPER_CEIL_Y,s.drop)
+  }
+  for(const fx of CAFE_UPPER_FIXTURES){
+    if(fx.kind==='sofa')addSofaNook(p,fx.x,CAFE_UPPER_Y,fx.z,fx.color==='coral'?'#9b4930':enamel,fx.color==='coral'?'#f4d7ac':'#e7a4a8')
+    else if(fx.kind==='bookcase'){
+      p.box(oak,fx.x,5.48,fx.z,fx.w-.05,2.2,fx.d-.06)
+      for(const sy of [4.85,5.38,5.9,6.42])p.box(dark,fx.x,sy,fx.z+.05,fx.w-.15,.06,fx.d-.10)
+    }
+  }
   floorLighting(p)
   plants.finish(p)
   const room=assemble(p)
   for(const m of room.children)m.castShadow=false
+  room.add(fadeGroups)
   return room
 }
 

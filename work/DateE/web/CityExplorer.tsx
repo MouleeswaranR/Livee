@@ -5,20 +5,22 @@ import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import {CityLoader} from './cityAssets'
 import {
-  Color, MathUtils, NoToneMapping, PCFSoftShadowMap, SRGBColorSpace,
-  MeshStandardMaterial
+  Color, NoToneMapping, PCFSoftShadowMap, SRGBColorSpace,
+  MeshStandardMaterial, Vector3
 } from 'three'
 import { ArrowLeft, Compass, Layers, MapPin, Sparkles, Sun } from 'lucide-react'
 import {bloomVisitor} from './bloomVisitor'
 import { readAvatar, webGL } from './draft'
 import { controls } from './controls'
-import { centralUrl, bloomCutaway, bloomSign, stageModel } from './BlenderPlaza'
+import { centralUrl, bloomSign, stageModel } from './BlenderPlaza'
 import { useCentralBlocks } from './obstacles'
-import { districts, streetMove, floorAt } from '../shared/streets'
+import { districts, getStaticWorld } from '../shared/streets'
+import { findBuildingAt, resolveSurfaceY, resolveWorldCamera, resolveWorldMove } from '../shared/worldCollision'
+import { updateCameraOccluders } from './cameraFade'
 import { StreetLife } from './StreetLife'
 import { Pad } from './main'
 import { useVisit } from './session'
-import { cutBloomFront,frameBloom,createHeading, placeBehindCamera, stepAngle } from './camera'
+import { createHeading, stepAngle } from './camera'
 
 type Mood = 'day' | 'golden_hour' | 'sunset' | 'night' | 'overcast_rain'
 type Quality = 'high' | 'balanced' | 'low'
@@ -101,7 +103,6 @@ function LoadedScene({
   const reduced=useVisit(s=>s.reduced)
   const model=useMemo(()=>stageModel(gltf.scene,quality!=='low',preset.id==='bloom_cafe'?'cafe':preset.id),[gltf.scene,quality,preset.id])
   const root=model.root
-  const cut=useMemo(()=>bloomCutaway(model,quality!=='low'),[model,quality])
   const sign=useMemo(()=>quality==='low'?bloomSign():bloomFront(),[quality])
   const wheel=useMemo(()=>root.getObjectByName('FW_WHEEL_PIVOT'),[root])
   useEffect(()=>{
@@ -168,23 +169,29 @@ function LoadedScene({
     }
   }, [])
 
-  useFrame((_, delta) => {
+  const fadeHead=useMemo(()=>new Vector3(),[])
+  const fadeLook=useMemo(()=>new Vector3(),[])
+
+  useFrame(({ scene: threeScene }, delta) => {
     const dt = Math.min(delta, 0.08)
     // Optional gentle rotation for Ferris Wheel pivot when present
     if (wheel&&!reduced) wheel.rotation.z += dt * 0.14
 
     if (preset.spawn) {
+      const world = getStaticWorld()
       const fwd = (controls.keys.has('up') ? 1 : 0) - (controls.keys.has('down') ? 1 : 0)
       const right = (controls.keys.has('right') ? 1 : 0) - (controls.keys.has('left') ? 1 : 0)
       const angle=heading(right,fwd,0)
       if (fwd || right) {
         const speed = 4.6 * dt
-        const [px,,pz]=posRef.current
-        const next=streetMove(districts[0],{x:px,z:pz},-Math.sin(angle)*speed,-Math.cos(angle)*speed,obstacles)
-        const cafe=preset.id==='bloom_cafe'
-        const nx=MathUtils.clamp(next.x,cafe?-2.9:-28,cafe?6.9:28)
-        const nz=MathUtils.clamp(next.z,cafe?-11:-26,cafe?-4.35:26)
-        posRef.current=[nx,.03+floorAt('d01_central',nx,nz),nz]
+        const [px,py,pz]=posRef.current
+        const next=resolveWorldMove(world,px,pz,-Math.sin(angle)*speed,-Math.cos(angle)*speed,{
+          y:py,
+          extraBlocks:obstacles,
+          bounds:{minX:-28,maxX:28,minZ:-26,maxZ:26},
+        })
+        const ny=resolveSurfaceY(world,next.x,next.z,py)
+        posRef.current=[next.x,.03+ny,next.z]
         player.body.rotation.y = angle
       }
       player.animate(performance.now()*.01,!!(fwd||right)&&!reduced,quality!=='low')
@@ -193,17 +200,22 @@ function LoadedScene({
         gl.domElement.dataset.z=String(posRef.current[2])
       }
       player.body.position.set(...posRef.current)
-      const inside=posRef.current[2]<-3.9&&posRef.current[2]>-11.6&&Math.abs(posRef.current[0]-2)<5.3
+      const inside=findBuildingAt(world,posRef.current[0],posRef.current[2])!==null
       if (follow) {
         camYaw.current = stepAngle(camYaw.current, player.body.rotation.y, dt, 9, reduced)
-        const cafe = preset.id === 'bloom_cafe' || inside
-        placeBehindCamera(camera, posRef.current[0], posRef.current[1], posRef.current[2], camYaw.current, cafe ? 4.2 : 6.8, cafe ? 2.8 : 3.6, 4.0, cafe ? 1.2 : 1.55)
-        frameBloom(camera,posRef.current[0],posRef.current[2])
+        const cam = resolveWorldCamera(world,{x:posRef.current[0],z:posRef.current[2]},posRef.current[1],camYaw.current,inside?4.2:6.8,inside?2.8:3.6,{
+          extraBlocks:obstacles,
+          lookAhead:4.0,
+          lookHeight:inside?1.2:1.55,
+        })
+        camera.position.set(cam.eyeX,cam.eyeY,cam.eyeZ)
+        camera.lookAt(cam.lookX,cam.lookY,cam.lookZ)
+        fadeHead.set(posRef.current[0],posRef.current[1]+1.55,posRef.current[2])
+        fadeLook.set(cam.lookX,cam.lookY,cam.lookZ)
+        updateCameraOccluders([threeScene],camera.position,fadeHead,fadeLook,dt)
       }
-      const hide=cutBloomFront(inside,posRef.current[2],camera.position.z)
-      cut(hide)
-      sign.visible=!hide
-      if(gl.domElement.dataset.plazaVisible!==String(!hide))gl.domElement.dataset.plazaVisible=String(!hide)
+      sign.visible=true
+      if(gl.domElement.dataset.plazaVisible!=='true')gl.domElement.dataset.plazaVisible='true'
       // Anchor proximity discovery
       if (anchors.length) {
         let best: { id: string; kind: string; d: number } | null = null

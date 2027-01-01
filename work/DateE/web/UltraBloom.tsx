@@ -3,11 +3,9 @@ import { useFrame, useLoader } from '@react-three/fiber'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide,
-  Mesh, MeshPhysicalMaterial, MeshStandardMaterial, type Object3D, Plane,
+  Mesh, MeshPhysicalMaterial, MeshStandardMaterial, type Object3D,
   RepeatWrapping, ShaderMaterial, SRGBColorSpace, Vector3
 } from 'three'
-import { cutBloomFront } from './camera'
-import { floorAt } from '../shared/streets'
 import type { Point } from '../shared/scene'
 import { getFloorMaps } from './floors'
 import { getRichWoodPbr } from './PetShelterRealism'
@@ -226,7 +224,7 @@ export function filterLegacyBloomShell(root: Object3D): () => void {
 }
 
 export function UltraBloom({
-  time, baseRoot, playerPos, getPlayerPos, filterBase = true, onReady
+  time, baseRoot, filterBase = true, onReady
 }: {
   time: Daylight
   baseRoot: Object3D
@@ -236,7 +234,6 @@ export function UltraBloom({
   onReady?: () => void
 }) {
   const gltf = useLoader(GLTFLoader, '/models/interiors/bloom_cafe_ultra.glb')
-  const frontPlane = useMemo(() => new Plane(new Vector3(0, 0, -1), 9999), [])
 
   const textures = useMemo(() => {
     const woodBase = getRichWoodPbr()
@@ -268,10 +265,11 @@ export function UltraBloom({
 
   const model = useMemo(() => {
     const root = gltf.scene.clone(true)
-    const upper = root.getObjectByName('BC_UpperRoof')
     const disposedMats: MeshStandardMaterial[] = []
     root.traverse(obj => {
       if (!(obj instanceof Mesh)) return
+      if (obj.name.startsWith('BCU_Stair')) obj.userData.camFade = 'stairs'
+      else if (obj.name.startsWith('BCU_Pend')) obj.userData.camFade = 'lamp'
       obj.castShadow = !obj.name.startsWith('BCU_Floor') && !obj.name.startsWith('BCU_Ceiling') && !obj.name.includes('Glass')
       obj.receiveShadow = true
       const orig = obj.material
@@ -320,35 +318,20 @@ export function UltraBloom({
       } else if (key.includes('bu_marble')) {
         m.roughness = 0.14; m.envMapIntensity = 1.65
       }
-      m.clippingPlanes = [frontPlane]
-      m.clipShadows = true
       obj.material = m
       disposedMats.push(m)
     })
-    return { root, upper, disposedMats }
-  }, [gltf, textures, frontPlane])
+    return { root, disposedMats }
+  }, [gltf, textures])
 
   const signMat = useMemo(() => new MeshStandardMaterial({
     map: textures.sign, emissiveMap: textures.sign, emissive: new Color('#fff1c8'),
-    emissiveIntensity: 0.54, roughness: 0.40, clippingPlanes: [frontPlane]
-  }), [textures.sign, frontPlane])
+    emissiveIntensity: 0.54, roughness: 0.40
+  }), [textures.sign])
   const menuMat = useMemo(() => new MeshStandardMaterial({
     map: textures.menu, emissiveMap: textures.menu, emissive: new Color('#fff0c8'),
     emissiveIntensity: 0.52, roughness: 0.56
   }), [textures.menu])
-
-  const lastHide = useRef<boolean | undefined>(undefined)
-  useFrame(({ camera }) => {
-    const pos = getPlayerPos ? getPlayerPos() : playerPos
-    if (!pos) return
-    const inside = floorAt('d01_central', pos.x, pos.z) > 0
-    const hide = cutBloomFront(inside, pos.z, camera.position.z) && camera.position.y < 4.5
-    if (lastHide.current !== hide) {
-      lastHide.current = hide
-      if (model.upper) model.upper.visible = !hide
-      frontPlane.constant = hide ? -4.32 : 9999
-    }
-  })
 
   useEffect(() => { onReady?.() }, [onReady])
 

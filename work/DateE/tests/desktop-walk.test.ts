@@ -37,12 +37,12 @@ test('every public edge stages the next district before crossing and releases th
 
 test('camera sweeps both awnings and stops short of a wall or canopy',()=>{
   const d=districts[0]
-  for(const x of [-.35,6.36]){
-    const stop=streetMove(d,{x,z:1},0,-5,[])
-    assert.ok(stop.z>=-2.48&&stop.z< -2.2)
-    assert.ok(cameraLimit(d,stop,Math.PI,6.6,[],[],false)<1)
-  }
-  assert.ok(streetMove(d,{x:3.75,z:0},0,-4,[]).z>=-1.66)
+  const west=streetMove(d,{x:-.35,z:1},0,-5,[])
+  assert.ok(west.z>=-2.48&&west.z< -2.2)
+  assert.ok(cameraLimit(d,west,Math.PI,6.6,[],[],false)<1)
+  const patioStop=streetMove(d,{x:6.36,z:1},0,-5,[])
+  assert.ok(patioStop.z>=-1.28&&patioStop.z< -0.95)
+  assert.ok(streetMove(d,{x:3.75,z:0},0,-4,[]).z>=-1.85)
   assert.equal(streetMove(d,{x:2,z:1},0,-6,[]).z,-5)
   for(const x of [-1,5]){
     const dist=cameraLimit(d,{x,z:1},Math.PI,6.6,[],[],false)

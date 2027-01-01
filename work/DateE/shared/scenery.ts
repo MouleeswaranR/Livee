@@ -30,17 +30,14 @@ for(const [i,list] of sites.entries()){
 
 // Furniture, kiosks, hedge rows and trunks at the Blender anchors.
 for(const [x,z] of patio)add(0,x,z,1.22,2.12)
-// Bloom's projecting window boxes and menu board sit in front of the
-// exported wall collider. Leave a clear lane through the central doors.
-for(const side of signs)add(0,2+side*3.36,-3.15,3.34,.72)
-add(0,3.75,-2.1,1.29,.24)
+// Bloom Café window boxes and exterior props come from bloomCafeManifest.json (single source of truth).
 for(const [i,[x,z]] of boards.entries())add(i,x,z,3,.42)
 for(const {i,x,z} of docks)add(i,x,z+1.15,3,1.7)
 add(6,8,6,2,2)
 props[0].push([7.6,2.9,2.65,.84,-.22],[-8.8,2.5,2.65,.84,.45],[-5.8,-5.2,2.65,.84],
   [-11.5,5.2,3.4,1.62,.45],[12.2,-1.8,3.4,1.62,-.65],[11.5,6.5,3,2.8],
   [15.5,-4.5,1,5],[-14.5,-1.5,1,6],[-1.8,8.8,2,.5,.25],[-5.8,-1,4.8,4.8])
-for(const [x,z] of [[-3.2,-3.6],[8.2,-2.2],[-3.8,6.8],[4.6,6.8],[-11,-4.5],[14.5,1.5],
+for(const [x,z] of [[-4.0,-3.6],[8.2,-2.2],[-3.8,6.8],[4.6,6.8],[-11,-4.5],[14.5,1.5],
   [-10.2,-8.8],[-15.5,10],[11.2,-8.2],[10.5,-.7],[16.5,9.8],[-9.4,3.6],[-4,13.5],[4,13.5]])add(0,x,z)
 for(let j=0;j<10;j++)add(1,-50+11*j,j%2?18:-28,.72)
 for(const s of signs){

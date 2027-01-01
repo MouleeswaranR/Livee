@@ -1,4 +1,5 @@
-import {districts,districtAt,floorAt,streetMove,type District,type Block} from '../shared/streets.ts'
+import {districts,districtAt,floorAt,getStaticWorld,type District,type Block} from '../shared/streets.ts'
+import {isWorldClear,resolveWorldCamera} from '../shared/worldCollision.ts'
 import {venues} from '../shared/promenade.ts'
 import {streetTrees} from '../shared/scenery.ts'
 import type {Point} from '../shared/scene.ts'
@@ -46,29 +47,17 @@ export function readSafe(raw:string|null,blocks:readonly Block[]):SafeSpot|undef
     const d=districtAt({x,z})
     if(d[0]!==id||Math.abs(x-d[1])>56||Math.abs(z-d[2])>56)return
     if(d===districts[0]&&floorAt(id,x,z)>.1)return
-    const p=streetMove(d,{x,z},.01,.01,blocks)
-    if(Math.abs(p.x-x-.01)<1e-6&&Math.abs(p.z-z-.01)<1e-6)return {id,x,z,yaw}
+    if(isWorldClear(getStaticWorld(),x,z,{y:floorAt(id,x-d[1],z-d[2]),extraBlocks:blocks}))return {id,x,z,yaw}
   }catch{/* Missing or stale public bookmark. */}
 }
 
-// Conservative sphere sweep against street bounds, trees and the two halves
-// of Bloom's canopy. The exterior cutaway stays open when entering the café.
+// Unified camera collision & wall-clearance sweep across the whole world (no per-district hacks).
 export function cameraLimit(d:District,p:Point,yaw:number,desired:number,blocks:readonly Block[],trees:readonly Point[],inside:boolean){
-  const sx=Math.sin(yaw),sz=Math.cos(yaw)
-  const planted=areaOf(d).trees
-  let probe=p
-  for(let i=1;i<=Math.ceil(desired/.16);i++){
-    const dist=Math.min(i*.16,desired)
-    const x=p.x+sx*dist,z=p.z+sz*dist
-    const next=streetMove(districtAt(probe),probe,x-probe.x,z-probe.z,blocks,0,true)
-    const height=1.35+Math.min(2.55,dist*.48)
-    const radius=.72+Math.max(0,height-2)*1.08
-    const near=(tree:Point)=>Math.abs(tree.x-x)<radius&&(tree.x-x)**2+(tree.z-z)**2<radius**2
-    const awning=d===districts[0]&&!inside&&Math.abs(x-2)<5.65&&z> -4.45&&z< -2.13&&height>2.68
-    const glass=d===districts[0]&&!inside&&Math.abs(x-2)<5.55&&Math.abs(x-2)>.83&&z< -3.18&&z> -4.15
-    if(glass||awning||Math.hypot(next.x-x,next.z-z)>.005||trees.some(near)||planted.some(near))return Math.max(.12,dist-.24)
-    probe=next
-  }
-  return desired
+  void d
+  const eyeH=inside?3.1:3.9
+  return resolveWorldCamera(getStaticWorld(),p,inside?.14:0,yaw,desired,eyeH,{
+    extraBlocks:blocks,
+    trees,
+  }).distance
 }
 

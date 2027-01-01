@@ -335,65 +335,131 @@ export function RealisticSunsetSky({time='Dusk'}:{time?:Daylight}) {
   </mesh>
 }
 
-/** Soft translucent painterly oak & sakura card textures (zero harsh cartoon ink outlines!). */
-function makePainterlyOakTex() {
+/** High-detail 512×512 Ultra oak twig sprig alpha-cutout card texture with individual leaves & veins (shared with Full graphics). */
+export function getOakSprigTex(): CanvasTexture {
   if (pbrCache.pOak) return pbrCache.pOak
-  const c = document.createElement('canvas'); c.width = c.height = 256
+  const c = document.createElement('canvas')
+  c.width = c.height = 512
   const ctx = c.getContext('2d')!
-  ctx.scale(0.5, 0.5)
-  const r = seeded(2101)
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2 + (r() - 0.5) * 0.35
-    const dist = i < 5 ? 24 + r() * 44 : 88 + r() * 68
-    const lx = 256 + Math.cos(a) * dist, ly = 256 + Math.sin(a) * dist
-    const len = 84 + r() * 34, wid = 48 + r() * 18
-    ctx.save(); ctx.translate(lx, ly); ctx.rotate(a + (r() - 0.5) * 0.45)
-    const g = ctx.createLinearGradient(-len * 0.45, 0, len * 0.55, 0)
-    g.addColorStop(0.0, i < 5 ? '#587b26' : '#769f30')
-    g.addColorStop(0.55, '#a2c646')
-    g.addColorStop(1.0, '#d6e97c')
+  const r = seeded(8101)
+  ctx.strokeStyle = '#56412d'
+  ctx.lineCap = 'round'
+  for (let b = 0; b < 5; b++) {
+    const ba = -Math.PI * 0.5 + (b - 2) * 0.42 + (r() - 0.5) * 0.14
+    const len = 140 + r() * 90
+    ctx.lineWidth = 4.5 - Math.abs(b - 2) * 0.6
+    ctx.beginPath()
+    ctx.moveTo(256, 392)
+    ctx.quadraticCurveTo(256 + Math.cos(ba) * len * 0.48, 392 + Math.sin(ba) * len * 0.5, 256 + Math.cos(ba) * len, 392 + Math.sin(ba) * len)
+    ctx.stroke()
+  }
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2 + (r() - 0.5) * 0.35
+    const dist = i < 9 ? 28 + r() * 58 : 88 + r() * 96
+    const lx = 256 + Math.cos(a) * dist * 0.94
+    const ly = 248 + Math.sin(a) * dist * 0.88
+    const len = 76 + r() * 44
+    const wid = 34 + r() * 18
+    ctx.save()
+    ctx.translate(lx, ly)
+    ctx.rotate(a + (r() - 0.5) * 0.55)
+    const bright = i < 9 ? 0.0 : r() * 0.6 + (ly < 240 ? 0.25 : 0.0)
+    const g = ctx.createLinearGradient(-len * 0.48, 0, len * 0.52, 0)
+    if (bright < 0.32) {
+      g.addColorStop(0, '#36541c')
+      g.addColorStop(0.55, '#527926')
+      g.addColorStop(1, '#77a436')
+    } else if (bright < 0.65) {
+      g.addColorStop(0, '#496b20')
+      g.addColorStop(0.52, '#739f32')
+      g.addColorStop(1, '#a9c952')
+    } else {
+      g.addColorStop(0, '#628a29')
+      g.addColorStop(0.5, '#96be44')
+      g.addColorStop(1, '#cde274')
+    }
     ctx.fillStyle = g
-    ctx.beginPath(); ctx.ellipse(0, 0, len * 0.56, wid * 0.55, 0, 0, Math.PI * 2); ctx.fill()
-    // Soft organic midrib & lateral veins
-    ctx.strokeStyle = 'rgba(228,242,148,0.42)'; ctx.lineWidth = 3
-    ctx.beginPath(); ctx.moveTo(-len * 0.42, 0); ctx.lineTo(len * 0.44, 0); ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(-len * 0.5, 0)
+    ctx.bezierCurveTo(-len * 0.25, -wid, len * 0.22, -wid * 0.92, len * 0.52, 0)
+    ctx.bezierCurveTo(len * 0.22, wid * 0.92, -len * 0.25, wid, -len * 0.5, 0)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(220,240,148,0.42)'
+    ctx.lineWidth = 2.0
+    ctx.beginPath()
+    ctx.moveTo(-len * 0.42, 0)
+    ctx.lineTo(len * 0.46, 0)
+    ctx.stroke()
     ctx.restore()
   }
-  const tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4
-  pbrCache.pOak = tex
-  return tex
+  const tex = new CanvasTexture(c)
+  tex.colorSpace = SRGBColorSpace
+  tex.anisotropy = 8
+  return pbrCache.pOak = tex
 }
 
-function makePainterlySakuraTex() {
+/** High-detail 512×512 Ultra cherry blossom twig sprig alpha-cutout texture (shared with Full graphics). */
+export function getSakuraSprigTex(): CanvasTexture {
   if (pbrCache.pSak) return pbrCache.pSak
-  const c = document.createElement('canvas'); c.width = c.height = 256
+  const c = document.createElement('canvas')
+  c.width = c.height = 512
   const ctx = c.getContext('2d')!
-  ctx.scale(0.5, 0.5)
-  const r = seeded(2202)
-  for (let i = 0; i < 13; i++) {
-    const a = (i / 13) * Math.PI * 2 + (r() - 0.5) * 0.3
-    const dist = i < 4 ? 22 + r() * 36 : 88 + r() * 68
-    const cx = 256 + Math.cos(a) * dist, cy = 256 + Math.sin(a) * dist
-    const pr = 46 + r() * 16
+  const r = seeded(9202)
+  ctx.strokeStyle = '#5a3a37'
+  ctx.lineCap = 'round'
+  for (let b = 0; b < 4; b++) {
+    const ba = -Math.PI * 0.5 + (b - 1.5) * 0.48
+    const len = 145 + r() * 80
+    ctx.lineWidth = 4.0
+    ctx.beginPath()
+    ctx.moveTo(256, 388)
+    ctx.quadraticCurveTo(256 + Math.cos(ba) * len * 0.5, 388 + Math.sin(ba) * len * 0.45, 256 + Math.cos(ba) * len, 388 + Math.sin(ba) * len)
+    ctx.stroke()
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = r() * Math.PI * 2
+    const lx = 256 + Math.cos(a) * (40 + r() * 90), ly = 252 + Math.sin(a) * (40 + r() * 85)
+    ctx.save(); ctx.translate(lx, ly); ctx.rotate(a)
+    ctx.fillStyle = '#7ea149'
+    ctx.beginPath(); ctx.ellipse(0, 0, 28, 12, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.restore()
+  }
+  for (let i = 0; i < 19; i++) {
+    const a = (i / 19) * Math.PI * 2 + (r() - 0.5) * 0.35
+    const dist = i < 6 ? 20 + r() * 52 : 76 + r() * 102
+    const cx = 256 + Math.cos(a) * dist * 0.96
+    const cy = 248 + Math.sin(a) * dist * 0.90
+    const pr = 36 + r() * 20
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(r() * Math.PI)
     for (let p = 0; p < 5; p++) {
       ctx.save(); ctx.rotate((p / 5) * Math.PI * 2)
-      const g = ctx.createRadialGradient(pr * 0.35, 0, 3, pr * 0.48, 0, pr * 0.62)
-      g.addColorStop(0.0, '#fff7f8')
-      g.addColorStop(0.55, '#ffc6d2')
-      g.addColorStop(1.0, '#ee8398')
+      const g = ctx.createRadialGradient(pr * 0.32, 0, 2, pr * 0.48, 0, pr * 0.66)
+      g.addColorStop(0.0, '#fffafa')
+      g.addColorStop(0.48, i % 3 === 0 ? '#ffd8e1' : '#ffc2d1')
+      g.addColorStop(1.0, i < 6 ? '#de748d' : '#ee8ca2')
       ctx.fillStyle = g
-      ctx.beginPath(); ctx.ellipse(pr * 0.46, 0, pr * 0.52, pr * 0.35, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath()
+      ctx.ellipse(pr * 0.46, 0, pr * 0.54, pr * 0.36, 0, 0, Math.PI * 2)
+      ctx.fill()
       ctx.restore()
     }
-    ctx.fillStyle = '#c84862'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill()
-    ctx.fillStyle = '#ffe2a6'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#c44664'
+    ctx.beginPath(); ctx.arc(0, 0, pr * 0.16, 0, Math.PI * 2); ctx.fill()
+    for (let st = 0; st < 6; st++) {
+      const sa = st * Math.PI / 3
+      ctx.fillStyle = '#ffe5ad'
+      ctx.beginPath(); ctx.arc(Math.cos(sa) * pr * 0.24, Math.sin(sa) * pr * 0.24, 3.0, 0, Math.PI * 2); ctx.fill()
+    }
     ctx.restore()
   }
-  const tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4
-  pbrCache.pSak = tex
-  return tex
+  const tex = new CanvasTexture(c)
+  tex.colorSpace = SRGBColorSpace
+  tex.anisotropy = 8
+  return pbrCache.pSak = tex
 }
+
+function makePainterlyOakTex() { return getOakSprigTex() }
+function makePainterlySakuraTex() { return getSakuraSprigTex() }
 
 // Small overlapping leaf shadows break up the solid core of each canopy.
 // Wrap strokes at the texture edges so neighbouring repeats have no border.

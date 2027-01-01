@@ -8,9 +8,10 @@ import { resolve } from 'node:path'
 import { parseNakamaConfig } from './shared/hosting.ts'
 
 // Desktop models live outside web/public. Keep development and Electron's
-// built client on the same two URLs without serving the source directory.
+// built client on the same model URLs without serving the source directory.
 function desktopModels(): Plugin {
-  const files = ['models/interiors/bloom_cafe_ultra.glb', 'models/districts/plaza_surroundings_ultra.glb']
+  const files = ['models/interiors/bloom_cafe_ultra.glb', 'models/districts/plaza_surroundings_ultra.glb',
+    ...['close','middle','distant'].map(level=>'models/arcade/'+level+'.glb')]
   return {
     name: 'desktop-models',
     configureServer(server) {

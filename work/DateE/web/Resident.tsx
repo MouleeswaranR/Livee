@@ -15,7 +15,7 @@ import {WorldHub} from './WorldHub'
 import {EconomyView} from './Economy'
 import {PilotOpsView} from './PilotOps'
 import {DatesPanel} from './Guest'
-import {requestBrowserNotifications,triggerInstall,updateReminderPrefs,usePwa} from './pwa'
+import {hydrateReminderPrefs,requestBrowserNotifications,triggerInstall,updateReminderPrefs,usePwa} from './pwa'
 import {categories,decisions,modes,options,textFields,type Account,type Case,type Person} from '../shared/resident'
 import './resident.css'
 
@@ -39,6 +39,7 @@ export function Resident({page}:{page:string}){
   async function refresh(){
     const data=await readAccount()
     localStorage.setItem(memberKey,'yes')
+    if(data.reminders)hydrateReminderPrefs(data.reminders)
     set(data)
   }
   useEffect(()=>{
@@ -46,7 +47,11 @@ export function Resident({page}:{page:string}){
     async function reload(){
       try{
         const data=await readAccount()
-        if(active){localStorage.setItem(memberKey,'yes');set(data);fail(false)}
+        if(active){
+          localStorage.setItem(memberKey,'yes')
+          if(data.reminders)hydrateReminderPrefs(data.reminders)
+          set(data);fail(false)
+        }
       }catch{if(active){fail(true);set(undefined)}}
     }
     void reload()
@@ -322,6 +327,10 @@ function Settings({me,refresh}:{me:Account;refresh:Update}){
       }
     }catch{notify('Could not complete the change. Reload to check your account.')}
   }
+  const saveReminders=(patch:Partial<{enabled:boolean;discreet:boolean;leadMinutes:15|60|180}>)=>{
+    const next=updateReminderPrefs(patch)
+    void accountRpc({action:'reminders',reminders:next}).then(()=>notify('Reminder preferences saved.')).catch(()=>{})
+  }
   return <section className="panel">
     <div className="kicker"><Settings2/>Private settings</div><h1>Account</h1>
     <h2>Saved designs</h2><p>{me.designs?'Your character and apartment are saved. Restore replaces the designs in this browser.':'Your drafts are only on this browser.'}</p>
@@ -335,11 +344,11 @@ function Settings({me,refresh}:{me:Account;refresh:Update}){
     <h2>Reminders &amp; app install</h2>
     <p>In-app reminders work in browser and installed mode and hide private message details by default.</p>
     <div className="toggles">
-      <label className="check"><input type="checkbox" checked={pwa.reminders.enabled} onChange={e=>updateReminderPrefs({enabled:e.target.checked})}/>In-app visit reminders</label>
-      <label className="check"><input type="checkbox" checked={pwa.reminders.discreet} onChange={e=>updateReminderPrefs({discreet:e.target.checked})}/>Hide details in reminders</label>
+      <label className="check"><input type="checkbox" checked={pwa.reminders.enabled} onChange={e=>saveReminders({enabled:e.target.checked})}/>In-app visit reminders</label>
+      <label className="check"><input type="checkbox" checked={pwa.reminders.discreet} onChange={e=>saveReminders({discreet:e.target.checked})}/>Hide details in reminders</label>
     </div>
     <label>Reminder lead time
-      <select value={pwa.reminders.leadMinutes} onChange={e=>updateReminderPrefs({leadMinutes:Number(e.target.value) as 15|60|180})}>
+      <select value={pwa.reminders.leadMinutes} onChange={e=>saveReminders({leadMinutes:Number(e.target.value) as 15|60|180})}>
         <option value={15}>15 minutes before</option>
         <option value={60}>1 hour before</option>
         <option value={180}>3 hours before</option>

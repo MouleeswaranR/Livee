@@ -115,10 +115,22 @@ export function dismissInstall() {
   localStorage.setItem(dismissedKey, 'yes')
   usePwa.setState({ dismissed: true })
 }
+export function hydrateReminderPrefs(saved?: Partial<ReminderPrefs>) {
+  if (!saved) return
+  const lead = saved.leadMinutes === 15 || saved.leadMinutes === 60 || saved.leadMinutes === 180 ? saved.leadMinutes : usePwa.getState().reminders.leadMinutes
+  const next: ReminderPrefs = {
+    enabled: typeof saved.enabled === 'boolean' ? saved.enabled : usePwa.getState().reminders.enabled,
+    discreet: typeof saved.discreet === 'boolean' ? saved.discreet : usePwa.getState().reminders.discreet,
+    leadMinutes: lead
+  }
+  localStorage.setItem(reminderKey, JSON.stringify(next))
+  usePwa.setState({ reminders: next })
+}
 export function updateReminderPrefs(patch: Partial<ReminderPrefs>) {
   const next = { ...usePwa.getState().reminders, ...patch }
   localStorage.setItem(reminderKey, JSON.stringify(next))
   usePwa.setState({ reminders: next })
+  return next
 }
 export async function requestBrowserNotifications() {
   if (typeof Notification === 'undefined') return 'unsupported' as const

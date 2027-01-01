@@ -6,6 +6,7 @@ Renders Aerial, Street-level, Eye-level Avatar, Interior Close-up, Day, Sunset, 
 """
 
 from __future__ import annotations
+import json
 import os
 import sys
 import math
@@ -13,6 +14,9 @@ import random
 import bpy
 
 REPO = r"C:\Users\ffmou\Desktop\plans\DateE\work\DateE"
+with open(os.path.join(REPO, "shared", "bloomCafeManifest.json"), "r", encoding="utf-8") as _f:
+    CAFE_MANIFEST = json.load(_f)
+_FAB_MAP = {"teal": "fabric_velvet_teal", "coral": "fabric_coral", "mustard": "fabric_mustard"}
 GEN_DIR = os.path.join(REPO, "assets", "blender", "generators")
 for p in (GEN_DIR,):
     if p not in sys.path:
@@ -188,33 +192,47 @@ def build_flagship_bloom_cafe(col, col_collision, anc_col, origin=(2.0, 4.0, 0.0
     for bi in range(5):
         make_box(f"BC_RailS_Bal_{bi}", size=(0.04, 0.04, 0.92), location=(3.45 + bi * 0.42, 4.2, upper_y + 0.48),
                  mat=iron, col=col, parent=upper_in)
-    for px, py in [(3.45, 4.2), (3.45, 10.6), (5.12, 4.2)]:
+    _st = CAFE_MANIFEST["stair"]
+    _iw = CAFE_MANIFEST["innerWalls"]
+    _m_ox, _m_oz = CAFE_MANIFEST["origin"]["x"], CAFE_MANIFEST["origin"]["z"]
+    _st_min_x = _st["minX"] - _m_ox
+    _st_max_x = _st["maxX"] - _m_ox
+    _st_rail_x = _st["railX"] - _m_ox
+    _st_cx = (_st_min_x + _st_max_x) * 0.5
+    _st_w = (_st_max_x - _st_min_x) - 0.04
+    _st_y0 = _m_oz - _st["startZ"]
+    _st_y1 = _m_oz - _st["endZ"]
+    _st_span = _st_y1 - _st_y0
+    _st_mid_y = (_st_y0 + _st_y1) * 0.5
+    _sr_len = min((_iw["eastX"] - _m_ox) - 0.03, _st_max_x) - _st_rail_x
+    for px, py in [(_st_rail_x, _st_y0), (_st_rail_x, _st_y1), (_st_rail_x + _sr_len, _st_y0)]:
         make_box(f"BC_Newel_{px:.1f}_{py:.1f}", size=(0.11, 0.11, 1.08), location=(px, py, upper_y),
                  origin_bottom=True, bevel=0.015, mat=walnut, col=col, parent=upper_in)
         make_uv_sphere(f"BC_NewelCap_{px:.1f}_{py:.1f}", radius=0.075, location=(px, py, upper_y + 1.12),
                        mat=brass, col=col, parent=upper_in)
 
-    # ===== OPEN-RISE OAK & IRON STAIRCASE (East Wall: x in [3.55, 5.05], y 4.2 -> 10.6, z 0.14 -> 4.38) =====
-    stair_n = 18
+    # ===== OPEN-RISE OAK & IRON STAIRCASE (derived from manifest — ZERO wall overlap!) =====
+    stair_grp = make_empty("camFade_stairs", location=(0, 0, 0), col=col, parent=cafe, datee_layer="camFade_stairs")
+    stair_n = _st["steps"]
     for si in range(stair_n):
         t = (si + 0.5) / stair_n
-        ty = 4.2 + t * 6.4
+        ty = _st_y0 + t * _st_span
         tz = 0.14 + (si + 1) * (4.24 / stair_n)
-        make_box(f"BC_StairTread_{si}", size=(1.46, 0.40, 0.06), location=(4.30, ty, tz - 0.03),
-                 bevel=0.01, mat=walnut, col=col, parent=cafe)
+        make_box(f"BC_StairTread_{si}", size=(_st_w, 0.39, 0.06), location=(_st_cx, ty, tz - 0.03),
+                 bevel=0.01, mat=walnut, col=col, parent=stair_grp)
         if si % 2 == 0:
-            make_box(f"BC_StairBal_{si}", size=(0.035, 0.035, 0.92), location=(3.60, ty, tz + 0.44),
-                     mat=iron, col=col, parent=cafe)
-    # Sloped stringers & brass handrail along stair flight
-    slope_len = math.hypot(6.4, 4.24)
-    slope_ang = math.atan2(4.24, 6.4)
-    for sx in (3.62, 4.98):
-        make_box(f"BC_StairStr_{sx:.2f}", size=(0.09, slope_len, 0.22),
-                 location=(sx, 7.4, 2.22), rotation=(slope_ang, 0, 0), mat=iron, col=col, parent=cafe)
-    make_box("BC_StairRail", size=(0.065, slope_len + 0.15, 0.065),
-             location=(3.60, 7.4, 3.16), rotation=(slope_ang, 0, 0), mat=brass, col=col, parent=cafe)
-    make_box("BC_StairRailE", size=(0.065, slope_len + 0.15, 0.065),
-             location=(5.00, 7.4, 3.16), rotation=(slope_ang, 0, 0), mat=brass, col=col, parent=cafe)
+            make_box(f"BC_StairBal_{si}", size=(0.035, 0.035, 0.92), location=(_st_min_x + 0.05, ty, tz + 0.44),
+                     mat=iron, col=col, parent=stair_grp)
+    # Sloped stringers & brass handrail trimmed exactly to flight span (clear of walls & wainscoting!)
+    slope_len = math.hypot(_st_span, 4.24)
+    slope_ang = math.atan2(4.24, _st_span)
+    for sx in (_st_min_x + 0.07, _st_max_x - 0.07):
+        make_box(f"BC_StairStr_{sx:.2f}", size=(0.075, slope_len, 0.20),
+                 location=(sx, _st_mid_y, 2.24), rotation=(slope_ang, 0, 0), mat=iron, col=col, parent=stair_grp)
+    make_box("BC_StairRail", size=(0.060, slope_len, 0.060),
+             location=(_st_min_x + 0.05, _st_mid_y, 3.16), rotation=(slope_ang, 0, 0), mat=brass, col=col, parent=stair_grp)
+    make_box("BC_StairRailE", size=(0.060, slope_len, 0.060),
+             location=(_st_max_x - 0.05, _st_mid_y, 3.16), rotation=(slope_ang, 0, 0), mat=brass, col=col, parent=stair_grp)
 
     # ===== HERO INTERIOR (Ground Floor — Snug HEAD-style back bar + mixed 2/4-seaters + under-stair 4-seater!) =====
     # Exact HEAD east-side Espresso & Pastry Service Counter (flush beside east wall, snug 1.6m aisle to back wall!)
@@ -246,24 +264,35 @@ def build_flagship_bloom_cafe(col, col_collision, anc_col, origin=(2.0, 4.0, 0.0
                               location=(jx, d - 0.42, sy_z + 0.04),
                               mat=get_mat(["stucco_cream", "stucco_apricot", "wood_painted_teal"][j % 3]),
                               col=col, parent=cafe)
-    for px in (1.66, 2.83, 4.00):
-        make_pendant_light(f"BC_Pend_Bar_{px:.2f}", location=(px, 11.64, 4.18), drop=1.05, col=col, parent=cafe)
+    for bi, px in enumerate((1.66, 2.83, 4.00)):
+        pend_g = make_empty(f"camFade_pend_bar_{bi}", location=(0, 0, 0), col=col, parent=cafe, datee_layer=f"camFade_pend_bar_{bi}")
+        make_pendant_light(f"BC_Pend_Bar_{px:.2f}", location=(px, 11.64, 4.18), drop=1.05, col=col, parent=pend_g)
 
-    # Cozy rear-west sofa nook beside the bar (fills back-left corner just like original HEAD!)
-    make_sofa("BC_CozySofa", location=(-3.2, 12.6, 0.14), rotation=(0, 0, math.pi),
-              fabric_key="fabric_velvet_teal", width=2.05, col=col, parent=cafe)
-    make_bistro_table("BC_NookTable", location=(-3.2, 11.4, 0.14), round_top=False, col=col, parent=cafe, add_cups=True)
+    # Auto-generated from shared/bloomCafeManifest.json (single source of truth for TS, Blender, and collisions!)
+    m_ox, m_oz = CAFE_MANIFEST["origin"]["x"], CAFE_MANIFEST["origin"]["z"]
+    to_local = lambda wx, wz: (wx - m_ox, m_oz - wz)
 
-    # ===== GROUND-FLOOR MIX OF 2-SEATERS & 4-SEATERS + 4-SEATER UNDER STAIRS =====
-    ground_setups = [
-        ("G1_WinW", -2.7, 2.0, 2, "fabric_velvet_teal", "fabric_coral", 1.18),
-        ("G2_WinE", 2.6, 2.0, 2, "fabric_mustard", "fabric_velvet_teal", 1.18),
-        ("G3_MidW", -2.7, 5.4, 4, "fabric_coral", "fabric_mustard", 1.18),
-        ("G4_MidC", 1.1, 5.6, 2, "fabric_velvet_teal", "fabric_mustard", 1.18),
-        ("G5_BackW", -2.7, 8.8, 4, "fabric_velvet_teal", "fabric_coral", 1.18),
-        ("G6_UnderStair", 3.9, 9.8, 4, "fabric_mustard", "fabric_coral", 0.0),
-    ]
-    for sid, tx, ty, n_seats, c0, c1, p_drop in ground_setups:
+    for fx in CAFE_MANIFEST["groundFixtures"]:
+        fx_x, fx_y = to_local(fx["x"], fx["z"])
+        if fx["kind"] == "sofa":
+            make_sofa(f"BC_{fx['id']}", location=(fx_x, fx_y, 0.14), rotation=(0, 0, math.pi),
+                      fabric_key=_FAB_MAP[fx.get("color", "teal")], width=2.05, col=col, parent=cafe)
+        elif fx["kind"] == "coffee_table":
+            make_bistro_table(f"BC_{fx['id']}", location=(fx_x, fx_y, 0.14), round_top=False, col=col, parent=cafe, add_cups=True)
+        elif fx["kind"] == "plant":
+            make_cylinder(f"BC_{fx['id']}_Pot", radius=0.28, radius_top=0.34, height=0.48, origin_bottom=True,
+                          location=(fx_x, fx_y, 0.14), mat=get_mat("stucco_terracotta"), col=col, parent=cafe)
+            for l in range(5):
+                la = l * 2 * math.pi / 5
+                make_ico(f"BC_{fx['id']}_Lf{l}", radius=(0.18, 0.34, 0.10),
+                         location=(fx_x + math.cos(la) * 0.24, fx_y + math.sin(la) * 0.24, 0.78 + (l % 2) * 0.18),
+                         rotation=(0.45, 0, la), subdivisions=1, mat=get_mat("foliage_oak_a"), col=col, parent=cafe)
+
+    # ===== GROUND-FLOOR SEATING (manifest-driven!) =====
+    for s in CAFE_MANIFEST["groundSetups"]:
+        sid, n_seats, p_drop = s["id"], s["seats"], (1.18 if s["drop"] > 0 else 0.0)
+        tx, ty = to_local(s["x"], s["z"])
+        c0, c1 = _FAB_MAP[s["colors"][0]], _FAB_MAP[s["colors"][1]]
         make_bistro_table(f"BC_Table_{sid}", location=(tx, ty, 0.14), round_top=True, col=col, parent=cafe, add_cups=True)
         seat_defs = [(-0.60, 0.0, math.pi * 0.5, c0), (0.60, 0.0, -math.pi * 0.5, c1)]
         if n_seats == 4:
@@ -272,24 +301,19 @@ def build_flagship_bloom_cafe(col, col_collision, anc_col, origin=(2.0, 4.0, 0.0
             make_cafe_chair(f"BC_Chair_{sid}_{ci}", location=(tx + dx, ty + dy, 0.14), rotation=(0, 0, rz),
                             cushion_key=ck, col=col, parent=cafe)
         if p_drop > 0:
-            make_pendant_light(f"BC_Pend_{sid}", location=(tx, ty, 4.18), drop=p_drop, col=col, parent=cafe)
+            pend_g = make_empty(f"camFade_pend_{sid}", location=(0, 0, 0), col=col, parent=cafe, datee_layer=f"camFade_pend_{sid}")
+            make_pendant_light(f"BC_Pend_{sid}", location=(tx, ty, 4.18), drop=p_drop, col=col, parent=pend_g)
 
     # Inward-facing wall artwork along both ground-floor side walls
     make_photo_frame("BC_WallArt_L1", location=(-4.95, 3.8, 2.25), rotation=(0, 0, math.pi * 0.5), size=(1.15, 0.85), seed=0, col=col, parent=cafe)
     make_photo_frame("BC_WallArt_L2", location=(-4.95, 8.8, 2.25), rotation=(0, 0, math.pi * 0.5), size=(1.15, 0.85), seed=2, col=col, parent=cafe)
     make_photo_frame("BC_WallArt_R1", location=(4.95, 3.2, 2.25), rotation=(0, 0, -math.pi * 0.5), size=(1.15, 0.85), seed=1, col=col, parent=cafe)
 
-    # ===== DENSE GAP-FREE TOP-FLOOR LOFT (mixed 2/4-seaters + dual sofa lounge + bookshelf!) =====
-    upper_setups = [
-        ("U1_LoftFW", -3.0, 2.2, 4, "fabric_velvet_teal", "fabric_coral"),
-        ("U2_LoftFC", 0.0, 2.2, 2, "fabric_mustard", "fabric_velvet_teal"),
-        ("U3_LoftFE", 3.0, 2.2, 4, "fabric_coral", "fabric_mustard"),
-        ("U4_LoftMW", -3.2, 5.8, 4, "fabric_coral", "fabric_velvet_teal"),
-        ("U5_LoftRC", 1.4, 5.8, 2, "fabric_mustard", "fabric_velvet_teal"),
-        ("U6_LoftBW", -3.2, 9.0, 2, "fabric_velvet_teal", "fabric_coral"),
-        ("U7_LoftBC", 1.2, 9.2, 4, "fabric_mustard", "fabric_coral"),
-    ]
-    for sid, tx, ty, n_seats, c0, c1 in upper_setups:
+    # ===== TOP-FLOOR MEZZANINE LOFT (manifest-driven!) =====
+    for s in CAFE_MANIFEST["upperSetups"]:
+        sid, n_seats = s["id"], s["seats"]
+        tx, ty = to_local(s["x"], s["z"])
+        c0, c1 = _FAB_MAP[s["colors"][0]], _FAB_MAP[s["colors"][1]]
         make_bistro_table(f"BC_Table_{sid}", location=(tx, ty, upper_y), round_top=True, col=col, parent=upper_in, add_cups=True)
         seat_defs = [(-0.60, 0.0, math.pi * 0.5, c0), (0.60, 0.0, -math.pi * 0.5, c1)]
         if n_seats == 4:
@@ -297,38 +321,37 @@ def build_flagship_bloom_cafe(col, col_collision, anc_col, origin=(2.0, 4.0, 0.0
         for ci, (dx, dy, rz, ck) in enumerate(seat_defs):
             make_cafe_chair(f"BC_Chair_{sid}_{ci}", location=(tx + dx, ty + dy, upper_y), rotation=(0, 0, rz),
                             cushion_key=ck, col=col, parent=upper_in)
-        make_pendant_light(f"BC_Pend_{sid}", location=(tx, ty, h + h2 - 0.08), drop=0.92, col=col, parent=upper_in)
-    # Upstairs cozy dual-sofa lounge + coffee tables + rear bookshelf + plants filling every gap!
-    make_sofa("BC_UpperSofaW", location=(-3.0, 12.6, upper_y), rotation=(0, 0, math.pi),
-              fabric_key="fabric_velvet_teal", width=2.05, col=col, parent=upper_in)
-    make_bistro_table("BC_UpperNookW", location=(-3.0, 11.4, upper_y), round_top=False, col=col, parent=upper_in, add_cups=True)
-    make_sofa("BC_UpperSofaC", location=(0.8, 12.6, upper_y), rotation=(0, 0, math.pi),
-              fabric_key="fabric_coral", width=2.05, col=col, parent=upper_in)
-    make_bistro_table("BC_UpperNookC", location=(0.8, 11.4, upper_y), round_top=False, col=col, parent=upper_in, add_cups=True)
-    make_box("BC_UpperBookcase", size=(1.45, 0.42, 2.2), location=(-1.1, d - 0.45, upper_y),
-             origin_bottom=True, mat=walnut, col=col, parent=upper_in)
+        pend_g = make_empty(f"camFade_pend_{sid}", location=(0, 0, 0), col=col, parent=upper_in, datee_layer=f"camFade_pend_{sid}")
+        make_pendant_light(f"BC_Pend_{sid}", location=(tx, ty, h + h2 - 0.08), drop=0.92, col=col, parent=pend_g)
+    for fx in CAFE_MANIFEST["upperFixtures"]:
+        fx_x, fx_y = to_local(fx["x"], fx["z"])
+        if fx["kind"] == "sofa":
+            make_sofa(f"BC_{fx['id']}", location=(fx_x, fx_y, upper_y), rotation=(0, 0, math.pi),
+                      fabric_key=_FAB_MAP[fx.get("color", "teal")], width=2.05, col=col, parent=upper_in)
+        elif fx["kind"] == "coffee_table":
+            make_bistro_table(f"BC_{fx['id']}", location=(fx_x, fx_y, upper_y), round_top=False, col=col, parent=upper_in, add_cups=True)
+        elif fx["kind"] == "bookcase":
+            make_box(f"BC_{fx['id']}", size=(fx["w"] - 0.05, fx["d"] - 0.06, 2.2), location=(fx_x, fx_y, upper_y),
+                     origin_bottom=True, mat=walnut, col=col, parent=upper_in)
+        elif fx["kind"] == "plant":
+            make_cylinder(f"BC_{fx['id']}_Pot", radius=0.28, radius_top=0.34, height=0.48, origin_bottom=True,
+                          location=(fx_x, fx_y, upper_y), mat=get_mat("stucco_terracotta"), col=col, parent=upper_in)
+            for l in range(5):
+                la = l * 2 * math.pi / 5
+                make_ico(f"BC_{fx['id']}_Lf{l}", radius=(0.18, 0.34, 0.10),
+                         location=(fx_x + math.cos(la) * 0.24, fx_y + math.sin(la) * 0.24, upper_y + 0.64 + (l % 2) * 0.18),
+                         rotation=(0.45, 0, la), subdivisions=1, mat=get_mat("foliage_oak_a"), col=col, parent=upper_in)
     make_photo_frame("BC_UWallArt_L", location=(-4.95, 6.8, upper_y + 1.85), rotation=(0, 0, math.pi * 0.5), size=(1.35, 0.95), seed=3, col=col, parent=upper_in)
     make_photo_frame("BC_UWallArt_B", location=(-1.4, d - 0.25, upper_y + 1.95), rotation=(0, 0, 0), size=(1.45, 0.95), seed=4, col=col, parent=upper_in)
-    for pname, px, py, pz, par in [
-        ("BC_PlantL", -4.4, 0.85, 0.14, cafe),
-        ("BC_PlantR", 4.4, 0.85, 0.14, cafe),
-        ("BC_UPlantL", -4.4, 12.8, upper_y, upper_in),
-        ("BC_UPlantR", 2.6, 12.8, upper_y, upper_in),
-        ("BC_UPlantFE", 4.5, 0.9, upper_y, upper_in),
-    ]:
-        make_cylinder(f"{pname}_Pot", radius=0.28, radius_top=0.34, height=0.48, origin_bottom=True,
-                      location=(px, py, pz), mat=get_mat("stucco_terracotta"), col=col, parent=par)
-        for l in range(5):
-            la = l * 2 * math.pi / 5
-            make_ico(f"{pname}_Lf{l}", radius=(0.18, 0.34, 0.10),
-                     location=(px + math.cos(la) * 0.24, py + math.sin(la) * 0.24, pz + 0.64 + (l % 2) * 0.18),
-                     rotation=(0.45, 0, la), subdivisions=1, mat=get_mat("foliage_oak_a"), col=col, parent=par)
 
-    # Sidewalk menu board + outdoor seating pair
-    make_noticeboard("BC_SideMenu", location=(1.75, -1.65, 0.0), rotation=(0, 0, -0.25), col=col, parent=cafe)
-    make_bistro_table("BC_PatioTable", location=(3.6, -1.35, 0.08), round_top=True, col=col, parent=cafe)
-    make_cafe_chair("BC_PatioC0", location=(2.9, -1.35, 0.08), rotation=(0, 0, -math.pi * 0.5), cushion_key="fabric_mustard", col=col, parent=cafe)
-    make_cafe_chair("BC_PatioC1", location=(4.3, -1.35, 0.08), rotation=(0, 0, math.pi * 0.5), cushion_key="fabric_mustard", col=col, parent=cafe)
+    # Sidewalk menu board + outdoor seating pair (derived from manifest so zero overlap with window box!)
+    _ext = {ep["id"]: ep for ep in CAFE_MANIFEST["exteriorProps"]}
+    _mx, _my = to_local(_ext["SideMenu"]["x"], _ext["SideMenu"]["z"])
+    _px, _py = to_local(_ext["PatioSet"]["x"], _ext["PatioSet"]["z"])
+    make_noticeboard("BC_SideMenu", location=(_mx, _my, 0.0), rotation=(0, 0, -0.25), col=col, parent=cafe)
+    make_bistro_table("BC_PatioTable", location=(_px, _py, 0.08), round_top=True, col=col, parent=cafe)
+    make_cafe_chair("BC_PatioC0", location=(_px - 0.7, _py, 0.08), rotation=(0, 0, -math.pi * 0.5), cushion_key="fabric_mustard", col=col, parent=cafe)
+    make_cafe_chair("BC_PatioC1", location=(_px + 0.7, _py, 0.08), rotation=(0, 0, math.pi * 0.5), cushion_key="fabric_mustard", col=col, parent=cafe)
 
     # Exact DateE interior point lights for both floors
     lcol = get_collection("Cafe_Lights")
@@ -368,27 +391,21 @@ def build_flagship_bloom_cafe(col, col_collision, anc_col, origin=(2.0, 4.0, 0.0
         make_empty(aid, location=pos, rotation=(0, 0, math.radians(yaw)), col=anc_col,
                    datee_id=aid, datee_anchor_kind=kind, **extra)
 
-    # Collision proxies (ground walls, moved counter, ALL ground furniture; east stair stays climbable from foot!)
+    # Collision proxies auto-generated directly from shared/bloomCafeManifest.json!
     make_collision_box("COL_BC_WallBack", size=(w, 0.4, h), location=(ox, oy + d, 0), col=col_collision)
     make_collision_box("COL_BC_WallW", size=(0.35, d, h), location=(ox - w * 0.5, oy + d * 0.5, 0), col=col_collision)
     make_collision_box("COL_BC_WallE", size=(0.35, d, h), location=(ox + w * 0.5, oy + d * 0.5, 0), col=col_collision)
-    make_collision_box("COL_BC_Counter", size=(3.64, 1.32, 1.25), location=(ox + 2.85, oy + 12.0, 0), col=col_collision)
-    make_collision_box("COL_BC_WinTable", size=(1.52, 1.14, 0.9), location=(ox - 2.7, oy + 2.0, 0), col=col_collision)
-    make_collision_box("COL_BC_Table_G2", size=(1.52, 1.14, 0.9), location=(ox + 2.6, oy + 2.0, 0), col=col_collision)
-    make_collision_box("COL_BC_Table_G3", size=(1.52, 1.52, 0.9), location=(ox - 2.7, oy + 5.4, 0), col=col_collision)
-    make_collision_box("COL_BC_Table_G4", size=(1.52, 1.14, 0.9), location=(ox + 1.1, oy + 5.6, 0), col=col_collision)
-    make_collision_box("COL_BC_Table_G5", size=(1.52, 1.52, 0.9), location=(ox - 2.7, oy + 8.8, 0), col=col_collision)
-    make_collision_box("COL_BC_Table_G6", size=(1.52, 1.52, 0.9), location=(ox + 3.9, oy + 9.8, 0), col=col_collision)
-    make_collision_box("COL_BC_Sofa", size=(2.12, 0.90, 0.95), location=(ox - 3.2, oy + 12.6, 0), col=col_collision)
-    make_collision_box("COL_BC_NookTable", size=(1.38, 0.76, 0.55), location=(ox - 3.2, oy + 11.4, 0), col=col_collision)
-    make_collision_box("COL_BC_Console", size=(1.72, 0.62, 0.95), location=(ox - 0.6, oy + 13.1, 0), col=col_collision)
-    make_collision_box("COL_BC_PlantL", size=(0.68, 0.68, 1.0), location=(ox - 4.4, oy + 0.85, 0), col=col_collision)
-    make_collision_box("COL_BC_PlantR", size=(0.68, 0.68, 1.0), location=(ox + 4.4, oy + 0.85, 0), col=col_collision)
-    # Exterior café sidewalk props (window boxes, patio table/chairs, sidewalk menu)
+    bar = CAFE_MANIFEST["bar"]
+    make_collision_box("COL_BC_Counter", size=(bar["w"], bar["d"], 1.25), location=(bar["x"], -bar["z"], 0), col=col_collision)
+    for s in CAFE_MANIFEST["groundSetups"]:
+        cname = "COL_BC_WinTable" if s["id"] == "G1" else f"COL_BC_Table_{s['id']}"
+        make_collision_box(cname, size=(1.48, 1.48 if s["seats"] == 4 else 1.10, 0.9), location=(s["x"], -s["z"], 0), col=col_collision)
+    for fx in CAFE_MANIFEST["groundFixtures"]:
+        make_collision_box(f"COL_BC_{fx['id']}", size=(fx["w"], fx["d"], 0.95), location=(fx["x"], -fx["z"], 0), col=col_collision)
     for side in (-1, 1):
         make_collision_box(f"COL_BC_WinBox_{side}", size=(3.34, 0.72, 0.55), location=(ox + side * 3.18, oy - 0.78, 0), col=col_collision)
-    make_collision_box("COL_BC_SideMenu", size=(0.95, 0.55, 1.4), location=(ox + 1.75, oy - 1.65, 0), col=col_collision)
-    make_collision_box("COL_BC_PatioSet", size=(1.95, 1.15, 0.9), location=(ox + 3.6, oy - 1.35, 0), col=col_collision)
+    for ep in CAFE_MANIFEST["exteriorProps"]:
+        make_collision_box(f"COL_BC_{ep['id']}", size=(ep["w"], ep["d"], 1.2), location=(ep["x"], -ep["z"], 0), col=col_collision)
     return cafe
 
 
@@ -443,11 +460,11 @@ def build_central_plaza():
     make_noticeboard("D01_Noticeboard", location=(-1.8, -8.8, 0.0), rotation=(0, 0, 0.25), col=props_col)
     make_collision_box("COL_D01_Noticeboard", size=(1.8, 0.55, 2.2), location=(-1.8, -8.8, 0.0), rotation=(0, 0, 0.25), col=col_col)
 
-    # Ornate wrought-iron streetlamps & festoon string lights framing Bloom Café
-    for idx, (lx, ly) in enumerate([(-3.2, 3.6), (8.2, 2.2), (-3.8, -6.8), (4.6, -6.8), (-11.0, 4.5), (14.5, -1.5)]):
+    # Ornate wrought-iron streetlamps & festoon string lights framing Bloom Café (west lamp clear of café corner!)
+    for idx, (lx, ly) in enumerate([(-4.0, 3.6), (8.2, 2.2), (-3.8, -6.8), (4.6, -6.8), (-11.0, 4.5), (14.5, -1.5)]):
         make_streetlamp(f"D01_Lamp_{idx}", location=(lx, ly, 0.0), col=props_col)
         make_collision_box(f"COL_D01_Lamp_{idx}", size=(0.56, 0.56, 4.6), location=(lx, ly, 0.0), col=col_col)
-    make_string_lights("D01_String_W", (-3.2, 3.6, 4.15), (-3.8, -6.8, 4.15), bulbs=11, sag=0.72, col=props_col)
+    make_string_lights("D01_String_W", (-4.0, 3.6, 4.15), (-3.8, -6.8, 4.15), bulbs=11, sag=0.72, col=props_col)
     make_string_lights("D01_String_E", (8.2, 2.2, 4.15), (4.6, -6.8, 4.15), bulbs=10, sag=0.68, col=props_col)
     make_string_lights("D01_String_S", (-3.8, -6.8, 4.15), (4.6, -6.8, 4.15), bulbs=10, sag=0.55, col=props_col)
 

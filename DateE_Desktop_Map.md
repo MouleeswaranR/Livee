@@ -94,10 +94,10 @@ Work in order through 07. After that, all district builds reuse the same art kit
 
 ### 03 · Build the shared Blender kit
 
-- [ ] Establish metre units, consistent pivots, floor heights, door widths, snapping points, UV scale and material names. Export a test chair, doorway and avatar together before producing a whole street.
-- [ ] Make reusable wall bays, corner pieces, recessed windows, balcony rails, roof ridges, gutters, awnings, stairs, ramps and shop signs. Prepare straight and curved kerbs, drains, pavers, planters, benches, lamps and stall frames.
-- [ ] Preserve editable Blender files separately. Export close, middle and distant variants with simple colliders. Give interactive parts separate anchors. Check orientation, normals, scale and material appearance after importing a GLB into the desktop build.
-- [ ] Track source URL, creator, licence, proof, required credit, edits and final asset ID. Prefer existing assets or original geometry when a proposed pack is unavailable.
+- [x] Establish metre units, consistent pivots, floor heights, door widths, snapping points, UV scale and material names. Export a test chair, doorway and avatar together before producing a whole street.
+- [x] Make reusable wall bays, corner pieces, recessed windows, balcony rails, roof ridges, gutters, awnings, stairs, ramps and shop signs. Prepare straight and curved kerbs, drains, pavers, planters, benches, lamps and stall frames.
+- [x] Preserve editable Blender files separately. Export close, middle and distant variants with simple colliders. Give interactive parts separate anchors. Check orientation, normals, scale and material appearance after importing a GLB into the desktop build.
+- [x] Track source URL, creator, licence, proof, required credit, edits and final asset ID. Prefer existing assets or original geometry when a proposed pack is unavailable.
 
 **Pass** · Build three visually distinct storefronts from the same parts. A door opens without moving its frame, and changing a chair model keeps the sitter aligned.
 

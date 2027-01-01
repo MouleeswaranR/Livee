@@ -1,5 +1,5 @@
 import {assertSession,auth,clock,deny,get,put,member,uid,people,key,gardenStore,list,lifeStore} from './store'
-import {REMEMBER_TTL_MS,parseRememberToken} from '../shared/auth'
+import {REMEMBER_JWT_TYP,REMEMBER_TTL_MS,decodeBase64Url,parseRememberToken} from '../shared/auth'
 import {revokeAllUserSocial} from './cafe'
 import {releaseUserHome} from './life'
 import {revokeAllRelationships} from './relationship'
@@ -46,18 +46,19 @@ export const authEmail:nkruntime.BeforeHookFunction<nkruntime.AuthenticateEmailR
   data.account.vars={epoch}
   return data
 }
-function googleSubject(nk:NK,token:string):string{
+function googleSubject(token:string):string{
   const parts=token.split('.')
   if(parts.length!==3)return ''
   try{
-    const raw=nk.binaryToString(nk.base64UrlDecode(parts[1],false))
+    const raw=decodeBase64Url(parts[1])
+    if(!raw)return ''
     const parsed=JSON.parse(raw) as {sub?:unknown}
     return typeof parsed.sub==='string'?parsed.sub:''
   }catch{return ''}
 }
 export const authGoogle:nkruntime.BeforeHookFunction<nkruntime.AuthenticateGoogleRequest>=(_ctx,_logger,nk,data)=>{
   if(!data.account)return data
-  const sub=typeof data.account.token==='string'?googleSubject(nk,data.account.token):''
+  const sub=typeof data.account.token==='string'?googleSubject(data.account.token):''
   let epoch=''
   if(sub){
     // Lookup only: Nakama still cryptographically verifies the Google ID token right after this hook.
@@ -68,6 +69,18 @@ export const authGoogle:nkruntime.BeforeHookFunction<nkruntime.AuthenticateGoogl
   data.account.vars={epoch}
   return data
 }
+function getRememberSigningKey(nk:NK):string{
+  const row=get(nk,auth,'jwt-secret')
+  if(row&&typeof row.value?.secret==='string'&&row.value.secret.length>=32)return row.value.secret
+  const secret=(nk.uuidv4()+nk.uuidv4()).replace(/-/g,'')
+  try{
+    nk.storageWrite([put(auth,'jwt-secret',{secret},'*')])
+    return secret
+  }catch{
+    const winner=get(nk,auth,'jwt-secret')?.value?.secret
+    return typeof winner==='string'&&winner.length>=32?winner:secret
+  }
+}
 export const authCustom:nkruntime.BeforeHookFunction<nkruntime.AuthenticateCustomRequest>=(ctx,_logger,nk,data)=>{
   if(data.create)deny()
   const parsed=parseRememberToken(data.account?.id)
@@ -77,6 +90,7 @@ export const authCustom:nkruntime.BeforeHookFunction<nkruntime.AuthenticateCusto
   const hash=nk.sha256Hash(parsed.token)
   const now=clock(ctx)
   if(!rec||!v||v.revoked||v.hash!==hash||Number(v.expiresAt)<=now||!uid(v.userId)||!member(nk,v.userId))deny()
+  if(parsed.format==='jwt'&&(parsed.sub!==v.userId||Number(parsed.exp)*1000<=now))deny()
   const epoch=String(get(nk,auth,'security-'+v.userId)?.value.epoch||'')
   if(String(v.epoch||'')!==epoch)deny()
   const anchor=get(nk,auth,'anchor-'+v.userId)?.value
@@ -95,13 +109,16 @@ export function mintRememberToken(nk:NK,ctx:nkruntime.Context,userId:string,labe
     nk.storageWrite([put(auth,'anchor-'+userId,{customId,createdAt:now})])
   }
   const tokenId=nk.uuidv4()
-  const secret=(nk.uuidv4()+nk.uuidv4()).replace(/-/g,'')
-  const token=tokenId+'.'+secret
-  const hash=nk.sha256Hash(token)
   const epoch=String(get(nk,auth,'security-'+userId)?.value.epoch||'')
   const expiresAt=now+REMEMBER_TTL_MS
-  // Store only the SHA-256 hash — never the plaintext remember token.
-  nk.storageWrite([put(auth,'remember-'+tokenId,{userId,hash,label,epoch,createdAt:now,lastUsedAt:now,expiresAt,revoked:false})])
+  const iat=Math.floor(now/1000)
+  const exp=Math.floor(expiresAt/1000)
+  const token=nk.jwtGenerate('HS256',getRememberSigningKey(nk),{
+    jti:tokenId,sub:userId,iat,exp,ep:epoch,typ:REMEMBER_JWT_TYP
+  })
+  const hash=nk.sha256Hash(token)
+  // Store only the SHA-256 hash — never the plaintext remember JWT.
+  nk.storageWrite([put(auth,'remember-'+tokenId,{userId,hash,label,epoch,format:'jwt',createdAt:now,lastUsedAt:now,expiresAt,revoked:false})])
   return {rememberToken:token,expiresAt}
 }
 export function revokeAllRememberTokens(nk:NK,userId:string){

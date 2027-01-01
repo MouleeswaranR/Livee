@@ -23,3 +23,7 @@
   .city3d-root .pad{bottom:10px}
   .explorer-footer{left:auto!important;max-width:45vw}
 }
+
+.walk-recovery{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:92%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:14px 18px;border-radius:20px;background:#fff8ef;color:#40243b;font-weight:800;box-shadow:0 4px 16px #39263840}
+.walk-recovery button{min-height:44px;padding:0 16px;border-radius:22px;background:#ba3449;color:white;font-weight:800}
+.walk-recovery button+button{background:#40243b}
