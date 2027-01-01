@@ -285,6 +285,7 @@ export function Cafe({ id }: { id: string }) {
   const [showQuiet, setShowQuiet] = useState(false)
   const [quietDismissed, setQuietDismissed] = useState(false)
   const closedRef = useRef(false)
+  const entryVersion = useRef(0)
   const lastActivityRef = useRef(Date.now())
   const matchRef = useRef<string>('')
   const socketRef = useRef<NonNullable<Awaited<ReturnType<typeof getLiveSocket>>>['socket'] | null>(null)
@@ -292,6 +293,7 @@ export function Cafe({ id }: { id: string }) {
 
   function clearPrivate(message: string) {
     closedRef.current = true
+    entryVersion.current++
     setRoom(null); setMessages([]); setPoses({}); setOnlineIds([])
     setMemory(null); setMuralVisible(false); setMuralDrawing(null)
     setClosed(true); setConn('Offline'); setStatus(message)
@@ -311,8 +313,9 @@ export function Cafe({ id }: { id: string }) {
 
   function isAuthFailure(err: unknown): boolean {
     if (!err || typeof err !== 'object') return false
-    const status = (err as { status?: number }).status
-    return status === 401 || status === 403 || status === 404
+    const { status, message } = err as { status?: number; message?: string }
+    return status === 401 || status === 403 || status === 404 ||
+      message === 'Access denied' || message === 'Session ended'
   }
 
   async function refreshHistory() {
@@ -341,21 +344,28 @@ export function Cafe({ id }: { id: string }) {
     setToast('Connection paused. Reconnect to resume live sync.')
   }
 
-  async function enterRoom() {
-    if (document.hidden) return
+  function enterRoom() {
+    if (document.hidden || closedRef.current) return
+    return openRoom(++entryVersion.current, true)
+  }
+
+  async function openRoom(version: number, canRetry: boolean): Promise<void> {
+    const stale = () => version !== entryVersion.current || closedRef.current || document.hidden
     setConn('Connecting')
     try {
       const me = await accountRpc<Account>({ action: 'self' })
+      if (stale()) return
       const entered = await cafeRpc<EnterPayload>({ action: 'enter', dateId: id })
-      if (document.hidden) return
+      if (stale()) return
       const live = await getLiveSocket()
+      if (stale()) return
       if (!live) {
         setRoom(entered); setMyId(me.id); setPoses(entered.poses || {})
         setMessages(entered.messages || []); applySessionSnapshot(entered)
         setConn('Offline'); setStatus('Offline — reconnect to sync live updates.'); return
       }
       live.socket.onmatchdata = msg => {
-        if (msg.match_id !== matchRef.current) return
+        if (stale() || socketRef.current !== live.socket || msg.match_id !== matchRef.current) return
         const payload = safeDecode(msg.data)
         if (msg.op_code === cafeOpcodes.pose) {
           setPoses(prev => ({ ...prev, [payload.userId]: payload.pose }))
@@ -384,7 +394,7 @@ export function Cafe({ id }: { id: string }) {
       live.socket.ondisconnect = () => disconnectRoom(live.socket)
       matchRef.current = entered.matchId
       const joined = await live.socket.joinMatch(entered.matchId)
-      if (socketRef.current !== live.socket || closedRef.current) return
+      if (stale() || socketRef.current !== live.socket) return
       matchRef.current = joined.match_id
       setMyId(me.id); setRoom(entered); setPoses(entered.poses || {})
       setMessages(prev => mergeMessages(prev, entered.messages || []))
@@ -394,8 +404,21 @@ export function Cafe({ id }: { id: string }) {
       setHistoryDelayed(false); setToast('')
       setConn('Live'); setStatus('')
     } catch (err) {
-      if (isAuthFailure(err) || !room) clearPrivate('This date is unavailable or you do not have access.')
-      else { setConn('Offline'); setOnlineIds([]); setToast('Host unavailable — reconnect to resume live sync.') }
+      if (stale()) return
+      if (isAuthFailure(err)) {
+        clearPrivate('This date is unavailable or you do not have access.')
+        return
+      }
+      // Revalidate through enter before retrying a missed or expired match join.
+      if (canRetry && navigator.onLine) {
+        setStatus('Connection interrupted. Trying again…')
+        await new Promise(resolve => window.setTimeout(resolve, 1000))
+        if (!stale()) return openRoom(version, false)
+        return
+      }
+      setConn('Offline'); setOnlineIds([])
+      setStatus('Could not connect to the date. Reconnect to try again.')
+      setToast('Host unavailable — reconnect to resume live sync.')
     }
   }
 
@@ -407,12 +430,17 @@ export function Cafe({ id }: { id: string }) {
       else if (!closedRef.current) void enterRoom()
     }
     const onPageHide = () => { setRoom(null); setMessages([]); setMuralDrawing(null) }
-    const onOffline = () => { setConn('Offline'); setOnlineIds([]) }
+    const onOffline = () => {
+      entryVersion.current++
+      setConn('Offline'); setOnlineIds([])
+      setStatus('Offline. Reconnect to open your date.')
+    }
     document.addEventListener('visibilitychange', onHide)
     window.addEventListener('pagehide', onPageHide)
     window.addEventListener('pageshow', enterRoom)
     window.addEventListener('offline', onOffline)
     return () => {
+      entryVersion.current++
       clearInterval(check)
       document.removeEventListener('visibilitychange', onHide)
       window.removeEventListener('pagehide', onPageHide)
@@ -479,6 +507,7 @@ export function Cafe({ id }: { id: string }) {
     return <section className="panel narrow">
       <h1>{closed ? 'Date unavailable' : 'Private date'}</h1>
       <p role="status">{status}</p>
+      {!closed && conn === 'Offline' && <button className="cta secondary" onClick={() => void enterRoom()}><RefreshCw size={15} /> Reconnect</button>}
       <a className="cta" href="#matches"><ArrowLeft size={16} /> Back to matches</a>
     </section>
   }
@@ -553,7 +582,7 @@ export function Cafe({ id }: { id: string }) {
         <button type="button" aria-pressed={venue === 'beach'} onClick={() => void switchVenue('beach')}><Sunset size={14} /> Sunset Beach</button>
       </div>
 
-      {conn !== 'Live' && <button className="cta secondary" onClick={() => void enterRoom()}><RefreshCw size={15} /> Reconnect</button>}
+      {conn === 'Offline' && <button className="cta secondary" onClick={() => void enterRoom()}><RefreshCw size={15} /> Reconnect</button>}
       {historyDelayed && conn === 'Live' && <div role="status">Chat history delayed. Retrying...</div>}
       {toast && <div className="cafe-toast" role="status">{toast}</div>}
       {showQuiet && !quietDismissed && <div className="quiet-prompt" role="status">

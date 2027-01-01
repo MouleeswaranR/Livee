@@ -19,7 +19,8 @@ export type Profile=Record<keyof typeof textFields,string>&Record<keyof typeof o
 export type Designs={avatar:Avatar;room:Room}
 export type Person={id:string;name:string;online?:boolean;muted?:boolean;avatar?:Avatar;
   interests?:string;gender?:string;pronouns?:string;occupation?:string;attraction?:string;modes?:string[]}
-export type Account={id:string;profile:Profile;designs?:Designs;blocked:string[];muted:string[];contact?:string;email?:string;oauth?:boolean;
+export type ReminderSettings={enabled:boolean;discreet:boolean;leadMinutes:15|60|180}
+export type Account={id:string;intent?:string;profile:Profile;designs?:Designs;reminders?:ReminderSettings;blocked:string[];muted:string[];contact?:string;email?:string;oauth?:boolean;
   suspended:boolean;moderator:boolean;revision:string;backup:boolean}
 export type Case={id:string;target:string;category:string;detail?:string;reporter?:string;status:string;reason?:string;
   appeal?:string;history?:{at:number;by:string;event:string;reason:string}[]}

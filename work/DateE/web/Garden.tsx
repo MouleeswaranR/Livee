@@ -126,7 +126,7 @@ export function Join({firstVisit=false}:{firstVisit?:boolean}){
         {oauthOnboarding?<>
           <div className="kicker"><Heart size={16}/>Finish setup</div>
           <h1>Welcome to DateE</h1>
-          <p className="auth-subtitle">Signed in with Google. Choose what you&rsquo;re looking for and confirm you&rsquo;re 18 or older.</p>
+          <p className="auth-subtitle">Signed in. Choose what you&rsquo;re looking for and confirm you&rsquo;re 18 or older to finish setup.</p>
           <form className="auth-form" onSubmit={async e=>{
             e.preventDefault()
             const form=new FormData(e.currentTarget)
@@ -179,7 +179,7 @@ export function Join({firstVisit=false}:{firstVisit?:boolean}){
             try{
               const result=await signInWithEmail({email,password})
               if(result.id){set(result);location.hash='account'}
-              else{setTab('signup');report('Signed in! Complete your profile setup under Create account.')}
+              else{setOauthOnboarding(true);report('')}
             }catch{report('Invalid email or password, or host is unavailable.')}
             finally{wait(false)}
           }}>
@@ -208,11 +208,14 @@ export function Join({firstVisit=false}:{firstVisit?:boolean}){
             try{
               const designs=form.has('import')?{avatar:readAvatar(),room:readRoom()}:undefined
               const result=await signUpWithEmail({email,password,adult:form.has('adult'),intent:String(form.get('intent')),designs})
+              if(result.needsAdultConfirm){report('Please confirm you are 18 or older to create a new account.');return}
               set(result)
               location.hash='account'
             }catch(err){
               const status=err&&typeof err==='object'&&'status' in err?Number((err as {status:unknown}).status):0
-              if(status===409)report('An account with that email already exists. Try Sign in instead.')
+              const code=err&&typeof err==='object'&&'code' in err?String((err as {code:unknown}).code):''
+              if(code==='existing_wrong_password')report('An account with that email already exists — check your password to sign in.')
+              else if(status===409)report('An account with that email already exists. Try Sign in instead.')
               else if(status===403)report('Account creation was rejected by the server (paused, at capacity, or origin not allowed). Try Sign in or Continue as a guest.')
               else report('Could not create account. Check your email, password (8+ chars), and connection.')
             }finally{wait(false)}
@@ -233,7 +236,7 @@ export function Join({firstVisit=false}:{firstVisit?:boolean}){
             <label className="auth-field">What are you looking for?
               <select name="intent"><option>Friendship</option><option>Dating</option><option>Both</option></select>
             </label>
-            <label className="auth-check"><input type="checkbox" required name="adult"/>I am 18 or older.</label>
+            <label className="auth-check"><input type="checkbox" name="adult"/>I am 18 or older (not needed if your account already exists).</label>
             <label className="auth-check"><input type="checkbox" name="import"/>Save my character and apartment to my account</label>
             <button className="auth-submit" disabled={!profile||busy}>Create account <ArrowRight size={17}/></button>
           </form>}

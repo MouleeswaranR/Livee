@@ -3,7 +3,7 @@ import { useFrame, useLoader } from '@react-three/fiber'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide,
-  Mesh, MeshStandardMaterial, type Object3D, RepeatWrapping, ShaderMaterial,
+  Mesh, MeshStandardMaterial, type Object3D, Plane, RepeatWrapping, ShaderMaterial,
   Sprite, SpriteMaterial, SRGBColorSpace, Vector3
 } from 'three'
 import { getFloorMaps } from './floors'
@@ -247,6 +247,15 @@ export function PlazaSurroundings({
 
   useEffect(() => filterLegacyPlazaProps(baseRoot), [baseRoot])
 
+  // The festoons share meshes with street furniture. Clip only high fragments
+  // close to the lens, keeping the paving, benches and distant lights intact.
+  const festoonClip = useMemo(() => [new Plane(), new Plane(new Vector3(0, -1, 0), 2.5)], [])
+  useFrame(({ camera }) => {
+    const near = festoonClip[0]
+    camera.getWorldDirection(near.normal)
+    near.constant = -near.normal.dot(camera.position) - 2.8
+  })
+
   const model = useMemo(() => {
     const root = gltf.scene.clone(true)
     const mats: MeshStandardMaterial[] = []
@@ -256,6 +265,10 @@ export function PlazaSurroundings({
       if (!(orig instanceof MeshStandardMaterial)) return
       const key = (orig.name || '').toLowerCase()
       const m = orig.clone()
+      if (/^ps_(metal_(iron|brass)|emissive_(bulb|warm))$/.test(key)) {
+        m.clippingPlanes = festoonClip
+        m.clipIntersection = true
+      }
       obj.castShadow = !key.includes('water_arc') && !key.includes('emissive')
       obj.receiveShadow = !key.includes('emissive')
 
@@ -304,7 +317,7 @@ export function PlazaSurroundings({
       mats.push(m)
     })
     return { root, mats }
-  }, [gltf, assets])
+  }, [gltf, assets, festoonClip])
 
   useEffect(() => () => {
     model.mats.forEach(m => m.dispose())

@@ -2,6 +2,7 @@ import { Client, Session } from '@heroiclabs/nakama-js'
 import { create } from 'zustand'
 import { plaza, type Point, type Snapshot } from '../shared/scene'
 import { parseNakamaConfig, retryDelayMs } from '../shared/hosting'
+import { isRememberToken } from '../shared/auth'
 import type {Account,Case,Person} from '../shared/resident'
 
 const env = import.meta.env as Record<string, string | undefined>
@@ -71,7 +72,7 @@ function saveRememberToken(token?: string) {
 function readRememberToken(): string | null {
   try {
     const raw = localStorage.getItem(rememberKey)
-    return raw && raw.includes('.') ? raw : null
+    return isRememberToken(raw) ? raw.trim() : null
   } catch { return null }
 }
 export function hasRememberToken() {
@@ -216,10 +217,60 @@ async function openSession() {
   }
   offline()
 }
-export async function signUpWithEmail(input: { email: string; password: string; intent: string; adult: boolean; designs?: unknown }): Promise<GardenResponse> {
+export async function signUpWithEmail(input: { email: string; password: string; intent: string; adult: boolean; designs?: unknown }): Promise<GardenResponse & { needsAdultConfirm?: boolean; existing?: boolean }> {
   const email = input.email.trim().toLowerCase()
-  const session = await client.authenticateEmail(email, input.password, true)
+  let session: Session | undefined
+  try {
+    session = await client.authenticateEmail(email, input.password, false)
+  } catch (err) {
+    const status = err && typeof err === 'object' && 'status' in err ? Number((err as { status: unknown }).status) : 0
+    if (status === 401) {
+      throw Object.assign(new Error('An account with that email already exists — check your password to sign in.'), { status: 401, code: 'existing_wrong_password' })
+    }
+    if (status !== 404) throw err
+  }
+  if (session) {
+    await attachSession(session, true, false)
+    const profile = (await client.rpc(session, 'garden_v1', { action: 'profile' })).payload as GardenResponse
+    if (profile.id) {
+      try {
+        const tok = (await client.rpc(session, 'garden_v1', { action: 'rememberToken' })).payload as GardenResponse
+        markMemberSession(tok.rememberToken)
+        return { ...profile, existing: true, rememberExpiresAt: tok.rememberExpiresAt }
+      } catch {
+        markMemberSession()
+        return { ...profile, existing: true }
+      }
+    }
+    if (!input.adult) {
+      clearMemberFlag()
+      return { needsAdultConfirm: true }
+    }
+    const result = (await client.rpc(session, 'garden_v1', {
+      action: 'selfSignup',
+      adult: input.adult,
+      intent: input.intent,
+      designs: input.designs
+    })).payload as GardenResponse
+    markMemberSession(result.rememberToken)
+    return result
+  }
+  if (!input.adult) {
+    return { needsAdultConfirm: true }
+  }
+  session = await client.authenticateEmail(email, input.password, true)
   await attachSession(session, true, false)
+  const existing = (await client.rpc(session, 'garden_v1', { action: 'profile' })).payload as GardenResponse
+  if (existing.id) {
+    try {
+      const tok = (await client.rpc(session, 'garden_v1', { action: 'rememberToken' })).payload as GardenResponse
+      markMemberSession(tok.rememberToken)
+      return { ...existing, existing: true, rememberExpiresAt: tok.rememberExpiresAt }
+    } catch {
+      markMemberSession()
+      return { ...existing, existing: true }
+    }
+  }
   const result = (await client.rpc(session, 'garden_v1', {
     action: 'selfSignup',
     adult: input.adult,
@@ -235,9 +286,14 @@ export async function signInWithEmail(input: { email: string; password: string }
   await attachSession(session, true, false)
   const profile = (await client.rpc(session, 'garden_v1', { action: 'profile' })).payload as GardenResponse
   if (profile.id) {
-    const tok = (await client.rpc(session, 'garden_v1', { action: 'rememberToken' })).payload as GardenResponse
-    markMemberSession(tok.rememberToken)
-    return { ...profile, rememberExpiresAt: tok.rememberExpiresAt }
+    try {
+      const tok = (await client.rpc(session, 'garden_v1', { action: 'rememberToken' })).payload as GardenResponse
+      markMemberSession(tok.rememberToken)
+      return { ...profile, rememberExpiresAt: tok.rememberExpiresAt }
+    } catch {
+      markMemberSession()
+      return profile
+    }
   }
   clearMemberFlag()
   return profile
@@ -247,9 +303,14 @@ export async function signInWithGoogle(idToken: string): Promise<GardenResponse 
   await attachSession(session, true, false)
   const profile = (await client.rpc(session, 'garden_v1', { action: 'profile' })).payload as GardenResponse
   if (profile.id) {
-    const tok = (await client.rpc(session, 'garden_v1', { action: 'rememberToken' })).payload as GardenResponse
-    markMemberSession(tok.rememberToken)
-    return { ...profile, rememberExpiresAt: tok.rememberExpiresAt, needsOnboarding: false }
+    try {
+      const tok = (await client.rpc(session, 'garden_v1', { action: 'rememberToken' })).payload as GardenResponse
+      markMemberSession(tok.rememberToken)
+      return { ...profile, rememberExpiresAt: tok.rememberExpiresAt, needsOnboarding: false }
+    } catch {
+      markMemberSession()
+      return { ...profile, needsOnboarding: false }
+    }
   }
   clearMemberFlag()
   return { needsOnboarding: true }

@@ -20,9 +20,9 @@
     "collisionsGlb": "/models/districts/d01_central_collisions.glb"
   },
   "sizesBytes": {
-    "district": 7547772,
-    "flagshipCafe": 2706752,
-    "collisions": 60164
+    "district": 7569520,
+    "flagshipCafe": 2727436,
+    "collisions": 60184
   },
   "triangles": 115242,
   "anchors": [

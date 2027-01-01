@@ -4,12 +4,14 @@ These instructions apply to this workspace, including the DateE project under `C
 
 ## Repository layout (web vs desktop)
 
-- **Web version:** local path `C:\Users\ffmou\Desktop\plans\DateE`, GitHub branch `prepare-free-web-hosting` (`origin/prepare-free-web-hosting`). Keep this branch focused on the hosted web version (Full and Low graphics only; do not add Ultra graphics files or desktop-only helpers here).
+- **Web version:** local path `C:\Users\ffmou\Desktop\plans\DateE`, GitHub branch `prepare-free-web-hosting` (`origin/prepare-free-web-hosting`). Keep this branch focused on the hosted web version (Full and Low graphics only; do not add Ultra graphics files or desktop-only helpers here — **exception: leaves/foliage in Full graphics always use the Ultra leaf sprig assets, textures, shader, and shadows via `web/HeroLeaves.tsx`, `web/PetShelterRealism.tsx`, and `web/public/models/vegetation/hero_*.{glb,json}` only**).
 - **Desktop version:** local path `C:\Users\ffmou\Desktop\plans\DateE-Desktop`, GitHub branch `desktop-02` (`origin/desktop-02`). Keep the Electron desktop app, Ultra graphics modules, `desktop-assets/`, and desktop Blender sources there.
 
 Verify which path and branch you are in before editing, staging, committing, or pushing.
 
 Before developing any Ultra graphics version in the desktop checkout (`desktop-02`), check the web version's Full graphics implementation under `C:\Users\ffmou\Desktop\plans\DateE\work` first. If a Full graphics version already exists there, use it as the baseline in `C:\Users\ffmou\Desktop\plans\DateE-Desktop` and then build the Ultra graphics version on top of it (keeping this web checkout at Full and Low graphics only).
+
+Use Blender MCP for creating or updating 3D models if required (if the Blender MCP server on port 9876 is unavailable, fall back to headless Blender CLI).
 
 ## Build one iteration at a time
 
@@ -49,3 +51,4 @@ Use isolated test accounts and disposable data. Run destructive tests only again
 - Inspect existing files and local changes before editing. Preserve the user’s work. Use migrations for persisted changes, and verify existing data and rollback or recovery when the change can affect them.
 - Resolve routine implementation decisions within the roadmap and record meaningful assumptions. Clarify a scope change, a destructive operation, or an external action that requires authorization. Keep implementation moving whenever an authorized step can advance the current iteration.
 - Report completed iterations, passed checks, and what remains unverified. State any significant deviations from the roadmap and the exact blocker when work cannot proceed. A feature counts as shipped only when it works through its normal entry point and meets its acceptance criteria.
+

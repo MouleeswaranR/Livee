@@ -37,7 +37,7 @@ export const resident:nkruntime.RpcFunction=(ctx,_logger,nk,payload)=>{
   if(action==='self'){
     const secure=get(nk,auth,'security-'+me)?.value
     const acct=nk.accountGetId(me)
-    return JSON.stringify({...self,id:me,moderator,contact:secure?.address,email:acct.email||undefined,oauth:!!acct.user?.googleId,backup:!!secure?.backup,revision:row?.version||'*'})
+    return JSON.stringify({...self,id:me,intent:mine.intent,moderator,contact:secure?.address,email:acct.email||undefined,oauth:!!acct.user?.googleId,backup:!!secure?.backup,revision:row?.version||'*'})
   }
   if(action==='myCases'||action==='queue'){
     if(action==='queue'&&!moderator)deny()
@@ -86,6 +86,12 @@ export const resident:nkruntime.RpcFunction=(ctx,_logger,nk,payload)=>{
     const draft=designs(r.designs)
     if(!draft)deny()
     return save({designs:draft})
+  }
+  if(action==='reminders'){
+    const raw=r.reminders as {enabled?:unknown;discreet?:unknown;leadMinutes?:unknown}|undefined
+    const lead=raw?.leadMinutes
+    if(!raw||typeof raw.enabled!=='boolean'||typeof raw.discreet!=='boolean'||(lead!==15&&lead!==60&&lead!==180))deny()
+    return save({reminders:{enabled:raw.enabled,discreet:raw.discreet,leadMinutes:lead}})
   }
   if(action==='directory'||action==='lookup'){
     if(action==='lookup'&&!uid(r.target))deny()

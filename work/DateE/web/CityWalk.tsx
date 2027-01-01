@@ -4,14 +4,15 @@ import {Sun} from 'lucide-react'
 import {createContext,useContext,Suspense,lazy,useCallback,useEffect,useMemo,useRef,useState} from 'react'
 import {Canvas,useFrame,useLoader,useThree} from '@react-three/fiber'
 import {CityLoader} from './cityAssets'
-import {cameraLimit,collisionFile,readSafe,safeKey,sceneryFiles,validSpot,type SafeSpot} from './walkSafety'
+import {collisionFile,districtIndex,readSafe,safeKey,sceneryFiles,validSpot,type SafeSpot} from './walkSafety'
 import {followDistance,plazaTrunks} from './plazaCamera'
 import {usePreparedDistrict} from './prepareDistrict'
 import {frameBudget,nearbyDistricts} from './walkQuality'
 import {Plane,Vector3,DirectionalLight,ACESFilmicToneMapping,PCFSoftShadowMap,Mesh} from 'three'
 import {MapPin,ArrowLeft,Compass} from 'lucide-react'
-import {districtAt,districts,floorAt,streetMove,type District} from '../shared/streets'
-import {clampCafeUpperStep} from '../shared/cafeLayout'
+import {districtAt,districts,floorAt,getStaticWorld,type District} from '../shared/streets'
+import {resolveWorldCamera,resolveWorldMove} from '../shared/worldCollision'
+import {updateCameraOccluders} from './cameraFade'
 import type {Point} from '../shared/scene'
 import {buildings} from '../shared/city'
 import {venues} from '../shared/promenade'
@@ -27,16 +28,17 @@ import {controls} from './controls'
 import {readAvatar,webGL} from './draft'
 import {useVisit,memberKey} from './session'
 import {useCentralBlocks,useCentralUpperBlocks} from './obstacles'
-import {bloomCutaway,bloomSign,stageModel,ModelFallback} from './BlenderPlaza'
+import {bloomSign,stageModel,ModelFallback} from './BlenderPlaza'
 import {StreetLife} from './StreetLife'
-import {cutBloomFront,frameBloom,createHeading,placeBehindCamera,stepAngle} from './camera'
+import {createHeading,stepAngle} from './camera'
 import {ProceduralEnv,StreetAtmosphere,getContactShadowTexture} from './Atmosphere'
 import {CanopyLayer,RealisticSunsetSky} from './PetShelterRealism'
 
+const HeroLeaves=lazy(()=>import('./HeroLeaves').then(m=>({default:m.HeroLeaves})))
 const PlazaSurroundings=lazy(()=>import('./PlazaSurroundings').then(m=>({default:m.PlazaSurroundings})))
 
 const names=['Central Plaza','Residential','Entertainment','Nature','Coastal','Educational','Business','Creative','Wedding Island','Adventure','Community','Fantasy']
-const title=(d:District)=>names[districts.indexOf(d)]
+const title=(d:District)=>names[districtIndex(d)]
 const dirs:Record<string,string>={w:'up',s:'down',a:'left',d:'right',arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right'}
 
 type WalkStream={
@@ -49,16 +51,16 @@ const Stream=createContext<WalkStream|null>(null)
 
 // Match the mini-map silhouettes only while the district is loading.
 function DistrictPreview({d}:{d:District}){
-  return <group position={[d[1],0,d[2]]}><CityBlocks index={districts.indexOf(d)} mini preview/></group>
+  return <group position={[d[1],0,d[2]]}><CityBlocks index={districtIndex(d)} mini preview/></group>
 }
 
-function Neighborhood({d,position,low,active,time}:{time:Daylight;d:District;position:Point;low:boolean;active:boolean}){
+function Neighborhood({d,low,active,time}:{time:Daylight;d:District;low:boolean;active:boolean}){
   if(d[0]==='d12_fantasy')return <group position={[d[1],0,d[2]]}>
     <Fantasy active={active} low={low}/>
     <CityBlocks index={11} mini={!active} detailed={active&&!low}/>
     {active&&<StreetLife id={d[0]} low={low}/>}
   </group>
-  return <LocalModel time={time} d={d} position={position} low={low} active={active}/>
+  return <LocalModel time={time} d={d} low={low} active={active}/>
 }
 
 function Fantasy({active,low}:{active:boolean;low:boolean}){
@@ -82,7 +84,7 @@ function Fantasy({active,low}:{active:boolean;low:boolean}){
   </>
 }
 
-function LocalModel({d,position,low,active,time}:{time:Daylight;d:District;position:Point;low:boolean;active:boolean}){
+function LocalModel({d,low,active,time}:{time:Daylight;d:District;low:boolean;active:boolean}){
   const [id,x,z]=d
   const glow=daylight[time].glow, light=daylight[time].ambient/1.25
   const file=useLoader(CityLoader,sceneryFiles(d)[0])
@@ -111,7 +113,6 @@ function LocalModel({d,position,low,active,time}:{time:Daylight;d:District;posit
       m.clipShadows=true
     }
   },[model,id,x,z])
-  const cut=useMemo(()=>id==='d01_central'?bloomCutaway(model,active&&!low):null,[model,id,active,low])
   const ready=usePreparedDistrict(model)
   const sign=useMemo(()=>id==='d01_central'?(low||!active?bloomSign():bloomFront()):null,[id,low,active])
   const wheel=useMemo(()=>model.root.getObjectByName('FW_WHEEL_PIVOT'),[model])
@@ -122,28 +123,23 @@ function LocalModel({d,position,low,active,time}:{time:Daylight;d:District;posit
     canvas.dataset.model=id
     return ()=>{if(canvas.dataset.model===id)delete canvas.dataset.model}
   },[active,gl,id,ready])
-  useFrame(({camera},dt)=>{
+  useFrame((_state,dt)=>{
     if(wheel&&!reduced)wheel.rotation.z+=Math.min(.08,dt)*.14
-    if(sign&&cut){
-      const inside=active&&floorAt(id,position.x,position.z)>0
-      const hide=cutBloomFront(inside,position.z,camera.position.z)
-      cut(hide&&camera.position.y<4.5)
-      sign.visible=!(hide&&camera.position.y<4.5)
-    }
+    if(sign)sign.visible=true
   })
   if(!ready)return <DistrictPreview d={d}/>
   return <group position={[x,0,z]}>
     <primitive object={model.root}/>
     {sign&&<Bloom front={sign} low={low||!active} lit={false}/>}
-    <CityBlocks light={light} index={districts.indexOf(d)} mini={!active} detailed={active&&!low}/>
+    <CityBlocks light={light} index={districtIndex(d)} mini={!active} detailed={active&&!low}/>
     {active&&<StreetLife light={light} glow={glow} id={id} low={low} fixedLights/>}
     {active&&<StreetAtmosphere glow={glow} id={id} low={low}/>}
-    {active&&!low&&<>
-      <CanopyLayer light={light} root={model.root}/>
-      {id==='d01_central'&&<ModelFallback fallback={null}><Suspense fallback={null}>
+    {active&&!low&&(id==='d01_central'
+      ?<ModelFallback fallback={null}><Suspense fallback={null}>
+        <HeroLeaves time={time} baseRoot={model.root}/>
         <PlazaSurroundings time={time} baseRoot={model.root}/>
-      </Suspense></ModelFallback>}
-    </>}
+      </Suspense></ModelFallback>
+      :<CanopyLayer light={light} root={model.root}/>)}
   </group>
 }
 
@@ -180,7 +176,7 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
     return point&&validSpot({...point,id:start[0]},blocks)?point:null
   },[start,blocks])
   useEffect(()=>{
-    if(start===districts[0])try{sessionStorage.removeItem('datee.walkEntry')}catch{/* storage optional */}
+    if(start[0]==='d01_central')try{sessionStorage.removeItem('datee.walkEntry')}catch{/* storage optional */}
   },[start])
   const player=useMemo(()=>bloomVisitor(readAvatar()),[])
   const offset=start[0]==='d12_fantasy'?(entry==='f_space'?36:entry==='f_forest'?-36:0):entry==='meadow'?26:start[3]
@@ -207,6 +203,9 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
   const camYaw=useRef(handoff?handoff.yaw:0)
   const heading=useMemo(createHeading,[])
   const zoom=useRef(0)
+  const fadeHead=useMemo(()=>new Vector3(),[])
+  const fadeLook=useMemo(()=>new Vector3(),[])
+  const camShift=useRef({x:0,z:0})
   const savedAt=useRef(-Infinity)
   useEffect(()=>{
     try{stream.safe=readSafe(sessionStorage.getItem(safeKey),blocks)}catch{/* Storage disabled. */}
@@ -254,7 +253,7 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
     window.addEventListener('focusin',stop)
     return ()=>{stop();controls.redraw=redraw;controls.yaw=0;window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',stop);window.removeEventListener('focusin',stop)}
   },[])
-  useFrame(({camera,gl},dt)=>{
+  useFrame(({camera,gl,scene:threeScene},dt)=>{
     // Keep shadow programs linked when switching resolution. Refresh the
     // map less often during sustained load without changing the light count.
     sun.shadow.autoUpdate=!economy
@@ -284,8 +283,11 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
       if(goal){route.current=[];finish('')}
       const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
       const step=Math.min(dt,.085)*4.6*player.speed
-      const moved=streetMove(d,p,dx*step,dz*step,posY.current>=2.0?upperBlocks:blocks)
-      const nextPos=id==='d01_central'?clampCafeUpperStep(p.x,p.z,moved.x,moved.z,posY.current):moved
+      const curY=Math.max(.024,floorAt(id,p.x-cx,p.z-cz,posY.current))
+      const nextPos=resolveWorldMove(getStaticWorld(),p.x,p.z,dx*step,dz*step,{
+        y:curY,
+        extraBlocks:curY>=2.0?upperBlocks:blocks,
+      })
       Object.assign(p,nextPos)
       player.body.rotation.y=Math.atan2(-dx,-dz)
     }
@@ -293,8 +295,11 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
       const dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz)
       const step=Math.min(dist,Math.min(.24,dt)*5.2)
       if(dist>0){
-        const raw=streetMove(d,p,dx*step/dist,dz*step/dist,posY.current>=2.0?upperBlocks:blocks)
-        const next=id==='d01_central'?clampCafeUpperStep(p.x,p.z,raw.x,raw.z,posY.current):raw
+        const curY=Math.max(.024,floorAt(id,p.x-cx,p.z-cz,posY.current))
+        const next=resolveWorldMove(getStaticWorld(),p.x,p.z,dx*step/dist,dz*step/dist,{
+          y:curY,
+          extraBlocks:curY>=2.0?upperBlocks:blocks,
+        })
         if(Math.hypot(next.x-p.x,next.z-p.z)<step*.95){
           route.current=[]
           finish('Path blocked. Step back and retry.')
@@ -327,20 +332,32 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
     const targetYaw=player.body.rotation.y
     camYaw.current=stepAngle(camYaw.current,targetYaw,Math.min(dt,.085),9,reduced)
     const wanted=inside?4.2:gl.domElement.clientWidth<550?8.8:6.6
-    const limit=cameraLimit(d,p,camYaw.current,wanted,blocks,stream.trees.get(d)||[],inside)
-    const dist=zoom.current=followDistance(zoom.current,limit,dt,reduced)
-    const fraction=Math.min(1,dist/4)
-    const wide=1-.46*(1-fraction)
-    if(camera.zoom!==wide){camera.zoom=wide;camera.updateProjectionMatrix()}
-    player.body.visible=dist>=.72
+    const desiredEyeH=inside?3.1:3.9
+    const cam=resolveWorldCamera(getStaticWorld(),p,y,camYaw.current,wanted,desiredEyeH,{
+      extraBlocks:blocks,
+      trees:stream.trees.get(d)||[],
+      lookHeight:1.16+(inside?0:.49)*Math.min(1,wanted/4),
+    })
+    const dist=zoom.current=followDistance(zoom.current,cam.distance,dt,reduced)
+    const frac=cam.distance>0?dist/cam.distance:0
+    const sx=Math.sin(camYaw.current),sz=Math.cos(camYaw.current)
+    const rawShiftX=cam.eyeX-(p.x+sx*cam.distance)
+    const rawShiftZ=cam.eyeZ-(p.z+sz*cam.distance)
+    const blend=reduced?1:1-Math.exp(-8*dt)
+    camShift.current.x+=(rawShiftX*frac-camShift.current.x)*blend
+    camShift.current.z+=(rawShiftZ*frac-camShift.current.z)*blend
+    if(camera.zoom!==cam.zoom){camera.zoom=cam.zoom;camera.updateProjectionMatrix()}
+    player.body.visible=!cam.firstPerson
     if(player.body.visible){
-      placeBehindCamera(camera,p.x,y,p.z,camYaw.current,dist,
-        2.48+(inside?.62:1.42)*fraction,3.8*fraction*fraction+.24*(1-fraction),1.16+(inside?0:.49)*fraction)
-      if(id==='d01_central')frameBloom(camera,p.x,p.z,2,y)
+      camera.position.set(p.x+sx*dist+camShift.current.x,cam.eyeY,p.z+sz*dist+camShift.current.z)
+      camera.lookAt(cam.lookX,cam.lookY,cam.lookZ)
     }else{
-      camera.position.set(p.x,y+1.64,p.z)
-      camera.lookAt(p.x-Math.sin(camYaw.current)*4,y+1.46,p.z-Math.cos(camYaw.current)*4)
+      camera.position.set(p.x,cam.eyeY,p.z)
+      camera.lookAt(cam.lookX,cam.lookY,cam.lookZ)
     }
+    fadeHead.set(p.x,y+1.55,p.z)
+    fadeLook.set(cam.lookX,cam.lookY,cam.lookZ)
+    updateCameraOccluders([threeScene],camera.position,fadeHead,fadeLook,dt)
     const [lx,ly,lz]=sky.direction
     sun.position.set(p.x+lx,ly,p.z+lz)
     sun.target.position.set(p.x,0,p.z)
@@ -389,7 +406,7 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
       <meshBasicMaterial map={avatarAoTex} transparent depthWrite={false} opacity={0.95}/>
     </mesh>
     {visible.map(v=><ModelFallback key={v[0]+(retries[v[0]]||0)} onFailure={()=>stream.failed(v)} fallback={<DistrictPreview d={v}/>}>
-      <Suspense fallback={<DistrictPreview d={v}/>}><Neighborhood time={time} d={v} active={v===district} position={pos.current} low={low}/></Suspense>
+      <Suspense fallback={<DistrictPreview d={v}/>}><Neighborhood time={time} d={v} active={v[0]===district[0]} low={low}/></Suspense>
     </ModelFallback>)}
   </>
 }

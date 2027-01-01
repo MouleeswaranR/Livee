@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "id": "bloom",
+  "origin": { "x": 2.0, "z": -4.0 },
+  "dimensions": {
+    "width": 10.6,
+    "depth": 14.0,
+    "groundY": 0.14,
+    "upperY": 4.38,
+    "ceilingH": 4.24,
+    "upperCeilY": 7.78
+  },
+  "innerWalls": {
+    "westX": -2.85,
+    "eastX": 6.85,
+    "northZ": -17.53,
+    "southZ": -4.16
+  },
+  "doorway": { "minX": 0.9, "maxX": 3.1 },
+  "facade": {
+    "awning": { "z": -3.29, "w": 11.3, "d": 2.32, "minY": 2.72, "maxY": 4.9 },
+    "windowBoxes": [
+      { "x": -1.36, "z": -3.15, "w": 3.34, "d": 0.80, "maxY": 1.6 },
+      { "x": 5.36, "z": -3.15, "w": 3.34, "d": 0.80, "maxY": 1.6 }
+    ]
+  },
+  "player": { "radius": 0.28, "wallClear": 0.38 },
+  "stair": {
+    "minX": 5.55,
+    "maxX": 6.79,
+    "startZ": -8.2,
+    "endZ": -14.6,
+    "railX": 5.45,
+    "lowUnderMinZ": -11.8,
+    "steps": 18
+  },
+  "bar": { "x": 4.85, "z": -16.0, "w": 3.64, "d": 1.32 },
+  "exteriorProps": [
+    { "id": "SideMenu", "x": 3.75, "z": -2.35, "w": 0.95, "d": 0.55 },
+    { "id": "PatioSet", "x": 5.6, "z": -2.05, "w": 1.95, "d": 1.15 }
+  ],
+  "groundSetups": [
+    { "id": "G1", "x": -0.7, "z": -6.0, "seats": 2, "drop": 1.05, "colors": ["teal", "coral"], "label": "Front-west window (2 seats)" },
+    { "id": "G2", "x": 4.6, "z": -6.0, "seats": 2, "drop": 1.05, "colors": ["mustard", "teal"], "label": "Front-east window (2 seats)" },
+    { "id": "G3", "x": -0.7, "z": -9.4, "seats": 4, "drop": 1.05, "colors": ["coral", "mustard"], "label": "Mid-west dining (4 seats)" },
+    { "id": "G4", "x": 3.1, "z": -9.6, "seats": 2, "drop": 1.05, "colors": ["teal", "mustard"], "label": "Mid-center dining (2 seats)" },
+    { "id": "G5", "x": -0.7, "z": -12.8, "seats": 4, "drop": 1.05, "colors": ["teal", "coral"], "label": "Rear-west dining (4 seats)" },
+    { "id": "G6", "x": 5.9, "z": -13.8, "seats": 4, "drop": 0.0, "underStair": true, "colors": ["mustard", "coral"], "label": "Under-stair dining (4 seats)" }
+  ],
+  "upperSetups": [
+    { "id": "U1", "x": -1.0, "z": -6.2, "seats": 4, "drop": 0.92, "colors": ["teal", "coral"], "label": "Loft front-west window (4 seats)" },
+    { "id": "U2", "x": 2.0, "z": -6.2, "seats": 2, "drop": 0.92, "colors": ["mustard", "teal"], "label": "Loft front-center window (2 seats)" },
+    { "id": "U3", "x": 5.0, "z": -6.2, "seats": 4, "drop": 0.92, "colors": ["coral", "mustard"], "label": "Loft front-east balcony (4 seats)" },
+    { "id": "U4", "x": -1.2, "z": -9.8, "seats": 4, "drop": 0.92, "colors": ["coral", "teal"], "label": "Loft mid-west gallery (4 seats)" },
+    { "id": "U5", "x": 3.4, "z": -9.8, "seats": 2, "drop": 0.92, "colors": ["mustard", "teal"], "label": "Loft rail-side pair (2 seats)" },
+    { "id": "U6", "x": -1.2, "z": -13.0, "seats": 2, "drop": 0.92, "colors": ["teal", "coral"], "label": "Loft rear-west pair (2 seats)" },
+    { "id": "U7", "x": 3.2, "z": -13.2, "seats": 4, "drop": 0.92, "colors": ["mustard", "coral"], "label": "Loft rear-center terrace (4 seats)" }
+  ],
+  "groundFixtures": [
+    { "id": "Sofa", "kind": "sofa", "x": -1.2, "z": -16.6, "w": 2.12, "d": 0.90, "color": "teal" },
+    { "id": "NookTable", "kind": "coffee_table", "x": -1.2, "z": -15.4, "w": 1.38, "d": 0.76 },
+    { "id": "Console", "kind": "console", "x": 1.4, "z": -17.1, "w": 1.72, "d": 0.62 },
+    { "id": "PlantL", "kind": "plant", "x": -2.4, "z": -4.85, "w": 0.66, "d": 0.66 },
+    { "id": "PlantR", "kind": "plant", "x": 6.4, "z": -4.85, "w": 0.66, "d": 0.66 }
+  ],
+  "upperFixtures": [
+    { "id": "UpperSofaW", "kind": "sofa", "x": -1.0, "z": -16.6, "w": 2.12, "d": 0.90, "color": "teal" },
+    { "id": "UpperNookW", "kind": "coffee_table", "x": -1.0, "z": -15.4, "w": 1.38, "d": 0.76 },
+    { "id": "UpperSofaC", "kind": "sofa", "x": 2.8, "z": -16.6, "w": 2.12, "d": 0.90, "color": "coral" },
+    { "id": "UpperNookC", "kind": "coffee_table", "x": 2.8, "z": -15.4, "w": 1.38, "d": 0.76 },
+    { "id": "UpperBookcase", "kind": "bookcase", "x": 0.9, "z": -17.16, "w": 1.50, "d": 0.48 },
+    { "id": "UPlantL", "kind": "plant", "x": -2.4, "z": -16.8, "w": 0.66, "d": 0.66 },
+    { "id": "UPlantR", "kind": "plant", "x": 4.6, "z": -16.8, "w": 0.66, "d": 0.66 },
+    { "id": "UPlantFE", "kind": "plant", "x": 6.4, "z": -4.9, "w": 0.66, "d": 0.66 }
+  ]
+}

@@ -129,6 +129,7 @@ test('two adults match, meet at nearest café, walk, sit, chat privately, reconn
   // Third unauthorized account + revoked JWT cannot enter via UI, RPC, storage, or WebSocket matchJoin.
   await pageC.goto('/#cafe/' + inv2.id)
   await expect(pageC.getByRole('heading', { name: 'Date unavailable' })).toBeVisible()
+  await expect(pageC.getByRole('button', { name: 'Reconnect' })).toHaveCount(0)
   await denied(rpc(c.session, 'enter', { dateId: inv2.id }))
   await denied(rpc(c.session, 'history', { dateId: inv2.id }))
   await denied(rpc(c.session, 'send', { dateId: inv2.id, text: 'Sneak', clientMsgId: randomUUID() }))
@@ -163,7 +164,7 @@ test('two adults match, meet at nearest café, walk, sit, chat privately, reconn
   await expect(peerSeat).toBeDisabled()
   await pageA.unroute(cafeUrl)
   await expect(pageA.getByText('Chat history delayed. Retrying...')).toHaveCount(0)
-  await expect(pageB.getByRole('button', { name: 'Sit seat 1' })).toBeDisabled()
+  await expect(peerSeat).toBeDisabled()
   await pageA.getByRole('button', { name: 'Stand up' }).click()
   await expect(peerSeat).toBeEnabled()
   await seatOne.click()
@@ -247,9 +248,19 @@ test('early exit ends the active date and closes the other participant tab', asy
   const pageB = await ctxB.newPage()
   await pageA.addInitScript(d => { localStorage.setItem('datee-device-17350', d); localStorage.setItem('datee-pilot-17350', 'yes') }, a.device)
   await pageB.addInitScript(d => { localStorage.setItem('datee-device-17350', d); localStorage.setItem('datee-pilot-17350', 'yes') }, b.device)
+  // Fail only the first entry request. The retry still requires real authorization.
+  let entries = 0
+  await pageA.route('**/rpc/cafe_v3*', route => {
+    if (route.request().postData()?.includes('enter') && ++entries === 1) {
+      return route.fulfill({ status: 503, body: '{}' })
+    }
+    return route.continue()
+  })
   await pageA.goto('/#cafe/' + inv.id)
   await pageB.goto('/#cafe/' + inv.id)
   await expect(pageA.locator('[data-conn=Live]')).toBeVisible()
+  expect(entries).toBe(2)
+  await pageA.unroute('**/rpc/cafe_v3*')
   await expect(pageB.locator('[data-conn=Live]')).toBeVisible()
 
   for(const page of [pageA,pageB]){
