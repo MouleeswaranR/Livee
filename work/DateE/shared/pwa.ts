@@ -4,7 +4,7 @@ const forbiddenSegments = [
   '/v2/', '/rpc/', '/ws', '/api/', '/nakama', '/profile', '/chat',
   '/family', '/photo', '/media', '/garden', '/resident', '/social', '/pilot', '/access'
 ]
-const publicExtensions = ['.html', '.js', '.css', '.svg', '.png', '.woff2', '.glb', '.webmanifest']
+const publicExtensions = ['.html', '.js', '.css', '.svg', '.png', '.webp', '.woff2', '.glb', '.webmanifest']
 
 // Strict allowlist + denylist: private profiles, chat, family, photos, RPCs, and cross-origin data never enter the shared cache.
 export function isCacheableRequest(

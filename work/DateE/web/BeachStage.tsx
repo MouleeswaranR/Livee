@@ -12,6 +12,7 @@ import { controls } from './controls'
 import { useVisit } from './session'
 import { angleDiff, placeBehindCamera, stepAngle } from './camera'
 import { createFloorMaterial, disposeFloorMaterial } from './floors'
+import { BeachOceanFx } from './CityWaterFx'
 import lighthouseUrl from './assets/lighthouse.glb?url'
 
 class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
@@ -191,7 +192,7 @@ function BeachInner({
     {/* Sunset disk */}
     <mesh position={[0, 4.8, -22]}><sphereGeometry args={[3.4, 24, 18]} /><meshBasicMaterial color="#fff1b8" /></mesh>
     {/* Ocean & shoreline */}
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.18, -16]}><planeGeometry args={[80, 26]} /><meshStandardMaterial color="#3c9aa8" roughness={0.25} /></mesh>
+    <BeachOceanFx />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 1.5]} receiveShadow><planeGeometry args={[60, 20]} /><meshStandardMaterial color="#f5d1a3" roughness={0.95} /></mesh>
     {/* Stone terrace under the lighthouse and cobblestone walkway connecting mural to shore */}
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[5.5, 0.014, -4.0]} receiveShadow material={patioMat}><planeGeometry args={[6.4, 5.2]} /></mesh>

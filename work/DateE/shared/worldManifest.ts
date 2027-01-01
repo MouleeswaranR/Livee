@@ -1,4 +1,6 @@
 import bloomManifest from './bloomCafeManifest.json' with { type: 'json' }
+import roseBakeryManifest from './roseBakeryManifest.json' with { type: 'json' }
+import folioTeaManifest from './folioTeaManifest.json' with { type: 'json' }
 import { ramps } from './fixtures.ts'
 
 export type BuildingSetup = {
@@ -19,12 +21,26 @@ export type BuildingFixture = {
   d: number
 }
 
+export type BuildingDoor = {
+  id: string
+  hingeX: number
+  hingeZ: number
+  leafWidth: number
+  swingDir: 1 | -1
+  openAngle?: number
+  triggerRadius?: number
+}
+
 export type BuildingManifest = {
   id: string
+  name?: string
   origin: { x: number; z: number }
+  yaw?: number
+  localBounds?: { minX: number; maxX: number; frontZ: number; backZ: number }
   dimensions: { width: number; depth: number; groundY: number; upperY: number; ceilingH: number; upperCeilY: number }
   innerWalls: { westX: number; eastX: number; northZ: number; southZ: number }
   doorway: { minX: number; maxX: number }
+  doors?: readonly BuildingDoor[]
   facade?: {
     awning?: { z: number; w: number; d: number; minY: number; maxY: number }
     windowBoxes?: readonly { x: number; z: number; w: number; d: number; maxY: number }[]
@@ -32,6 +48,7 @@ export type BuildingManifest = {
   player: { radius: number; wallClear: number }
   stair?: { minX: number; maxX: number; startZ: number; endZ: number; railX: number; lowUnderMinZ: number; steps: number }
   bar?: { x: number; z: number; w: number; d: number }
+  extraSolids?: readonly { id: string; x: number; z: number; w: number; d: number; maxY: number }[]
   exteriorProps?: readonly { id: string; x: number; z: number; w: number; d: number }[]
   groundSetups?: readonly BuildingSetup[]
   upperSetups?: readonly BuildingSetup[]
@@ -57,7 +74,82 @@ export type WaterHazard = (
 }
 
 /** Pure data registry of all multi-floor / walkable building manifests in the world. */
-export const BUILDING_MANIFESTS: readonly BuildingManifest[] = [bloomManifest as BuildingManifest]
+export const BUILDING_MANIFESTS: readonly BuildingManifest[] = [
+  bloomManifest as BuildingManifest,
+  roseBakeryManifest as BuildingManifest,
+  folioTeaManifest as BuildingManifest,
+]
+
+export type WorldDoorSpec = BuildingDoor & {
+  buildingId: string
+  buildingName: string
+  originX: number
+  originZ: number
+  yaw: number
+  worldHingeX: number
+  worldHingeZ: number
+  worldCenterX: number
+  worldCenterZ: number
+}
+
+/** Transform building-local (lx, lz) into world (x, z) matching Three.js Group.rotation.y = yaw. */
+export function localToWorldXZ(lx: number, lz: number, originX: number, originZ: number, yaw = 0): { x: number; z: number } {
+  if (!yaw) return { x: originX + lx, z: originZ + lz }
+  const c = Math.cos(yaw), s = Math.sin(yaw)
+  return { x: originX + lx * c + lz * s, z: originZ - lx * s + lz * c }
+}
+
+/** Transform world (x, z) into building-local (lx, lz) matching hitsOBB(). */
+export function worldToLocalXZ(wx: number, wz: number, originX: number, originZ: number, yaw = 0): { x: number; z: number } {
+  const dx = wx - originX, dz = wz - originZ
+  if (!yaw) return { x: dx, z: dz }
+  const c = Math.cos(yaw), s = Math.sin(yaw)
+  return { x: dx * c - dz * s, z: dx * s + dz * c }
+}
+
+/** True when a world-space point (e.g. a tree branch or leaf sprig) falls inside or within margin of any registered building volume. */
+export function isInsideBuildingVolume(wx: number, wy: number, wz: number, margin = 0.5): boolean {
+  for (const b of BUILDING_MANIFESTS) {
+    const minY = b.dimensions.groundY - 0.5
+    const maxY = b.dimensions.upperCeilY + 1.2
+    if (wy < minY || wy > maxY) continue
+    const l = worldToLocalXZ(wx, wz, b.origin.x, b.origin.z, b.yaw ?? 0)
+    const lb = b.localBounds
+    const minX = lb ? lb.minX : b.innerWalls.westX - 0.45
+    const maxX = lb ? lb.maxX : b.innerWalls.eastX + 0.45
+    const backZ = lb ? lb.backZ : b.innerWalls.northZ - 0.45
+    const frontZ = lb ? lb.frontZ : b.innerWalls.southZ + 0.45
+    if (l.x >= minX - margin && l.x <= maxX + margin && l.z >= backZ - margin && l.z <= frontZ + margin) return true
+  }
+  return false
+}
+
+/** All animated swinging doors registered across walkable buildings. */
+export function getWorldDoors(): WorldDoorSpec[] {
+  const out: WorldDoorSpec[] = []
+  for (const b of BUILDING_MANIFESTS) {
+    if (!b.doors?.length) continue
+    const yaw = b.yaw ?? 0
+    for (const d of b.doors) {
+      const h = localToWorldXZ(d.hingeX, d.hingeZ, b.origin.x, b.origin.z, yaw)
+      const cx = d.hingeX + d.swingDir * d.leafWidth * 0.5
+      const center = localToWorldXZ(cx, d.hingeZ, b.origin.x, b.origin.z, yaw)
+      out.push({
+        ...d,
+        buildingId: b.id,
+        buildingName: b.name ?? b.id,
+        originX: b.origin.x,
+        originZ: b.origin.z,
+        yaw,
+        worldHingeX: h.x,
+        worldHingeZ: h.z,
+        worldCenterX: center.x,
+        worldCenterZ: center.z,
+      })
+    }
+  }
+  return out
+}
 
 /** Build pure world-coordinate elevation surfaces from district origins + shared ramps manifest. */
 export function buildDistrictSurfaces(districts: readonly DistrictTuple[]): SurfaceRegion[] {

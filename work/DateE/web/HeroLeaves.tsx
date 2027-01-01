@@ -2,13 +2,18 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Euler, Float32BufferAttribute,
+  BufferGeometry, CanvasTexture, Color, DoubleSide, Euler, Float32BufferAttribute,
   type Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshDepthMaterial,
   MeshStandardMaterial, type Object3D, type Plane, Quaternion, RGBADepthPacking, SRGBColorSpace, Vector3
 } from 'three'
+import { registerStaticFilter } from './canopies'
 import { daylight, type Daylight } from './daylight'
-import { getOakSprigTex, getSakuraSprigTex } from './PetShelterRealism'
+import {
+  getOakSprigTex, getPottedBlossomSprigTex, getPottedFoliageSprigTex,
+  getSakuraSprigTex, getTrailingIvySprigTex
+} from './PetShelterRealism'
 import { useVisit } from './session'
+import { isInsideBuildingVolume } from '../shared/worldManifest'
 
 type SprigData = {
   species: 'oak' | 'sakura'
@@ -202,60 +207,22 @@ const LEGACY_TREE_SPOTS: [number, number][] = [
   [-9.4, 3.6], [10.5, -0.7], [-10.2, -8.8], [11.2, -8.2], [-15.5, 10.0], [16.5, 9.8]
 ]
 
-/** Strip the 6 legacy low-poly oak/sakura blobs & trunks from d01_central.glb (restored on unmount). */
+/** Strip the 6 legacy low-poly oak/sakura blobs & trunks via the shared filter registry so
+ * PlazaSurroundings / PlazaNeighbors never restore static unmovable foliage underneath HeroLeaves. */
 function filterLegacyTreeMeshes(root: Object3D): () => void {
-  const restored: { mesh: Mesh; geo: BufferGeometry; vis: boolean }[] = []
-  root.updateWorldMatrix(true, true)
-  const v = new Vector3()
-  root.traverse(obj => {
-    if (!(obj instanceof Mesh) || !obj.name.startsWith('Static_DE_')) return
-    const n = obj.name
-    if (/^Static_DE_bark_(oak|sakura)$/.test(n)) {
-      restored.push({ mesh: obj, geo: obj.geometry, vis: obj.visible })
-      obj.visible = false
-      return
-    }
-    if (!/^Static_DE_(foliage_oak_|sakura_)/.test(n)) return
-    const geo = obj.geometry
-    const pos = geo.getAttribute('position')
-    if (!pos) return
-    const idx = geo.getIndex()
-    const count = idx ? idx.count : pos.count
-    const mw = obj.matrixWorld
-    const keep: number[] = []
-    let dropped = 0
-    for (let i = 0; i < count; i += 3) {
-      const i0 = idx ? idx.getX(i) : i
-      const i1 = idx ? idx.getX(i + 1) : i + 1
-      const i2 = idx ? idx.getX(i + 2) : i + 2
-      v.fromBufferAttribute(pos, i0).applyMatrix4(mw)
-      const x0 = v.x, y0 = v.y, z0 = v.z
-      v.fromBufferAttribute(pos, i1).applyMatrix4(mw)
-      const x1 = v.x, y1 = v.y, z1 = v.z
-      v.fromBufferAttribute(pos, i2).applyMatrix4(mw)
-      const mx = (x0 + x1 + v.x) / 3, my = (y0 + y1 + v.y) / 3, mz = (z0 + z1 + v.z) / 3
-      let inTree = false
-      if (my > 1.25) {
-        for (const [tx, tz] of LEGACY_TREE_SPOTS) {
-          if (Math.hypot(mx - tx, mz - tz) < 4.9) { inTree = true; break }
-        }
+  return registerStaticFilter(
+    root,
+    'heroLeaves',
+    (n, mx, my, mz) => {
+      if (!/^Static_DE_(foliage_oak_|sakura_)/.test(n)) return false
+      if (my <= 1.25) return false
+      for (const [tx, tz] of LEGACY_TREE_SPOTS) {
+        if (Math.hypot(mx - tx, mz - tz) < 4.9) return true
       }
-      if (inTree) { dropped++; continue }
-      keep.push(i0, i1, i2)
-    }
-    if (dropped === 0) return
-    const cloned = geo.clone()
-    cloned.setIndex(new BufferAttribute(new Uint32Array(keep), 1))
-    restored.push({ mesh: obj, geo, vis: obj.visible })
-    obj.geometry = cloned
-  })
-  return () => {
-    for (const r of restored) {
-      if (r.mesh.geometry !== r.geo) r.mesh.geometry.dispose()
-      r.mesh.geometry = r.geo
-      r.mesh.visible = r.vis
-    }
-  }
+      return false
+    },
+    /^Static_DE_bark_(oak|sakura)$/
+  )
 }
 
 function HeroSpeciesGroup({
@@ -292,6 +259,28 @@ function HeroSpeciesGroup({
       clone.scale.setScalar(sc)
       clone.traverse(o => {
         if (o instanceof Mesh) {
+          clone.updateWorldMatrix(true, true)
+          o.updateWorldMatrix(true, false)
+          const srcGeo = o.geometry as BufferGeometry
+          const pos = srcGeo.getAttribute('position')
+          const srcIdx = srcGeo.getIndex()
+          if (pos && srcIdx) {
+            const a = new Vector3(), b = new Vector3(), c = new Vector3(), mid = new Vector3()
+            const kept: number[] = []
+            for (let t = 0; t < srcIdx.count; t += 3) {
+              const i0 = srcIdx.getX(t), i1 = srcIdx.getX(t + 1), i2 = srcIdx.getX(t + 2)
+              a.fromBufferAttribute(pos, i0).applyMatrix4(o.matrixWorld)
+              b.fromBufferAttribute(pos, i1).applyMatrix4(o.matrixWorld)
+              c.fromBufferAttribute(pos, i2).applyMatrix4(o.matrixWorld)
+              mid.addVectors(a, b).add(c).multiplyScalar(1 / 3)
+              if (!isInsideBuildingVolume(mid.x, mid.y, mid.z, 0.20)) kept.push(i0, i1, i2)
+            }
+            if (kept.length !== srcIdx.count) {
+              const trimmed = srcGeo.clone()
+              trimmed.setIndex(kept)
+              o.geometry = trimmed
+            }
+          }
           o.castShadow = true
           o.receiveShadow = true
           const mat = new MeshStandardMaterial({
@@ -327,17 +316,11 @@ function HeroSpeciesGroup({
       .then(r => r.json() as Promise<SprigData>)
       .then(data => {
         if (cancelled) return
-        const total = data.sprigs.length * places.length
+        const maxTotal = data.sprigs.length * places.length
         const geo = sprigGeo.clone()
-        const inst = new InstancedMesh(geo, mat, total)
-        inst.customDepthMaterial = depthMat
-        inst.castShadow = true
-        inst.receiveShadow = true
-        inst.frustumCulled = false
-        inst.name = `HeroLeaves_${species}`
-
-        const windArr = new Float32Array(total * 3)
-        const normArr = new Float32Array(total * 3)
+        const windArr = new Float32Array(maxTotal * 3)
+        const normArr = new Float32Array(maxTotal * 3)
+        const matrices: Matrix4[] = []
         const m = new Matrix4()
         const q = new Quaternion()
         const e = new Euler()
@@ -360,7 +343,8 @@ function HeroSpeciesGroup({
             vSc.setScalar(species === 'oak' ? sc * 1.18 : sc * 1.06)
             m.compose(vPos, q, vSc)
             m.premultiply(treeM)
-            inst.setMatrixAt(idx, m)
+            if (isInsideBuildingVolume(m.elements[12], m.elements[13], m.elements[14], 0.90)) continue
+            matrices.push(m.clone())
 
             treeN.set(nx, ny, nz).applyQuaternion(treeQ).normalize()
             normArr[idx * 3] = treeN.x
@@ -373,8 +357,15 @@ function HeroSpeciesGroup({
             idx++
           }
         }
-        geo.setAttribute('aWind', new InstancedBufferAttribute(windArr, 3))
-        geo.setAttribute('aCrownNorm', new InstancedBufferAttribute(normArr, 3))
+        const inst = new InstancedMesh(geo, mat, idx)
+        inst.customDepthMaterial = depthMat
+        inst.castShadow = true
+        inst.receiveShadow = true
+        inst.frustumCulled = false
+        inst.name = `HeroLeaves_${species}`
+        for (let i = 0; i < idx; i++) inst.setMatrixAt(i, matrices[i])
+        geo.setAttribute('aWind', new InstancedBufferAttribute(windArr.subarray(0, idx * 3), 3))
+        geo.setAttribute('aCrownNorm', new InstancedBufferAttribute(normArr.subarray(0, idx * 3), 3))
         inst.instanceMatrix.needsUpdate = true
         meshRef.current = inst
         if (grpRef.current) grpRef.current.add(inst)
@@ -435,6 +426,326 @@ export function HeroLeaves({
     <>
       <HeroSpeciesGroup species="oak" places={OAK_PLACES} timeMode={time} clearance={clearance} onLoaded={markReady} />
       <HeroSpeciesGroup species="sakura" places={SAKURA_PLACES} timeMode={time} clearance={clearance} onLoaded={markReady} />
+      <HeroPottedLeaves time={time} clearance={clearance} />
+    </>
+  )
+}
+
+// ===== ULTRA MOVING POTTED-PLANT LEAF SPRIGS, BLOSSOMS & TRAILING IVY =====
+// Used in Full graphics (Web & Desktop) AND Ultra graphics (Desktop) via HeroLeaves.tsx + PetShelterRealism.tsx only.
+
+type PotPlacement = [number, number, number, number, number] // x, y, z, scale, yaw
+
+function localToWorldPot(ox: number, oz: number, ry: number, lx: number, y: number, lz: number, sc: number): PotPlacement {
+  const c = Math.cos(ry), s = Math.sin(ry)
+  return [ox + lx * c + lz * s, y, oz - lx * s + lz * c, sc, ry]
+}
+
+const PLAZA_URN_BASE: PotPlacement[] = [
+  [-4.5, 0.72, 13.5, 0.86, 0.3],
+  [4.5, 0.72, 13.5, 0.86, 1.4],
+  [-2.6, 0.72, -2.6, 0.86, 2.2],
+  [7.6, 0.72, -3.8, 0.86, 3.6],
+]
+const PLAZA_URN_ULTRA_EXTRA: PotPlacement[] = [
+  [-8.8, 0.72, -1.2, 0.86, 0.8],
+  [9.8, 0.72, 3.5, 0.86, 2.9],
+]
+const LAMP_BASKETS: PotPlacement[] = [
+  [-3.2, -3.6], [8.2, -2.2], [-3.8, 6.8], [4.6, 6.8]
+].flatMap(([lx, lz], i) => [
+  [lx - 0.28, 2.98, lz, 0.44, i * 1.1] as PotPlacement,
+  [lx + 0.28, 2.98, lz, 0.44, i * 1.1 + 1.7] as PotPlacement,
+])
+const NEIGHBOR_URNS: PotPlacement[] = [
+  // Rose Bakery (-14.5, -16.0, ry=-0.22)
+  localToWorldPot(-14.5, -16.0, -0.22, -4.95, 0.96, 4.64, 0.62),
+  localToWorldPot(-14.5, -16.0, -0.22, 4.95, 0.96, 4.64, 0.62),
+  // Folio & Tea (16.5, -15.0, ry=+0.18)
+  localToWorldPot(16.5, -15.0, 0.18, -5.15, 0.96, 4.42, 0.62),
+  localToWorldPot(16.5, -15.0, 0.18, 5.15, 0.96, 4.42, 0.62),
+]
+const BLOOM_POTS: PotPlacement[] = [
+  // Ground interior ficus planters & upper loft planters (matching bloomCafeManifest.json)
+  [-2.4, 0.66, -4.85, 0.76, 0.4],
+  [6.4, 0.66, -4.85, 0.76, 1.9],
+  [-2.4, 4.90, -16.8, 0.72, 2.5],
+  [4.6, 4.90, -16.8, 0.72, 0.9],
+  [6.4, 4.90, -4.9, 0.72, 3.1],
+]
+
+type BoxSpec = { x: number; y: number; z: number; ry: number; width: number; tufts: number; scale: number; ivy: boolean }
+const WINDOW_BOXES: BoxSpec[] = [
+  // Bloom Café 2 ground window planters + 5 upper balcony boxes
+  { x: -1.36, y: 0.72, z: -3.02, ry: 0, width: 2.9, tufts: 5, scale: 0.56, ivy: true },
+  { x: 5.36, y: 0.72, z: -3.02, ry: 0, width: 2.9, tufts: 5, scale: 0.56, ivy: true },
+  ...[-2, -1, 0, 1, 2].map(j => ({ x: 2 + j * 1.9, y: 5.12, z: -3.18, ry: 0, width: 1.35, tufts: 3, scale: 0.46, ivy: true })),
+  // Rose Bakery 6 upper front window boxes
+  ...[0, 1].flatMap(fl => [-3.28, 0.0, 3.28].map(lx => {
+    const p = localToWorldPot(-14.5, -16.0, -0.22, lx, 4.98 + fl * 3.25, 4.50, 0.46)
+    return { x: p[0], y: p[1], z: p[2], ry: -0.22, width: 1.28, tufts: 3, scale: 0.46, ivy: true }
+  })),
+  // Folio & Tea 3 upper balcony boxes
+  ...[-3.40, 0.0, 3.40].map(lx => {
+    const p = localToWorldPot(16.5, -15.0, 0.18, lx, 4.88, 4.44, 0.46)
+    return { x: p[0], y: p[1], z: p[2], ry: 0.18, width: 1.28, tufts: 3, scale: 0.46, ivy: true }
+  }),
+]
+
+/** Curved crossed 3-blade rosette geometry anchored at bottom stem (y=0) so plants sway naturally from the pot soil. */
+function buildPotRosetteGeo(): BufferGeometry {
+  const pos: number[] = [], norm: number[] = [], uvs: number[] = [], idx: number[] = []
+  for (let p = 0; p < 3; p++) {
+    const yaw = (p / 3) * Math.PI
+    const cy = Math.cos(yaw), sy = Math.sin(yaw)
+    const base = pos.length / 3
+    for (let j = 0; j <= 2; j++) {
+      const v = j / 2
+      const y = v * 0.92
+      const arch = Math.sin(v * Math.PI * 0.85) * 0.10
+      for (let i = 0; i <= 2; i++) {
+        const u = i / 2
+        const x = (u - 0.5) * 0.94
+        const cup = -Math.abs(u - 0.5) * 0.18
+        const z = arch + cup
+        pos.push(x * cy + z * sy, y, -x * sy + z * cy)
+        norm.push(sy * 0.45, 0.84, cy * 0.45)
+        uvs.push(u, v)
+      }
+    }
+    for (let j = 0; j < 2; j++) {
+      for (let i = 0; i < 2; i++) {
+        const a = base + j * 3 + i
+        idx.push(a, a + 1, a + 4, a, a + 4, a + 3)
+      }
+    }
+  }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new Float32BufferAttribute(norm, 3))
+  g.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
+  g.setIndex(idx)
+  return g
+}
+
+/** Graceful drooping vine card anchored at rim top (y=0, extending downward to y=-0.88). */
+function buildIvyDrapeGeo(): BufferGeometry {
+  const pos: number[] = [], norm: number[] = [], uvs: number[] = [], idx: number[] = []
+  for (let j = 0; j <= 3; j++) {
+    const v = 1 - j / 3 // top v=1 stays pinned at rim, bottom v=0 flutters free!
+    const t = j / 3
+    const y = -t * 0.88
+    const out = Math.sin(t * Math.PI * 0.65) * 0.14
+    for (let i = 0; i <= 2; i++) {
+      const u = i / 2
+      const x = (u - 0.5) * 0.58
+      pos.push(x, y, out)
+      norm.push(0, 0.2, 0.98)
+      uvs.push(u, v)
+    }
+  }
+  for (let j = 0; j < 3; j++) {
+    for (let i = 0; i < 2; i++) {
+      const a = j * 3 + i
+      idx.push(a, a + 1, a + 4, a, a + 4, a + 3)
+    }
+  }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new Float32BufferAttribute(norm, 3))
+  g.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
+  g.setIndex(idx)
+  return g
+}
+
+function makePotWindMaterials(kind: 'foliage' | 'blossom' | 'ivy', timeU: { value: number }, sunU: { value: Vector3 }, sunColU: { value: Color }) {
+  const map = kind === 'ivy' ? getTrailingIvySprigTex() : kind === 'blossom' ? getPottedBlossomSprigTex() : getPottedFoliageSprigTex()
+  const sub = kind === 'blossom' ? new Color('#ffb4c2') : new Color('#a6d448')
+  const tipExpr = kind === 'ivy' ? '(1.0 - uv.y)' : 'uv.y'
+  const windChunk = `
+    float wPhase = aWind.x;
+    float wAo = aWind.y;
+    float tip = ${tipExpr};
+    float swayX = sin(uTime * 1.55 + wPhase) * 0.068 * tip + cos(uTime * 2.85 + wPhase * 1.9 + position.x * 6.0) * 0.022 * tip;
+    float swayZ = cos(uTime * 1.28 + wPhase * 0.85) * 0.052 * tip + sin(uTime * 3.1 + wPhase * 2.3) * 0.018 * tip;
+    transformed.x += swayX;
+    transformed.z += swayZ;
+    transformed.y += sin(uTime * 2.15 + wPhase * 1.4 + uv.x * 2.5) * 0.014 * tip;
+  `
+  const mat = new MeshStandardMaterial({
+    map,
+    alphaTest: 0.34,
+    side: DoubleSide,
+    roughness: kind === 'blossom' ? 0.58 : 0.62,
+    metalness: 0.0,
+    envMapIntensity: 0.85,
+  })
+  mat.customProgramCacheKey = () => `hero-pot-leaf-v1-${kind}`
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.uTime = timeU
+    shader.uniforms.uSunDir = sunU
+    shader.uniforms.uSunCol = sunColU
+    shader.uniforms.uSub = { value: sub }
+    shader.vertexShader = `
+      attribute vec3 aWind;
+      uniform float uTime;
+      varying float vPotAo;
+      varying vec3 vPotWorldPos;
+    ` + shader.vertexShader
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>\n${windChunk}\nvPotAo = wAo;`
+    )
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <worldpos_vertex>',
+      `#include <worldpos_vertex>\nvPotWorldPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`
+    )
+    shader.fragmentShader = `
+      uniform vec3 uSunDir;
+      uniform vec3 uSunCol;
+      uniform vec3 uSub;
+      varying float vPotAo;
+      varying vec3 vPotWorldPos;
+    ` + shader.fragmentShader
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      `vec3 vDir = normalize(cameraPosition - vPotWorldPos);
+      float backlit = pow(clamp(dot(-vDir, uSunDir), 0.0, 1.0), 2.6);
+      gl_FragColor.rgb = gl_FragColor.rgb * mix(0.72, 1.08, vPotAo) + uSub * uSunCol * backlit * 0.22;
+      #include <dithering_fragment>`
+    )
+  }
+  const depthMat = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map, alphaTest: 0.40, side: DoubleSide })
+  depthMat.customProgramCacheKey = () => `hero-pot-depth-v1-${kind}`
+  depthMat.onBeforeCompile = shader => {
+    shader.uniforms.uTime = timeU
+    shader.vertexShader = `
+      attribute vec3 aWind;
+      uniform float uTime;
+    ` + shader.vertexShader
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>\n${windChunk}`
+    )
+  }
+  return { mat, depthMat }
+}
+
+/** Moving Ultra leaf sprigs, blossoms & cascading English ivy for ALL potted plants, urns, window boxes & baskets. */
+export function HeroPottedLeaves({
+  time, extraUrns = false, clearance
+}: {
+  time: Daylight
+  extraUrns?: boolean
+  clearance?: Plane
+}) {
+  const reduced = useVisit(s => s.reduced)
+  const timeU = useRef({ value: 0 })
+  const sunU = useRef({ value: new Vector3(-0.6, 0.42, 0.35).normalize() })
+  const sunColU = useRef({ value: new Color('#ffd29a') })
+
+  useEffect(() => {
+    const sky = daylight[time]
+    sunU.current.value.set(sky.direction[0], sky.direction[1], sky.direction[2]).normalize()
+    sunColU.current.value.set(sky.key)
+  }, [time])
+
+  const foliageMats = useMemo(() => makePotWindMaterials('foliage', timeU.current, sunU.current, sunColU.current), [])
+  const blossomMats = useMemo(() => makePotWindMaterials('blossom', timeU.current, sunU.current, sunColU.current), [])
+  const ivyMats = useMemo(() => makePotWindMaterials('ivy', timeU.current, sunU.current, sunColU.current), [])
+
+  useEffect(() => {
+    for (const m of [foliageMats.mat, blossomMats.mat, ivyMats.mat]) {
+      m.clippingPlanes = clearance ? [clearance] : null
+      m.needsUpdate = true
+    }
+  }, [clearance, foliageMats, blossomMats, ivyMats])
+
+  const { foliageMesh, blossomMesh, ivyMesh } = useMemo(() => {
+    const urns = extraUrns ? [...PLAZA_URN_BASE, ...PLAZA_URN_ULTRA_EXTRA] : PLAZA_URN_BASE
+    const pots = [...urns, ...LAMP_BASKETS, ...NEIGHBOR_URNS, ...BLOOM_POTS]
+    const r = seeded(6029)
+    const fList: { m: Matrix4; phase: number; ao: number }[] = []
+    const bList: { m: Matrix4; phase: number; ao: number }[] = []
+    const iList: { m: Matrix4; phase: number; ao: number }[] = []
+    const m = new Matrix4(), q = new Quaternion(), e = new Euler(), p = new Vector3(), s = new Vector3()
+
+    const add = (list: typeof fList, x: number, y: number, z: number, ry: number, rx: number, rz: number, sc: number, ao: number) => {
+      e.set(rx, ry, rz, 'YXZ'); q.setFromEuler(e); p.set(x, y, z); s.setScalar(sc)
+      list.push({ m: m.clone().compose(p, q, s), phase: r() * Math.PI * 2, ao })
+    }
+
+    for (const [px, py, pz, sc, ry] of pots) {
+      add(fList, px, py - 0.04, pz, ry, 0.05, 0.03, sc, 0.92)
+      add(fList, px, py - 0.02, pz, ry + 1.04, -0.06, 0.05, sc * 0.88, 0.78)
+      add(bList, px, py + 0.02, pz, ry + 0.55, 0.04, -0.04, sc * 0.86, 1.0)
+      if (sc >= 0.6) {
+        const ivyOut = sc >= 0.8 ? 0.42 : 0.24
+        add(iList, px + Math.sin(ry) * ivyOut, py - 0.02, pz + Math.cos(ry) * ivyOut, ry, 0, 0, sc * 0.76, 0.88)
+      }
+    }
+    for (const box of WINDOW_BOXES) {
+      const c = Math.cos(box.ry), sn = Math.sin(box.ry)
+      for (let i = 0; i < box.tufts; i++) {
+        const u = box.tufts === 1 ? 0 : (i / (box.tufts - 1) - 0.5) * box.width * 0.86
+        const wx = box.x + u * c
+        const wz = box.z - u * sn
+        add(fList, wx, box.y, wz, box.ry + (i - 1) * 0.45, 0.06, 0.04, box.scale * (0.9 + r() * 0.22), 0.88)
+        if (i % 2 === 0 || box.tufts <= 3) {
+          add(bList, wx, box.y + 0.04, wz, box.ry + 0.8 + i * 0.6, 0.05, -0.04, box.scale * (0.86 + r() * 0.18), 1.0)
+        }
+        if (box.ivy && (i === 0 || i === box.tufts - 1 || i === Math.floor(box.tufts / 2))) {
+          add(iList, wx + sn * 0.18, box.y + 0.06, wz + c * 0.18, box.ry, 0.08, 0, box.scale * (0.92 + r() * 0.25), 0.90)
+        }
+      }
+    }
+
+    const buildInst = (name: string, geo: BufferGeometry, mats: ReturnType<typeof makePotWindMaterials>, list: typeof fList) => {
+      const inst = new InstancedMesh(geo, mats.mat, list.length)
+      inst.customDepthMaterial = mats.depthMat
+      inst.castShadow = true
+      inst.receiveShadow = true
+      inst.frustumCulled = false
+      inst.name = name
+      const windArr = new Float32Array(list.length * 3)
+      list.forEach((item, idx) => {
+        inst.setMatrixAt(idx, item.m)
+        windArr[idx * 3] = item.phase
+        windArr[idx * 3 + 1] = item.ao
+        windArr[idx * 3 + 2] = 1
+      })
+      geo.setAttribute('aWind', new InstancedBufferAttribute(windArr, 3))
+      inst.instanceMatrix.needsUpdate = true
+      return inst
+    }
+
+    return {
+      foliageMesh: buildInst('HeroPotted_Foliage', buildPotRosetteGeo(), foliageMats, fList),
+      blossomMesh: buildInst('HeroPotted_Blossoms', buildPotRosetteGeo(), blossomMats, bList),
+      ivyMesh: buildInst('HeroPotted_Ivy', buildIvyDrapeGeo(), ivyMats, iList),
+    }
+  }, [extraUrns, foliageMats, blossomMats, ivyMats])
+
+  useEffect(() => () => {
+    for (const inst of [foliageMesh, blossomMesh, ivyMesh]) {
+      inst.geometry.dispose()
+      inst.dispose()
+    }
+    for (const group of [foliageMats, blossomMats, ivyMats]) {
+      group.mat.dispose()
+      group.depthMat.dispose()
+    }
+  }, [foliageMesh, blossomMesh, ivyMesh, foliageMats, blossomMats, ivyMats])
+
+  useFrame(({ clock }) => {
+    timeU.current.value = reduced ? 0 : clock.elapsedTime
+  })
+
+  return (
+    <>
+      <primitive object={foliageMesh} />
+      <primitive object={blossomMesh} />
+      <primitive object={ivyMesh} />
     </>
   )
 }

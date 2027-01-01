@@ -15,14 +15,6 @@ export const broadLocationBands = [
   'Bengaluru Central', 'Mumbai West', 'Hyderabad Jubilee', 'Flexible / Online first'
 ] as const
 
-export const localRecommendations = [
-  { id: 'rec_botanical', name: 'Harbor Botanical Garden', band: 'South Chennai', vibe: 'Daytime stroll', budget: 'Free' },
-  { id: 'rec_roastery', name: 'Cornerstone Roastery', band: 'Central Chennai', vibe: 'Quiet coffee & books', budget: '₹400–₹700' },
-  { id: 'rec_gallery', name: 'Courtyard Craft Gallery', band: 'Bengaluru South', vibe: 'Art & conversation', budget: '₹200–₹500' },
-  { id: 'rec_promenade', name: 'Breeze Promenade Walk', band: 'Mumbai West', vibe: 'Sunset walk', budget: 'Free' },
-  { id: 'rec_tea', name: 'Lotus Tea Pavilion', band: 'Hyderabad Jubilee', vibe: 'Calm afternoon tea', budget: '₹350–₹650' }
-] as const
-
 export type InvitePreviewDoc = {
   token: string
   ownerId: string

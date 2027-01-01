@@ -79,7 +79,7 @@ test('first visit to shareable preview in two minutes, separate mobile profile, 
   other.on('request',r=>fetched.push(r.url()))
   await other.reload()
   await expect(other.getByRole('article')).toContainText('Night · Light rain')
-  expect(fetched.some(url=>url.includes('sunset.png')||url.includes('/geometry.ts'))).toBe(false)
+  expect(fetched.some(url=>url.includes('sunset.webp')||url.includes('/geometry.ts'))).toBe(false)
   await other.goto('/#apartment')
   await expect(other.getByRole('heading',{name:'Sign in to unlock this'})).toBeVisible()
   await joinForStudio(other)

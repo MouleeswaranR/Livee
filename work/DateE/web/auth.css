@@ -34,7 +34,7 @@
   color: #fffaf1;
   background:
     linear-gradient(180deg, #210d2a8c 0%, #2b132b42 36%, #230f27d4 100%),
-    url('./sunset.png') center 55% / cover;
+    url('./sunset.webp') center 55% / cover;
 }
 
 .auth-hero.lite {

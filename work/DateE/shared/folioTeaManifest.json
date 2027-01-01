@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "id": "folio_tea",
+  "name": "Folio & Tea",
+  "origin": { "x": 16.5, "z": -15.0 },
+  "yaw": 0.18,
+  "localBounds": { "minX": -5.5, "maxX": 5.5, "frontZ": 3.96, "backZ": -6.0 },
+  "dimensions": {
+    "width": 11.0,
+    "depth": 9.96,
+    "groundY": 0.23,
+    "upperY": 4.18,
+    "ceilingH": 3.80,
+    "upperCeilY": 7.38
+  },
+  "innerWalls": {
+    "westX": -5.02,
+    "eastX": 5.02,
+    "northZ": -5.56,
+    "southZ": 3.74
+  },
+  "doorway": { "minX": -1.26, "maxX": 1.26 },
+  "doors": [
+    { "id": "FolioTea_L", "hingeX": -1.26, "hingeZ": 3.96, "leafWidth": 1.20, "swingDir": 1, "openAngle": 1.68, "triggerRadius": 3.6 },
+    { "id": "FolioTea_R", "hingeX": 1.26, "hingeZ": 3.96, "leafWidth": 1.20, "swingDir": -1, "openAngle": 1.68, "triggerRadius": 3.6 }
+  ],
+  "player": { "radius": 0.28, "wallClear": 0.34 },
+  "stair": {
+    "minX": -4.90,
+    "maxX": -3.80,
+    "startZ": 0.20,
+    "endZ": -4.20,
+    "railX": -3.70,
+    "lowUnderMinZ": -3.00,
+    "steps": 16
+  },
+  "exteriorProps": [
+    { "id": "UrnL", "x": -5.15, "z": 4.42, "w": 0.46, "d": 0.46 },
+    { "id": "UrnR", "x": 5.15, "z": 4.42, "w": 0.46, "d": 0.46 },
+    { "id": "Chalkboard", "x": 2.02, "z": 4.52, "w": 0.66, "d": 0.48 },
+    { "id": "BookTrolley", "x": -3.40, "z": 4.50, "w": 1.76, "d": 0.52 }
+  ],
+  "groundFixtures": [
+    { "id": "ArmchairL", "kind": "chair", "x": -3.45, "z": 2.95, "w": 0.88, "d": 0.88 },
+    { "id": "SideTableL", "kind": "table", "x": -2.65, "z": 3.12, "w": 0.56, "d": 0.56 },
+    { "id": "ArmchairR", "kind": "chair", "x": 3.45, "z": 2.95, "w": 0.88, "d": 0.88 },
+    { "id": "SideTableR", "kind": "table", "x": 2.65, "z": 3.12, "w": 0.56, "d": 0.56 },
+    { "id": "IslandL", "kind": "table", "x": -1.65, "z": 0.90, "w": 1.70, "d": 0.95 },
+    { "id": "IslandR", "kind": "table", "x": 1.65, "z": 0.90, "w": 1.70, "d": 0.95 },
+    { "id": "EastBookcase", "kind": "shelf", "x": 4.68, "z": -1.60, "w": 0.48, "d": 5.20 },
+    { "id": "TeaBar", "kind": "counter", "x": 2.35, "z": -3.45, "w": 3.20, "d": 1.06 },
+    { "id": "Fireplace", "kind": "hearth", "x": -1.60, "z": -4.92, "w": 2.20, "d": 0.92 },
+    { "id": "HearthChairL", "kind": "chair", "x": -2.75, "z": -3.35, "w": 0.88, "d": 0.88 },
+    { "id": "HearthTable", "kind": "table", "x": -1.60, "z": -3.35, "w": 0.90, "d": 0.90 },
+    { "id": "HearthChairR", "kind": "chair", "x": -0.45, "z": -3.35, "w": 0.88, "d": 0.88 }
+  ],
+  "upperFixtures": [
+    { "id": "UStudyDesk", "kind": "desk", "x": -1.50, "z": 1.90, "w": 3.20, "d": 1.00 },
+    { "id": "ULoungeTable", "kind": "table", "x": 2.70, "z": 1.95, "w": 1.56, "d": 1.56 },
+    { "id": "USofa", "kind": "sofa", "x": 0.80, "z": -4.55, "w": 2.20, "d": 0.90 },
+    { "id": "UCoffee", "kind": "table", "x": 0.80, "z": -3.25, "w": 1.30, "d": 0.72 },
+    { "id": "UBookWall", "kind": "shelf", "x": 4.68, "z": -1.80, "w": 0.48, "d": 5.20 },
+    { "id": "UNorthShelf", "kind": "shelf", "x": -1.80, "z": -5.20, "w": 2.80, "d": 0.48 }
+  ]
+}

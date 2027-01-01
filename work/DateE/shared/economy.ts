@@ -37,6 +37,7 @@ export type CatalogSku = {
   category:
     | 'city_pass'
     | 'premium_date'
+    | 'premium_place'
     | 'accessory'
     | 'outfit'
     | 'furniture'
@@ -53,7 +54,11 @@ export type CatalogSku = {
 
 // Simulated India-price test catalog matching PLAN.md exactly (zero real payments).
 export const indiaCatalog: readonly CatalogSku[] = [
-  { id: 'city_pass', name: 'City Pass', category: 'city_pass', priceInr: 249, recurring: 'monthly', includedTickets: 2, summary: '2 premium dates for two, an outfit, and extra room layouts.' },
+  { id: 'city_pass', name: 'City Pass', category: 'city_pass', priceInr: 249, recurring: 'monthly', includedTickets: 2, summary: '2 private date tickets, all 3 private Global Destinations (2 or 4 players), an outfit, and extra room layouts.' },
+  { id: 'place_santorini', name: 'Santorini Cliffside Terrace Pass', category: 'premium_place', priceInr: 99, summary: '30-day pass to host private dates (for 2) or double dates (for 4) at Santorini Cliffside Terrace.' },
+  { id: 'place_aurora', name: 'Lapland Aurora Glass Igloos Pass', category: 'premium_place', priceInr: 149, summary: '30-day pass to host private dates (for 2) or double dates (for 4) at Lapland Aurora Glass Igloos.' },
+  { id: 'place_kyoto', name: 'Kyoto Sakura Tea Pavilion Pass', category: 'premium_place', priceInr: 99, summary: '30-day pass to host private dates (for 2) or double dates (for 4) at Kyoto Sakura Tea Pavilion.' },
+  { id: 'places_bundle', name: 'All 3 Global Destinations Bundle', category: 'premium_place', priceInr: 199, summary: '30-day host pass for private 2/4-player dates at Santorini, Lapland Igloos, and Kyoto Pavilion.' },
   { id: 'premium_date', name: 'Standalone premium date for two', category: 'premium_date', priceInr: 99, includedTickets: 1, summary: 'One ticket admits two to Underwater Dinner, Mountain Train, or Private Island.' },
   { id: 'hair_style_pack', name: 'Hairstyle accent pack', category: 'accessory', priceInr: 29, summary: 'Extra cosmetic hairstyle ribbon & clip palette.' },
   { id: 'accessory_frames', name: 'Evening eyewear & clips', category: 'accessory', priceInr: 99, summary: 'Designer glasses and pearl pins (cosmetic only).' },
@@ -70,7 +75,7 @@ export const indiaCatalog: readonly CatalogSku[] = [
 ]
 
 export const freeCoreGuarantee =
-  'Core matching, private text, safety tools, consent, basic transport, 4-room starter homes, relationships, basic wedding, and family features stay free. All credits and ₹ prices here are local simulations.'
+  'Core matching, private text, safety tools, consent, basic transport, all 12 Sunbeam City districts, Bloom Café, 4-room starter homes, relationships, basic wedding, and family features stay free. Payments here run strictly in Razorpay Test Mode (zero live charges).'
 
 export function getCatalogSku(id: string): CatalogSku | undefined {
   return indiaCatalog.find(s => s.id === id)

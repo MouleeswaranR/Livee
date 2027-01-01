@@ -5,7 +5,7 @@ import { formatReminderPreview, isCacheableRequest, shouldOfferInstall } from '.
 const origin = 'http://127.0.0.1:5177'
 
 test('service worker cache policy allows only public same-origin shell assets and rejects private data', () => {
-  for (const ok of ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon.svg', '/assets/index-123.js', '/assets/style-abc.css', '/assets/font.woff2', '/assets/lighthouse-1.glb']) {
+  for (const ok of ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon.svg', '/assets/index-123.js', '/assets/style-abc.css', '/assets/font.woff2', '/assets/sunset-abc.webp', '/assets/lighthouse-1.glb']) {
     assert.equal(isCacheableRequest(origin, origin + ok, 'GET', false), true, ok)
   }
   for (const bad of [

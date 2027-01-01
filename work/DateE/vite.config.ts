@@ -50,7 +50,7 @@ const CACHE = ${JSON.stringify(cacheName)};
 const PREFIX = "datee-shell-";
 const PRECACHE = ${JSON.stringify(precache)};
 const FORBIDDEN = ["/v2/","/rpc/","/ws","/api/","/nakama","/profile","/chat","/family","/photo","/media","/garden","/resident","/social","/pilot","/access","/models/","/textures/"];
-const PUBLIC_EXT = [".html",".js",".css",".svg",".png",".woff2",".glb",".webmanifest"];
+const PUBLIC_EXT = [".html",".js",".css",".svg",".png",".webp",".woff2",".glb",".webmanifest"];
 
 function isAllowed(req) {
   if (req.method !== "GET" || req.headers.get("authorization")) return false;

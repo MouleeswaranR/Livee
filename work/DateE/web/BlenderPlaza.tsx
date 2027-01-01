@@ -8,11 +8,13 @@ import { buildWorld } from './plaza'
 import { upgradeCityMaterial } from './PetShelterRealism'
 import { applyGltfFloorMesh } from './floors'
 import { upgradeGrassMaterial } from './GrassField'
+import { useVisit } from './session'
 import type { Point,Scene } from '../shared/scene'
 import {plazaTrunks} from './plazaCamera'
 
 const HeroLeaves=lazy(()=>import('./HeroLeaves').then(m=>({default:m.HeroLeaves})))
 const PlazaSurroundings=lazy(()=>import('./PlazaSurroundings').then(m=>({default:m.PlazaSurroundings})))
+const PlazaNeighbors=lazy(()=>import('./PlazaNeighbors').then(m=>({default:m.PlazaNeighbors})))
 
 type PlazaView={trees:Point[];foliage:Plane}
 
@@ -132,6 +134,7 @@ function Exported({scene,cafe,bloom,view}:{scene:Scene;cafe:boolean;bloom:boolea
       <ModelFallback fallback={null}><Suspense fallback={null}>
         <HeroLeaves time="Dusk" baseRoot={model.root} clearance={view?.foliage}/>
         <PlazaSurroundings time="Dusk" baseRoot={model.root}/>
+        <PlazaNeighbors tier="full" time="Dusk" baseRoot={model.root} getPlayerPos={()=>useVisit.getState().position}/>
       </Suspense></ModelFallback>
     </>}
     {bloom?<Bloom front={sign} lit={false} seated={cafe}/>:<primitive object={sign}/>}

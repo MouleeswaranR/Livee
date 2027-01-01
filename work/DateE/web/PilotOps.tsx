@@ -17,7 +17,6 @@ type DisputeRow = { id: string; orderRef: string; reason: string; status: string
 type PayoutRow = { id: string; amountInr: number; note: string; status: string }
 type SponsoredRow = { id: string; title: string; sponsorName: string; disclosure: string; status: string }
 type PrivacyRow = { id: string; type: string; note: string; status: string; exportSummary?: string }
-type LocalRec = { id: string; name: string; band: string; vibe: string; budget: string }
 
 type Pilot14Snap = {
   isModerator: boolean
@@ -25,7 +24,6 @@ type Pilot14Snap = {
   admission: { cap: number; paused: boolean; activeCount: number; allowed: boolean; reason: string }
   capacityEstimate: { rooms: number; participants: number; updatesPerSec: number; withinInitialTarget: boolean }
   broadLocationBands: string[]
-  localRecommendations: LocalRec[]
   myPush: { endpoint: string; discreet: boolean; permission: string } | null
   myProfileOpt: { idVerifiedStub: boolean; photoLabel: string; photoVisible: boolean }
   myDeliveries: DeliveryRow[]
@@ -198,19 +196,22 @@ export function PilotOpsView() {
                 <select name="broadLocation">{snap.broadLocationBands.map(b => <option key={b}>{b}</option>)}</select>
               </label>
               <label>Time window<input name="windowLabel" placeholder="Sat 4–6 PM" maxLength={60} /></label>
-              <label>Venue / recommendation
-                <input name="venueLabel" list="local-recs" required placeholder="Cornerstone Roastery" maxLength={80} />
-                <datalist id="local-recs">{snap.localRecommendations.map(r => <option key={r.id} value={r.name}>{r.band} · {r.budget}</option>)}</datalist>
+              <label>Venue / spot note
+                <input name="venueLabel" required placeholder="Harbor Botanical Garden or your own spot" maxLength={80} />
               </label>
               <label>Manual reservation note<input name="reservationNote" placeholder="Optional booking note" maxLength={160} /></label>
               <button className="cta">Save private plan</button>
             </form>
-            <h3>Synthetic local recommendations</h3>
-            <ul className="life-list">
-              {snap.localRecommendations.map(r => (
-                <li key={r.id}><strong>{r.name}</strong> · {r.band} · {r.vibe} · {r.budget}</li>
-              ))}
-            </ul>
+            <div className="life-subcard" style={{ marginTop: 14 }}>
+              <strong>In-game Global Destinations</strong>
+              <p className="life-muted">Real-world priced couple venues have been replaced by shared multiplayer destinations inside DateE (Santorini Cliffside Terrace, Lapland Aurora Glass Igloos, and Kyoto Sakura Tea Pavilion).</p>
+              <div className="life-row">
+                <a className="textLink" href="#place/santorini_terrace">Explore Santorini</a>
+                <a className="textLink" href="#place/aurora_igloos">Lapland Igloos</a>
+                <a className="textLink" href="#place/kyoto_pavilion">Kyoto Pavilion</a>
+                <a className="textLink" href="#economy">Unlock passes</a>
+              </div>
+            </div>
           </article>
 
           <article className="life-card" style={{ alignContent: 'start' }}>

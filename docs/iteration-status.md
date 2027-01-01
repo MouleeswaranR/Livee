@@ -1,5 +1,9 @@
 # DateE verification
 
+## Shared shop doors and stairs — Local web checks passed
+
+The shared fixes use the actual rail side, preserve the original approach for subdivided steps, place upper furniture at its physical floor height, and keep the live door colliders and player clearance checks in sync. A held E key now toggles once. The Folio study desk had blocked the ground-floor aisle. A regression test now checks both levels. From `work/DateE`, `node --test tests/shop-doors.test.ts tests/world-collision.test.ts`, `npm.cmd run check`, `npm.cmd run lint`, `npm.cmd test` (105 passed) and `npm.cmd run build` passed on Windows. The build warned about large chunks. `Get-ChildItem -Recurse dist -Include *ultra*` found zero files. The new GLB check verifies Low and Full hinge coordinates directly against the collision manifest. No hosted deployment or web browser session was used for this port. Packaged walkthrough evidence is recorded in DateE-Desktop.
+
 ## Shared movement corrections from Desktop 03 — Complete for local web
 
 Route probes keep their original start, recovery respects supported stair treads and a blocked interior position cannot escape through a perimeter wall. Synced only the shared changes in `shared/streets.ts` and `shared/worldCollision.ts`. Passed `npm.cmd run check`, `npm.cmd run lint`, `npm.cmd run test` (95/95) and `npm.cmd run build` in work/DateE. Vite warned about large chunks. The dist scan found zero Ultra filenames and no arcade model folder.

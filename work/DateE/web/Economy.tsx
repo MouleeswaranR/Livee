@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Coins, ShieldCheck, ShoppingBag, Store, Ticket, Wallet } from 'lucide-react'
+import { Coins, Globe, ShieldCheck, ShoppingBag, Store, Ticket, Wallet } from 'lucide-react'
 import { categoryTitles, marketCategories, type CatalogSku, type MarketCategory, type PremiumVenueId } from '../shared/economy'
+import { PREMIUM_PLACES } from '../shared/premiumPlaces'
+import { RazorpayTestCheckout, type RazorpayOrderInit } from './RazorpayCheckoutModal'
 import { economyRpc, memberKey } from './session'
 import './life.css'
+import './premium-place.css'
 
 type LedgerRow = { id: string; actionId: string; kind: string; amount: number; reservedDelta: number; memo: string; reversed?: boolean; at: number }
 type InvRow = { id: string; source: string; title: string; category: string; buyerId: string; ownerId: string; acquiredAt: number }
 type TicketRow = { id: string; orderId: string; buyerId: string; source: string; status: 'available' | 'held' | 'used' | 'refunded'; heldInviteId: string | null }
 type SubRow = { id: string; skuId: string; status: string; expiresAt: number }
-type OrderRow = { id: string; skuId: string; itemName: string; amountInr: number; status: string; providerEventId: string; ticketIds: string[]; createdAt: number }
+type OrderRow = { id: string; skuId: string; itemName: string; amountInr: number; status: string; provider?: string; providerEventId: string; ticketIds: string[]; createdAt: number }
+type PlacePassRow = { id: string; skuId: string; placeIds: string[]; status: string; expiresAt: number }
 type InviteRow = { id: string; ticketId: string; buyerId: string; recipientId: string; buyerName: string; recipientName: string; venueId: PremiumVenueId; status: string; expiresAt: number; sessionId: string | null }
 type ListingRow = { id: string; creatorId: string; creatorName: string; title: string; description: string; category: MarketCategory; priceCredits: number; rightsNote: string; status: string; reviewReason: string; salesCount: number }
 type SaleRow = { id: string; title: string; priceCredits: number; creatorCredits: number; cityFeeCredits: number; buyerId: string; creatorId: string }
@@ -22,6 +26,10 @@ type ShopRow = {
 
 type EconSnap = {
   freeCoreGuarantee: string
+  razorpayMode?: 'razorpay_test_api' | 'razorpay_local_sandbox'
+  razorpayKeyId?: string
+  unlockedPlaces?: string[]
+  placePasses?: PlacePassRow[]
   wallet: { balance: number; reserved: number; dailyLimitCredits: number; dailyLimitInr: number; ledger: LedgerRow[]; inventory: InvRow[]; roomLayoutsUnlocked: boolean }
   tickets: TicketRow[]
   subscriptions: SubRow[]
@@ -37,13 +45,14 @@ type EconSnap = {
   isModerator: boolean
 }
 
-type Tab = 'wallet' | 'market' | 'shops' | 'catalog' | 'tickets' | 'mod'
+type Tab = 'places' | 'wallet' | 'market' | 'shops' | 'catalog' | 'tickets' | 'mod'
 
 export function EconomyView() {
   const signedIn = !!localStorage.getItem(memberKey)
-  const [tab, setTab] = useState<Tab>('wallet')
+  const [tab, setTab] = useState<Tab>('places')
   const [snap, setSnap] = useState<EconSnap | null>(null)
   const [status, setStatus] = useState('')
+  const [rzpOrder, setRzpOrder] = useState<RazorpayOrderInit | null>(null)
   const [outcome, setOutcome] = useState<'succeed' | 'cancel' | 'fail'>('succeed')
   const [limitCr, setLimitCr] = useState('1000')
   const [limitInr, setLimitInr] = useState('2000')
@@ -107,7 +116,17 @@ export function EconomyView() {
     e.currentTarget.reset()
   }
 
+  async function startRazorpayTest(skuId: string) {
+    try {
+      const ord = await economyRpc<RazorpayOrderInit>({ action: 'createRazorpayTestOrder', skuId })
+      setRzpOrder(ord)
+    } catch (e) {
+      setStatus((e as { message?: string })?.message || 'Could not create Razorpay test order.')
+    }
+  }
+
   const availableTickets = snap?.tickets.filter(t => t.status === 'available') || []
+  const unlockedSet = new Set(snap?.unlockedPlaces || [])
 
   return <section className="life-wrap">
     <div className="panel">
@@ -130,6 +149,7 @@ export function EconomyView() {
 
     {snap && <>
       <div className="life-tabs" role="tablist" aria-label="Economy sections">
+        <button type="button" role="tab" aria-pressed={tab === 'places'} onClick={() => setTab('places')}>Global Destinations</button>
         <button type="button" role="tab" aria-pressed={tab === 'wallet'} onClick={() => setTab('wallet')}>Wallet &amp; ledger</button>
         <button type="button" role="tab" aria-pressed={tab === 'market'} onClick={() => setTab('market')}>Creator market</button>
         <button type="button" role="tab" aria-pressed={tab === 'shops'} onClick={() => setTab('shops')}>Shops &amp; partnerships</button>
@@ -137,6 +157,51 @@ export function EconomyView() {
         <button type="button" role="tab" aria-pressed={tab === 'tickets'} onClick={() => setTab('tickets')}>Premium dates</button>
         {snap.isModerator && <button type="button" role="tab" aria-pressed={tab === 'mod'} onClick={() => setTab('mod')}>Review queue ({snap.pendingListings.length})</button>}
       </div>
+
+      {tab === 'places' && <div className="panel">
+        <div className="life-meta">
+          <span className="pill free"><ShieldCheck size={13} style={{ verticalAlign: '-2px', marginRight: 4 }}/>{snap.razorpayMode === 'razorpay_test_api' ? 'Razorpay Test API (rzp_test_)' : 'Razorpay Test Mode · Local HMAC Sandbox'}</span>
+          <span className="pill">Private rooms · 2 or 4 players</span>
+        </div>
+        <h2><Globe size={20}/> Private Global Destinations (Date / Double Date)</h2>
+        <p>Inspired by iconic real-world places — host an invite-only private date for 2 or a double date for 4. Invited guests join free on your pass. Active City Pass also unlocks all three.</p>
+        <div className="life-grid">
+          {PREMIUM_PLACES.map(pl => {
+            const unlocked = unlockedSet.has(pl.id)
+            return <article className="life-card" key={pl.id}>
+              <div className="life-meta">
+                <span className={unlocked ? 'pill free' : 'pill'}>{unlocked ? 'Unlocked' : `₹${pl.priceInr} · 30 days`}</span>
+                <span>{pl.region}</span>
+              </div>
+              <h3>{pl.name}</h3>
+              <p>{pl.summary}</p>
+              <div className="tools">
+                {unlocked
+                  ? <a className="cta" href={'#place/' + pl.id}>Host private (2 / 4)</a>
+                  : <button type="button" className="cta" onClick={() => startRazorpayTest(pl.skuId)}>Unlock ₹{pl.priceInr} (Test)</button>}
+                <a className="textLink" href={'#place/' + pl.id}>Preview</a>
+              </div>
+            </article>
+          })}
+          <article className="life-card">
+            <div className="life-meta">
+              <span className="pill">₹199 · 30 days</span>
+              <span>Save ₹148</span>
+            </div>
+            <h3>All 3 Global Destinations Bundle</h3>
+            <p>Unlocks hosting private 2/4-player dates at Santorini Cliffside Terrace, Lapland Aurora Glass Igloos, and Kyoto Sakura Tea Pavilion.</p>
+            <div className="tools">
+              <button type="button" className="cta" onClick={() => startRazorpayTest('places_bundle')}>Buy bundle ₹199 (Test)</button>
+              <button type="button" onClick={() => startRazorpayTest('city_pass')}>City Pass ₹249/mo (Test)</button>
+            </div>
+          </article>
+        </div>
+        <h3 style={{ marginTop: 18 }}>Active destination passes</h3>
+        <ul className="life-list">
+          {!(snap.placePasses || []).length && <li>No standalone destination passes yet.</li>}
+          {(snap.placePasses || []).map(pp => <li key={pp.id}><strong>{pp.placeIds.join(', ')}</strong> · <span className="pill">{pp.status}</span> · expires {new Date(pp.expiresAt).toLocaleDateString()}</li>)}
+        </ul>
+      </div>}
 
       {tab === 'wallet' && <div className="life-grid">
         <div className="panel">
@@ -287,15 +352,18 @@ export function EconomyView() {
             </div>
             <h3>{sku.name}</h3>
             <p>{sku.summary}</p>
-            <button type="button" onClick={() => act({ action: 'checkout', skuId: sku.id, outcome, providerEventId: 'sim-' + crypto.randomUUID().slice(0, 10) }, `Simulated checkout (${outcome}): ${sku.name}`)}>Test buy ₹{sku.priceInr}</button>
+            <div className="tools">
+              <button type="button" onClick={() => startRazorpayTest(sku.id)}>Razorpay Test ₹{sku.priceInr}</button>
+              <button type="button" onClick={() => act({ action: 'checkout', skuId: sku.id, outcome, providerEventId: 'sim-' + crypto.randomUUID().slice(0, 10) }, `Simulated checkout (${outcome}): ${sku.name}`)}>Quick sim</button>
+            </div>
           </article>)}
         </div>
         <h3 style={{ marginTop: 22 }}>Payment history ({snap.orders.length})</h3>
         <ul className="life-list">
-          {!snap.orders.length && <li>No simulated orders yet.</li>}
+          {!snap.orders.length && <li>No orders yet.</li>}
           {snap.orders.map(o => <li key={o.id}>
-            <strong>{o.itemName}</strong> · ₹{o.amountInr} · <span className="pill">{o.status}</span>
-            {o.status === 'paid' && <button type="button" style={{ marginLeft: 8 }} onClick={() => act({ action: 'refundOrder', orderId: o.id }, 'Simulated refund recorded')}>Refund</button>}
+            <strong>{o.itemName}</strong> · ₹{o.amountInr} · <span className="pill">{o.status}</span> {o.provider && o.provider !== 'simulated' ? `· ${o.provider === 'razorpay_test_api' ? 'Razorpay Test API' : 'Razorpay Local Sandbox'}` : ''}
+            {o.status === 'paid' && <button type="button" style={{ marginLeft: 8 }} onClick={() => act({ action: 'refundOrder', orderId: o.id }, 'Refund recorded — linked passes revoked')}>Refund</button>}
           </li>)}
         </ul>
       </div>}
@@ -350,5 +418,17 @@ export function EconomyView() {
         </div>
       </div>}
     </>}
+    {rzpOrder && (
+      <RazorpayTestCheckout
+        order={rzpOrder}
+        onSuccess={(_unlocked, orderId) => {
+          setRzpOrder(null)
+          setStatus(`Razorpay test payment verified (${orderId}). Entitlement unlocked!`)
+          void load()
+        }}
+        onClose={() => setRzpOrder(null)}
+        onError={msg => setStatus(msg)}
+      />
+    )}
   </section>
 }

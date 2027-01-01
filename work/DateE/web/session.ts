@@ -342,6 +342,14 @@ export const cityRpc=async<T=unknown>(input:Record<string,unknown>):Promise<T>=>
   }
   return accountRpc<T>(input,'city_v1')
 }
+export const premiumPlaceRpc=async<T=unknown>(input:Record<string,unknown>):Promise<T>=>{
+  if(!useVisit.getState().signedIn){
+    if(!hasAuthHint())throw Error('Sign in to visit this destination.')
+    await connect()
+    if(!useVisit.getState().signedIn)throw Error('Sign in to visit this destination.')
+  }
+  return accountRpc<T>(input,'premium_place_v1')
+}
 export const lifeRpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'life_v6')
 export const relRpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'rel_v7')
 export const home8Rpc=<T=unknown>(input:Record<string,unknown>)=>accountRpc<T>(input,'home8_v8')

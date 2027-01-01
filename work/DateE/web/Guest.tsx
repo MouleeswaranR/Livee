@@ -8,6 +8,7 @@ import {memberKey} from './session'
 import {Resident,Recovery,QuickExit} from './Resident'
 import {Cafe} from './Cafe'
 import {markMilestone,usePwa} from './pwa'
+import {OrganicLandingMap} from './OrganicLandingMap'
 const Apartment=lazy(()=>import('./Apartment'))
 const CityMapStage=lazy(()=>import('./CityMapStage'))
 
@@ -45,25 +46,29 @@ function GuestGate(){
   </section></Shell>
 }
 function Welcome(){
-  const [mapView,setMapView]=useState<'aerial'|'top'>('top')
   const [canMap]=useState(()=>!lowData()&&webGL())
+  const [mapView,setMapView]=useState<'top'|'aerial'|'2d'>(()=>canMap?'top':'2d')
   const signedIn=!!localStorage.getItem(memberKey)
+  const nextView=mapView==='top'?'aerial':mapView==='aerial'?'2d':'top'
+  const nextLabel=nextView==='aerial'?'3D angle view':nextView==='2d'?'2D organic map':'Top-down 3D view'
   return <Shell home>
-    {canMap&&<Suspense fallback={null}><CityMapStage view={mapView} showPins/></Suspense>}
-    {canMap&&<div className="citymap-scrim" aria-hidden="true"/>}
+    {mapView==='2d'||!canMap
+      ?<OrganicLandingMap interactive/>
+      :<Suspense fallback={<OrganicLandingMap interactive/>}><CityMapStage view={mapView} showPins/></Suspense>}
+    <div className="citymap-scrim" aria-hidden="true"/>
     <div className="intro">
       <div className="kicker"><Sunset size={22}/> Sunbeam City · One connected map</div>
       <h1>Meet me<br/>at <em>sunset.</em></h1>
-      <p>{signedIn?'Explore all twelve connected districts from above, walk every street, and plan a date for two.':'Wander all twelve connected districts as a guest, or sign in to unlock homes, profiles, and dates.'}</p>
+      <p>{signedIn?'Explore all twelve irregular districts across Sunbeam River, peninsula, and island — walk every street and plan a date for two.':'Wander all twelve organic districts across Sunbeam River, peninsula, and island as a guest, or sign in to unlock homes, profiles, and dates.'}</p>
       <div className="buttons">
         <a className="cta" href="#plaza"><Compass/>Explore the city</a>
         {signedIn?<a className="cta ghost" href="#avatar"><UserRound/>Create character</a>:<a className="cta ghost" href="#join"><UserRound/>Sign in</a>}
       </div>
     </div>
     <div className="shortcuts">
-      {canMap&&<button type="button" className="map-toggle" onClick={()=>setMapView(v=>v==='top'?'aerial':'top')}>
+      {canMap&&<button type="button" className="map-toggle" onClick={()=>setMapView(nextView)}>
         <span>{mapView==='top'?<Eye/>:<MapIcon/>}</span>
-        <div><small>Landing map</small>{mapView==='top'?'3D angle view':'Top-down view'}</div>
+        <div><small>Landing map</small>{nextLabel}</div>
       </button>}
       <a href="#walk/d01_central"><span><MapIcon/></span><div><small>Connected city</small>Walk all districts</div><ArrowRight/></a>
       {signedIn?<>

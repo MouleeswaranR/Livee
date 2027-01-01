@@ -8,10 +8,14 @@ import {collisionFile,districtIndex,readSafe,safeKey,sceneryFiles,validSpot,type
 import {followDistance,plazaTrunks} from './plazaCamera'
 import {usePreparedDistrict} from './prepareDistrict'
 import {frameBudget,nearbyDistricts} from './walkQuality'
+import {applyRearTurnYaw,planCityChunks,planDistrictLods,STREAM_PROFILES,type ChunkLod} from '../shared/cityStreaming'
+import {ChunkLodTiles,ChunkRadarHud,type StreamDebugSnapshot} from './DetailOverlay'
+import {CityChunkStreamer} from './CityChunkStreamer'
 import {Plane,Vector3,DirectionalLight,ACESFilmicToneMapping,PCFSoftShadowMap,Mesh} from 'three'
 import {MapPin,ArrowLeft,Compass} from 'lucide-react'
 import {districtAt,districts,floorAt,getStaticWorld,type District} from '../shared/streets'
-import {resolveWorldCamera,resolveWorldMove} from '../shared/worldCollision'
+import {findBuildingAt,resolveWorldCamera,resolveWorldMove} from '../shared/worldCollision'
+import {clearDoorOverrides,findNearbyDoorBuilding,getDynamicDoorBlocks,toggleDoorsForBuilding} from './shopDoors'
 import {updateCameraOccluders} from './cameraFade'
 import type {Point} from '../shared/scene'
 import {buildings} from '../shared/city'
@@ -32,10 +36,12 @@ import {bloomSign,stageModel,ModelFallback} from './BlenderPlaza'
 import {StreetLife} from './StreetLife'
 import {createHeading,stepAngle} from './camera'
 import {ProceduralEnv,StreetAtmosphere,getContactShadowTexture} from './Atmosphere'
-import {CanopyLayer,RealisticSunsetSky} from './PetShelterRealism'
+import {CanopyLayer,RealisticSunsetSky,clearFoliageFocus,setFoliageFocus} from './PetShelterRealism'
+import {CityWaterFx} from './CityWaterFx'
 
 const HeroLeaves=lazy(()=>import('./HeroLeaves').then(m=>({default:m.HeroLeaves})))
 const PlazaSurroundings=lazy(()=>import('./PlazaSurroundings').then(m=>({default:m.PlazaSurroundings})))
+const PlazaNeighbors=lazy(()=>import('./PlazaNeighbors').then(m=>({default:m.PlazaNeighbors})))
 
 const names=['Central Plaza','Residential','Entertainment','Nature','Coastal','Educational','Business','Creative','Wedding Island','Adventure','Community','Fantasy']
 const title=(d:District)=>names[districtIndex(d)]
@@ -54,16 +60,16 @@ function DistrictPreview({d}:{d:District}){
   return <group position={[d[1],0,d[2]]}><CityBlocks index={districtIndex(d)} mini preview/></group>
 }
 
-function Neighborhood({d,low,active,time}:{time:Daylight;d:District;low:boolean;active:boolean}){
+function Neighborhood({d,position,low,active,lod,time}:{time:Daylight;d:District;position:Point;low:boolean;active:boolean;lod:ChunkLod}){
   if(d[0]==='d12_fantasy')return <group position={[d[1],0,d[2]]}>
-    <Fantasy active={active} low={low}/>
-    <CityBlocks index={11} mini={!active} detailed={active&&!low}/>
-    {active&&<StreetLife id={d[0]} low={low}/>}
+    <Fantasy active={active} lod={lod} low={low}/>
+    <CityBlocks index={11} mini={lod===2} detailed={lod===0&&!low} lod={lod}/>
+    {lod===0&&<StreetLife id={d[0]} low={low} fixedLights/>}
   </group>
-  return <LocalModel time={time} d={d} low={low} active={active}/>
+  return <LocalModel time={time} d={d} position={position} low={low} active={active} lod={lod}/>
 }
 
-function Fantasy({active,low}:{active:boolean;low:boolean}){
+function Fantasy({active,lod,low}:{active:boolean;lod:ChunkLod;low:boolean}){
   const files=useLoader(CityLoader,sceneryFiles(districts[11]))
   const gl=useThree(s=>s.gl)
   const models=useMemo(()=>files.map(f=>stageModel(f.scene,!low)),[files,low])
@@ -78,14 +84,15 @@ function Fantasy({active,low}:{active:boolean;low:boolean}){
   },[active,gl])
   return <>
     <primitive object={models[0].root}/>
-    {active&&!low&&<><CanopyLayer root={models[0].root}/><group position={[-36,0,0]}><CanopyLayer root={models[1].root}/></group></>}
+    {lod===0&&!low&&<><CanopyLayer root={models[0].root}/><group position={[-36,0,0]}><CanopyLayer root={models[1].root}/></group></>}
     <primitive object={models[1].root} position={[-36,0,0]}/>
     <primitive object={models[2].root} position={[36,9,0]}/>
   </>
 }
 
-function LocalModel({d,low,active,time}:{time:Daylight;d:District;low:boolean;active:boolean}){
+function LocalModel({d,position,low,active,lod,time}:{time:Daylight;d:District;position:Point;low:boolean;active:boolean;lod:ChunkLod}){
   const [id,x,z]=d
+  const near=lod===0
   const glow=daylight[time].glow, light=daylight[time].ambient/1.25
   const file=useLoader(CityLoader,sceneryFiles(d)[0])
   const stream=useContext(Stream)!
@@ -106,15 +113,15 @@ function LocalModel({d,low,active,time}:{time:Daylight;d:District;low:boolean;ac
   // instance's materials here so sand, water and roads cannot overlap a neighbour.
   useMemo(()=>{
     if(id==='d01_central')return
-    const bounds=[new Plane(new Vector3(1,0,0),50-x),new Plane(new Vector3(-1,0,0),50+x),
-      new Plane(new Vector3(0,0,1),50-z),new Plane(new Vector3(0,0,-1),50+z)]
+    const bounds=[new Plane(new Vector3(1,0,0),55.6-x),new Plane(new Vector3(-1,0,0),55.6+x),
+      new Plane(new Vector3(0,0,1),55.6-z),new Plane(new Vector3(0,0,-1),55.6+z)]
     for(const m of model.materials){
       m.clippingPlanes=bounds
       m.clipShadows=true
     }
   },[model,id,x,z])
   const ready=usePreparedDistrict(model)
-  const sign=useMemo(()=>id==='d01_central'?(low||!active?bloomSign():bloomFront()):null,[id,low,active])
+  const sign=useMemo(()=>id==='d01_central'?(low||!near?bloomSign():bloomFront()):null,[id,low,near])
   const wheel=useMemo(()=>model.root.getObjectByName('FW_WHEEL_PIVOT'),[model])
   const reduced=useVisit(s=>s.reduced)
   useEffect(()=>{
@@ -130,11 +137,15 @@ function LocalModel({d,low,active,time}:{time:Daylight;d:District;low:boolean;ac
   if(!ready)return <DistrictPreview d={d}/>
   return <group position={[x,0,z]}>
     <primitive object={model.root}/>
-    {sign&&<Bloom front={sign} low={low||!active} lit={false}/>}
-    <CityBlocks light={light} index={districtIndex(d)} mini={!active} detailed={active&&!low}/>
-    {active&&<StreetLife light={light} glow={glow} id={id} low={low} fixedLights/>}
+    <CityWaterFx districtId={id} gltfRoot={model.root} low={low||!near} clipLocal/>
+    {sign&&<Bloom front={sign} low={low||!near} lit={false}/>}
+    <CityBlocks light={light} index={districtIndex(d)} mini={lod===2} detailed={near&&!low} lod={lod}/>
+    {lod===0&&<StreetLife light={light} glow={glow} id={id} low={low} fixedLights/>}
     {active&&<StreetAtmosphere glow={glow} id={id} low={low}/>}
-    {active&&!low&&(id==='d01_central'
+    {near&&id==='d01_central'&&<ModelFallback fallback={null}><Suspense fallback={null}>
+      <PlazaNeighbors tier={low?'low':'full'} time={time} baseRoot={model.root} getPlayerPos={()=>position}/>
+    </Suspense></ModelFallback>}
+    {near&&!low&&(id==='d01_central'
       ?<ModelFallback fallback={null}><Suspense fallback={null}>
         <HeroLeaves time={time} baseRoot={model.root}/>
         <PlazaSurroundings time={time} baseRoot={model.root}/>
@@ -167,7 +178,7 @@ function readWalkEntry(start:District):{x:number;z:number;yaw:number}|null{
   }catch{return null}
 }
 
-function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{retries:Record<string,number>;survey:{current:Survey|null};time:Daylight;start:District;entry:string;goal?:WalkGoal;finish:(message:string)=>void;low:boolean;onChange:(d:District,link:string)=>void}){
+function Journey({retries,start,entry,low,onChange,goal,finish,time,survey,detailTint,onDebug}:{retries:Record<string,number>;survey:{current:Survey|null};time:Daylight;start:District;entry:string;goal?:WalkGoal;finish:(message:string)=>void;low:boolean;onChange:(d:District,link:string)=>void;detailTint:boolean;onDebug:(snap:StreamDebugSnapshot|null)=>void}){
   const blocks=useCentralBlocks()
   const upperBlocks=useCentralUpperBlocks()
   const stream=useContext(Stream)!
@@ -184,6 +195,14 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
   const route=useRef<Point[]>([])
   const [visible,show]=useState<readonly District[]>([start])
   const checked=useRef({x:Infinity,z:Infinity,low})
+  const districtLods=useRef<Map<string,ChunkLod>>(new Map())
+  const [districtLodMap,setDistrictLodMap]=useState<ReadonlyMap<string,ChunkLod>>(()=>new Map([[start[0],0]]))
+  const prevDistrictLodSig=useRef(`${start[0]}:0`)
+  const chunkLods=useRef<Map<string,ChunkLod>>(new Map())
+  const lastPlanAt=useRef(-1)
+  const velRef=useRef({x:0,z:0})
+  const [debugSnap,setDebugSnap]=useState<StreamDebugSnapshot|null>(null)
+  useEffect(()=>{lastPlanAt.current=-1;if(!detailTint){setDebugSnap(null);onDebug(null)}},[detailTint,onDebug])
   const [district,setDistrict]=useState(start)
   useEffect(()=>{
     survey.current={position:pos.current,blocks}
@@ -197,6 +216,7 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
     if(goal&&!route.current.length)finish('No clear route here. Step back and retry.')
   },[goal,blocks,finish])
   const previous=useRef('')
+  const nearDoorRef=useRef('')
   const gait=useRef(0)
   const posY=useRef(0)
   const walkingRef=useRef(false)
@@ -228,19 +248,36 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
   const sampling=useRef(frameBudget())
   const [economy,adapt]=useState(false)
   useEffect(()=>{adapt(false);sampling.current=frameBudget()},[low])
+  useEffect(()=>()=>clearFoliageFocus(),[])
   const avatarAoTex=useMemo(getContactShadowTexture,[])
   const avatarAoRef=useRef<Mesh>(null)
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
       if(e.type==='keydown'&&(document.querySelector('dialog[open]')||(e.target instanceof HTMLElement&&(e.target.isContentEditable||e.target.matches('input,textarea,select')))||e.ctrlKey||e.altKey||e.metaKey))return
+      if(e.type==='keydown'&&e.key.toLowerCase()==='e'){
+        const door=findNearbyDoorBuilding(pos.current)
+        if(door){
+          e.preventDefault()
+          if(!e.repeat){
+            const open=toggleDoorsForBuilding(door.id,pos.current)
+            finish((open?'Open · ':'Closed ')+door.name)
+          }
+          return
+        }
+      }
       const k=dirs[e.key.toLowerCase()]
       if(!k)return
       e.preventDefault()
+      if(e.type==='keydown'&&k==='down'&&!e.repeat&&!controls.keys.has('down')){
+        controls.yaw=applyRearTurnYaw(controls.yaw,Math.PI)
+        player.body.rotation.y=heading(0,0,controls.yaw)
+      }
       if(e.type==='keydown')controls.keys.add(k)
       else controls.keys.delete(k)
       const r=Number(controls.keys.has('right'))-Number(controls.keys.has('left'))
-      const f=Number(controls.keys.has('up'))-Number(controls.keys.has('down'))
-      if(!route.current.length)player.body.rotation.y=heading(r,f,controls.yaw)
+      const f=controls.keys.has('up')||controls.keys.has('down')?1:0
+      const rr=controls.keys.has('down')?0:r
+      if(!route.current.length)player.body.rotation.y=heading(rr,f,controls.yaw)
     }
     const stop=()=>controls.keys.clear()
     const redraw=controls.redraw
@@ -262,14 +299,50 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
     if(economy!==nextBudget)adapt(nextBudget)
     const p=pos.current
     const k=(name:string)=>Number(controls.keys.has(name))
-    const f=k('up')-k('down'),r=k('right')-k('left'),len=Math.hypot(f,r)
+    const downHeld=k('down')>0
+    const f=k('up')||downHeld?1:0,r=downHeld?0:k('right')-k('left'),len=Math.hypot(f,r)
     const beforeX=p.x,beforeZ=p.z
     const yaw=heading(r,f,controls.yaw)
     const d=districtAt(p)
-    if(d!==district||checked.current.low!==low||Math.hypot(checked.current.x-p.x,checked.current.z-p.z)>4){
+    const profile=STREAM_PROFILES[low?'low':'full']
+    const nowSec=performance.now()*0.001
+    if(d!==district||checked.current.low!==low||Math.hypot(checked.current.x-p.x,checked.current.z-p.z)>4||nowSec-lastPlanAt.current>0.2){
       checked.current={...p,low}
-      const nearby=nearbyDistricts(districts,d,p,low,visible)
-      if(nearby.length!==visible.length||nearby.some((v,i)=>visible[i]!==v))show(nearby)
+      lastPlanAt.current=nowSec
+      const vh=gl.domElement.clientHeight||720
+      const aspect=(gl.domElement.clientWidth||1280)/Math.max(1,vh)
+      const dPlan=planDistrictLods(districts,d,p,vh,50,districtLods.current,profile)
+      districtLods.current=dPlan.lods
+      const lodSig=[...dPlan.lods.entries()].filter(([,l])=>l<2).map(([k,l])=>`${k}:${l}`).join(',')
+      if(lodSig!==prevDistrictLodSig.current){
+        prevDistrictLodSig.current=lodSig
+        setDistrictLodMap(new Map(dPlan.lods))
+      }
+      gl.domElement.dataset.districtLods=lodSig
+      const baseNearby=nearbyDistricts(districts,d,p,low,visible)
+      const merged=districts.filter(entry=>baseNearby.includes(entry)||dPlan.staged.includes(entry))
+      if(merged.length!==visible.length||merged.some((v,i)=>visible[i]!==v))show(merged)
+      const cPlan=planCityChunks(
+        {pos:p,vel:velRef.current,yaw:player.body.rotation.y,viewportHeight:vh,fovDeg:50,aspect},
+        chunkLods.current,profile
+      )
+      for(const drop of cPlan.dropKeys)chunkLods.current.delete(drop)
+      let built=0
+      for(const job of cPlan.queue){
+        chunkLods.current.set(job.key,job.lod)
+        if(++built>=10)break
+      }
+      const meta=gl.domElement.dataset
+      meta.lodCounts=cPlan.counts.join(',')
+      meta.detailTint=String(detailTint)
+      if(detailTint){
+        const snap:StreamDebugSnapshot={
+          pos:{x:p.x,z:p.z},vel:{...velRef.current},yaw:player.body.rotation.y,
+          aspect,fovDeg:50,chunkSize:profile.chunkSize,
+          chunks:[...cPlan.chunks.values()],counts:cPlan.counts,queueLen:cPlan.queue.length
+        }
+        setDebugSnap(snap);onDebug(snap)
+      }
     }
     if(d!==district){
       setDistrict(d)
@@ -284,9 +357,10 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
       const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
       const step=Math.min(dt,.085)*4.6*player.speed
       const curY=Math.max(.024,floorAt(id,p.x-cx,p.z-cz,posY.current))
+      const doorBlocks=id==='d01_central'?getDynamicDoorBlocks(curY):[]
       const nextPos=resolveWorldMove(getStaticWorld(),p.x,p.z,dx*step,dz*step,{
         y:curY,
-        extraBlocks:curY>=2.0?upperBlocks:blocks,
+        extraBlocks:curY>=2.0?upperBlocks:[...blocks,...doorBlocks],
       })
       Object.assign(p,nextPos)
       player.body.rotation.y=Math.atan2(-dx,-dz)
@@ -296,9 +370,10 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
       const step=Math.min(dist,Math.min(.24,dt)*5.2)
       if(dist>0){
         const curY=Math.max(.024,floorAt(id,p.x-cx,p.z-cz,posY.current))
+        const doorBlocks=id==='d01_central'?getDynamicDoorBlocks(curY):[]
         const next=resolveWorldMove(getStaticWorld(),p.x,p.z,dx*step/dist,dz*step/dist,{
           y:curY,
-          extraBlocks:curY>=2.0?upperBlocks:blocks,
+          extraBlocks:curY>=2.0?upperBlocks:[...blocks,...doorBlocks],
         })
         if(Math.hypot(next.x-p.x,next.z-p.z)<step*.95){
           route.current=[]
@@ -322,8 +397,12 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
     }
     const x=p.x-cx,z=p.z-cz,y=Math.max(.024,floorAt(id,x,z,posY.current))
     posY.current=y
+    setFoliageFocus(p.x,y,p.z)
     const inside=id==='d01_central'&&y>.1
     const travel=Math.hypot(p.x-beforeX,p.z-beforeZ)
+    const safeDt=Math.max(0.008,Math.min(dt,0.085))
+    velRef.current.x=(p.x-beforeX)/safeDt
+    velRef.current.z=(p.z-beforeZ)/safeDt
     walkingRef.current=travel>.0001
     gait.current+=Math.min(.65,travel*2.25)
     const lift=player.animate(gait.current,travel>.0001&&!reduced,!low)
@@ -376,12 +455,18 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
         try{sessionStorage.setItem(safeKey,JSON.stringify(spot))}catch{/* In-memory return still works. */}
       }
     }
-    const link=id==='d02_residential'&&Math.hypot(Math.abs(x)-26,z+3.85)<6?(x<0?'terrace':'meadow'):inside?'cafe':''
-    if(previous.current!==id+link){previous.current=id+link;onChange(d,link)}
+    const bldg=id==='d01_central'?findBuildingAt(getStaticWorld(),p.x,p.z):null
+    const link=id==='d02_residential'&&Math.hypot(Math.abs(x)-26,z+3.85)<6?(x<0?'terrace':'meadow'):bldg?(bldg.id==='bloom'?'cafe':'shop:'+bldg.name):''
+    const nearDoor=id==='d01_central'?findNearbyDoorBuilding(p):null
+    const doorKey=nearDoor?`${nearDoor.id}:${nearDoor.name}`:''
+    if(previous.current!==id+link||nearDoorRef.current!==doorKey){
+      previous.current=id+link;nearDoorRef.current=doorKey
+      onChange(d,doorKey?`${link}|door:${doorKey}`:link)
+    }
   })
   return <>
-    <primitive object={sun} color={sky.key} intensity={sky.power} castShadow={!low} shadow-mapSize={[1024,1024]} shadow-radius={2.8} shadow-normalBias={.026} shadow-bias={-.0002}
-      shadow-camera-left={-18} shadow-camera-right={18} shadow-camera-top={18} shadow-camera-bottom={-18}/>
+    <primitive object={sun} color={sky.key} intensity={sky.power} castShadow={!low} shadow-mapSize={[1024,1024]} shadow-radius={2.8} shadow-normalBias={.03} shadow-bias={-.0002}
+      shadow-camera-left={-26} shadow-camera-right={26} shadow-camera-top={26} shadow-camera-bottom={-26}/>
     <primitive object={sun.target}/>
     {/* Keep the same number of lights when crossing a district boundary.
         Changing it recompiles every lit shader, even on distant objects. */}
@@ -393,6 +478,8 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
       <pointLight position={[2.65,2.97,-8.21]} intensity={district===districts[0]?17:0} distance={7} color="#ffd39a"/>
     </>}
     <Resolution economy={economy} low={low}/>
+    {detailTint&&<ChunkLodTiles snapshot={debugSnap}/>}
+    <CityChunkStreamer tier={low?'low':'full'} getPlayerPos={()=>pos.current} getYaw={()=>player.body.rotation.y} loadedDistricts={visible}/>
     <CityBlocks/>
     <CityPlayers reduced={reduced} getPose={()=>{
       const p=pos.current
@@ -406,7 +493,7 @@ function Journey({retries,start,entry,low,onChange,goal,finish,time,survey}:{ret
       <meshBasicMaterial map={avatarAoTex} transparent depthWrite={false} opacity={0.95}/>
     </mesh>
     {visible.map(v=><ModelFallback key={v[0]+(retries[v[0]]||0)} onFailure={()=>stream.failed(v)} fallback={<DistrictPreview d={v}/>}>
-      <Suspense fallback={<DistrictPreview d={v}/>}><Neighborhood time={time} d={v} active={v[0]===district[0]} low={low}/></Suspense>
+      <Suspense fallback={<DistrictPreview d={v}/>}><Neighborhood time={time} d={v} position={pos.current} active={v[0]===district[0]} lod={v[0]===district[0]?0:(districtLodMap.get(v[0])??1)} low={low}/></Suspense>
     </ModelFallback>)}
   </>
 }
@@ -436,12 +523,18 @@ export default function CityWalk({route}:{route:string}){
     fail(old=>old.filter(item=>item!==d))
   }
   const [low,setLow]=useState(()=>localStorage.streetQuality?localStorage.streetQuality==='low':window.innerWidth<700)
+  const [detailTint,setDetailTint]=useState(false)
+  const [debugSnap,setDebugSnap]=useState<StreamDebugSnapshot|null>(null)
   const [time,setTime]=useState(()=>readDaylight(localStorage.streetLight))
   const sky=daylight[time]
   const drag=useRef<number|null>(null)
   const dragBase=useRef(0)
   const signedIn=useVisit(s=>s.signedIn)
-  const home=link==='terrace'||link==='meadow'?buildings[link]:null
+  const [rawLink,doorInfo]=link.split('|door:')
+  const home=rawLink==='terrace'||rawLink==='meadow'?buildings[rawLink]:null
+  const shopName=rawLink.startsWith('shop:')?rawLink.slice(5):''
+  const nearDoor=doorInfo?{id:doorInfo.split(':')[0],name:doorInfo.split(':')[1]||''}:null
+  useEffect(()=>()=>clearDoorOverrides(),[])
   if(!available)return <main className="fallback"><h2>Sunbeam City</h2><a href="#city">Visit buildings in text view</a></main>
   return <main className="streets">
     <div className="world" onPointerDown={e=>{drag.current=e.clientX;dragBase.current=Number(e.currentTarget.querySelector('canvas')?.dataset.yaw)||0;e.currentTarget.setPointerCapture(e.pointerId)}}
@@ -457,7 +550,7 @@ export default function CityWalk({route}:{route:string}){
 
         <Stream.Provider value={stream}>
           <ModelFallback key={retries.collision||0} fallback={null} onFailure={()=>stream.failed(null)}>
-            <Suspense fallback={null}><Journey retries={retries} survey={survey} time={time} key={trip} start={start} entry={entry} goal={goal} finish={finish} low={low} onChange={(d,l)=>{setCurrent(d);setLink(l)}}/></Suspense>
+            <Suspense fallback={null}><Journey retries={retries} survey={survey} time={time} key={trip} start={start} entry={entry} goal={goal} finish={finish} low={low} detailTint={detailTint} onDebug={setDebugSnap} onChange={(d,l)=>{setCurrent(d);setLink(l)}}/></Suspense>
           </ModelFallback>
         </Stream.Provider>
       </Canvas>
@@ -499,6 +592,7 @@ export default function CityWalk({route}:{route:string}){
         </select>
       </label>
       <button onClick={()=>{const nextLow=!low;localStorage.streetQuality=nextLow?'low':'full';setLow(nextLow)}} aria-pressed={low}>Low graphics</button>
+      <button onClick={()=>setDetailTint(v=>!v)} aria-pressed={detailTint}>Colour by detail</button>
       <CityPresenceBadge/>
     </div>
     {failures.filter(d=>!d||d===current).map(d=><div key={d?.[0]||'collision'} className="walk-recovery" role="alert">
@@ -506,10 +600,13 @@ export default function CityWalk({route}:{route:string}){
       <button onClick={()=>reload(d)}>Retry</button>
       {d&&stream.safe&&<button onClick={()=>{stream.restore?.();reload(d)}}>Return to safe spot</button>}
     </div>)}
-    <Pad/>
+    <Pad onRearTurn={delta=>{controls.yaw=applyRearTurnYaw(controls.yaw,delta)}}/>
+    {detailTint&&<ChunkRadarHud snapshot={debugSnap}/>}
     <div className="street-actions">
+      {nearDoor&&<button className="walk-link" onClick={()=>{tell((toggleDoorsForBuilding(nearDoor.id,survey.current?.position)?'Open · ':'Closed · ')+nearDoor.name)}}>{nearDoor.name} door (E)</button>}
       {home&&<a className="walk-link" href={localStorage.getItem(memberKey)?'#home':home.id==='meadow'?'#apartment/meadow':'#apartment'}>{home.name} · {home.capacity} homes</a>}
-      {link==='cafe'&&<a className="walk-link" href={signedIn?'#matches':'#join'}>{signedIn?'Meet at Bloom Café':'Sign in for dates'}</a>}
+      {shopName&&<span className="walk-link">Inside {shopName}</span>}
+      {rawLink==='cafe'&&<a className="walk-link" href={signedIn?'#matches':'#join'}>{signedIn?'Meet at Bloom Café':'Sign in for dates'}</a>}
       <button aria-label="Reset camera" onClick={()=>{controls.yaw=controls.yaw===0?2*Math.PI:0}}><Compass/></button>
     </div>
     <NearbyPlayerCard className="street-nearby"/>

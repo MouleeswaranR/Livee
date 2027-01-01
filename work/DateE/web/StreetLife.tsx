@@ -10,6 +10,8 @@ import {useVisit} from './session'
 import {buildings} from '../shared/city'
 import {createFloorMaterial,disposeFloorMaterial} from './floors'
 import {BermudaGrassTufts} from './GrassField'
+import {districts} from '../shared/streets'
+import {isBlockedByOrganicInfra} from '../shared/organicCity'
 
 function landscape(id:string,low:boolean){
   const p=new Painter(low?undefined:streetFinish), cream='#ffe6ba',ink='#37434a',wood='#a76044',teal='#24696a'
@@ -18,8 +20,10 @@ function landscape(id:string,low:boolean){
     const h=3.6+(i*7%5)*.54
     p.crowns.push([i%5===1?'sakura':i%5===4?'autumn':'oak',x,y+h-.42,z,2.16,h*.38])
     p.tube('#76503a',x,y+h*.38,z,.38,h*.76,.38)
-    for(let j=-1;j<=1;j++)p.leaf(['#63996c','#ffadad','#a7be71','#539389','#e89977'][(i+Math.abs(j))%5],
-      x+j,y+h-Math.abs(j)*.9,z+j*.51,3,h*.78,3,0,j,0)
+    // In Full/Ultra, render 100% moving foliage via CanopyLayer with no static dodecahedron blob underneath.
+    // In Low graphics, use smooth rounded sphere clusters instead of sharp faceted rocks.
+    if(low)for(let j=-1;j<=1;j++)p.ball(['#63996c','#ffadad','#a7be71','#539389','#e89977'][(i+Math.abs(j))%5],
+      x+j*.95,y+h-Math.abs(j)*.7,z+j*.48,2.8,h*.68,2.8,0,j,0)
   }
   function lantern(x:number,z:number,y=0){
     p.tube(ink,x,y+1.8,z,.12,3.6,.12)
@@ -47,8 +51,11 @@ function landscape(id:string,low:boolean){
     }
   }
   if(['d03_entertainment','d06_educational','d07_business','d08_creative','d11_community'].includes(id)){
+    const d=districts.find(e=>e[0]===id)
+    const ox=d?d[1]:0, oz=d?d[2]:0
     for(const s of [-1,1])for(let i=0;i<10;i++){
       const z=i*8-33
+      if(isBlockedByOrganicInfra(ox+s*47,oz+z,2.4,true))continue
       tree(s*47,z,i)
       lantern(s*44,z)
       p.box(cream,s*47,.31,z,4,.62,6.5)
@@ -78,7 +85,6 @@ function landscape(id:string,low:boolean){
         const a=i*2.4,r=31+(i*13%27)
         if(Math.abs(r*Math.sin(a))>10||Math.cos(a)<0)tree(r*Math.sin(a),r*Math.cos(a),i)
       }
-      for(let i=0;i<26;i++)p.leaf(i%2?'#827d75':'#68776d',Math.sin(i*4)*7,i%6,-25-i%3,5,6+i%6,5,0,i,.3)
       for(const side of [-1,1]){
         p.box(wood,side*10,.8,18,6,.4,3.2)
         p.box(wood,side*14.5,.32,18,3.16,.34,3.2,0,0,-side*.322)
@@ -198,13 +204,17 @@ export function StreetLife({id,low=false,light=1,glow,fixedLights=false}:{id:str
   const reduced=useVisit(s=>s.reduced)
   const waves=useMemo(()=>{
     const p=new Painter()
+    if(!low){
+      const lake=id==='d04_nature',coast=id==='d05_coastal'
+      if(coast||lake||id==='d09_romantic') return p.finish()
+    }
     const lake=id==='d04_nature',coast=id==='d05_coastal'
     if(coast||lake||id==='d09_romantic')for(let i=0;i<65;i++){
       const a=i*2.4,r=lake?i%15:36+i%36
       p.box('!#bde7de',r*Math.sin(a),lake?.14:-.068,(lake?4:coast?68:0)+r*Math.cos(a)*(coast?.52:1),1+i%4,.025,.14)
     }
     return p.finish()
-  },[id])
+  },[id,low])
   useFrame(({clock})=>{
     if(fireflies.current&&!reduced){
       fireflies.current.rotation.y=clock.elapsedTime*.058

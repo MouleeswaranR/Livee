@@ -8,6 +8,8 @@ import {
 } from 'three'
 import { controls } from './controls.ts'
 import { useVisit } from './session'
+import { districts } from '../shared/streets'
+import { isBlockedByOrganicInfra } from '../shared/organicCity'
 
 function seeded(n: number) {
   let s = n >>> 0
@@ -212,6 +214,7 @@ function districtGrassSpots(id: string): TuftSpot[] {
         }
         for (let i = 0; i < 10; i++) {
           const z = i * 8 - 33
+          if (isBlockedByOrganicInfra(0 + s * 47, -112 + z, 2.4, true)) continue
           for (let k = 0; k < 4; k++) push(s * 47 + (r() - 0.5) * 2.6, 0.95, z + (r() - 0.5) * 4.8, 0.62 + r() * 0.35)
         }
       }
@@ -219,14 +222,18 @@ function districtGrassSpots(id: string): TuftSpot[] {
     case 'd03_entertainment':
     case 'd06_educational':
     case 'd07_business':
-    case 'd08_creative':
+    case 'd08_creative': {
+      const dd = districts.find(e => e[0] === id)
+      const ox = dd ? dd[1] : 0, oz = dd ? dd[2] : 0
       for (const s of [-1, 1]) {
         for (let i = 0; i < 10; i++) {
           const z = i * 8 - 33
+          if (isBlockedByOrganicInfra(ox + s * 47, oz + z, 2.4, true)) continue
           for (let k = 0; k < 5; k++) push(s * 47 + (r() - 0.5) * 2.7, 0.95, z + (r() - 0.5) * 5.0, 0.65 + r() * 0.38)
         }
       }
       break
+    }
     case 'd01_central':
       // Keep central cobblestone clean; grass lives in parks, island lawns, and raised planter beds.
       break

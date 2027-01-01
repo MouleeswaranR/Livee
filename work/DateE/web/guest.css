@@ -13,7 +13,7 @@
 .utility a,.light-switch,.cta{gap:9px;justify-content:center;border-radius:100px;font-weight:800;white-space:nowrap}
 .utility .join{background:var(--ink);color:var(--pale);padding:12px 22px}
 .guest .light-switch{background:none;color:inherit;font-size:14px}
-.welcome{display:flex;flex-direction:column;color:#fffaf1;background:linear-gradient(90deg,#1b0c26ab,transparent 72%),linear-gradient(0deg,#220f29b0,transparent 36%,transparent 78%,#23112859),url('./sunset.png') center 56%/cover}
+.welcome{display:flex;flex-direction:column;color:#fffaf1;background:linear-gradient(90deg,#1b0c26ab,transparent 72%),linear-gradient(0deg,#220f29b0,transparent 36%,transparent 78%,#23112859),url('./sunset.webp') center 56%/cover}
 .citymap-wrap{position:absolute;inset:0;z-index:0;cursor:grab}
 .citymap-wrap:active{cursor:grabbing}
 .citymap-pin-layer{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
@@ -75,7 +75,7 @@
 .tour .interior{height:calc(100dvh - 170px);min-height:390px}
 .edit{position:absolute;top:18px;right:18px}
 .walkhint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);border-radius:22px;padding:9px 16px;background:#331e35ce;color:white;white-space:nowrap}
-.postcard{display:flex;flex-direction:column;justify-content:space-between;color:#fff9e8;padding:clamp(24px,3vw,44px);min-height:clamp(380px,64vh,650px);background:linear-gradient(#29132d80,transparent 35%,#28172bdb),url('./sunset.png') 88% center/cover}
+.postcard{display:flex;flex-direction:column;justify-content:space-between;color:#fff9e8;padding:clamp(24px,3vw,44px);min-height:clamp(380px,64vh,650px);background:linear-gradient(#29132d80,transparent 35%,#28172bdb),url('./sunset.webp') 88% center/cover}
 .venue1{background-position:15% center}
 .venue2{background-position:61% center}
 .venue3{background-position:38% center}
@@ -109,7 +109,7 @@
   .utility .join{padding:10px 13px;font-size:14px}
   .utility a svg,.light-switch svg{display:none}
   .guest .light-switch{font-size:13px}
-  .welcome{background-position:62% center;background-image:linear-gradient(90deg,#240e32b0,transparent 98%),linear-gradient(0deg,#321a3199,transparent 85%),url('./sunset.png')}
+  .welcome{background-position:62% center;background-image:linear-gradient(90deg,#240e32b0,transparent 98%),linear-gradient(0deg,#321a3199,transparent 85%),url('./sunset.webp')}
   .intro em{color:#ffdcac}
   .intro{padding-top:60px;padding-bottom:40px}
   .intro h1{font-size:clamp(60px,15vw,83px)}

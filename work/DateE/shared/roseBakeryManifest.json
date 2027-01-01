@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "rose_bakery",
+  "name": "Rose Bakery",
+  "origin": { "x": -14.5, "z": -16.0 },
+  "yaw": -0.22,
+  "localBounds": { "minX": -5.25, "maxX": 5.25, "frontZ": 4.18, "backZ": -5.25 },
+  "dimensions": {
+    "width": 10.5,
+    "depth": 9.43,
+    "groundY": 0.225,
+    "upperY": 4.18,
+    "ceilingH": 3.80,
+    "upperCeilY": 7.22
+  },
+  "innerWalls": {
+    "westX": -4.77,
+    "eastX": 4.77,
+    "northZ": -4.81,
+    "southZ": 3.96
+  },
+  "doorway": { "minX": -1.24, "maxX": 1.24 },
+  "doors": [
+    { "id": "RoseBakery_L", "hingeX": -1.24, "hingeZ": 4.18, "leafWidth": 1.18, "swingDir": 1, "openAngle": 1.68, "triggerRadius": 3.6 },
+    { "id": "RoseBakery_R", "hingeX": 1.24, "hingeZ": 4.18, "leafWidth": 1.18, "swingDir": -1, "openAngle": 1.68, "triggerRadius": 3.6 }
+  ],
+  "player": { "radius": 0.28, "wallClear": 0.34 },
+  "stair": {
+    "minX": 3.55,
+    "maxX": 4.65,
+    "startZ": 0.60,
+    "endZ": -3.80,
+    "railX": 3.45,
+    "lowUnderMinZ": -2.60,
+    "steps": 16
+  },
+  "exteriorProps": [
+    { "id": "UrnL", "x": -4.95, "z": 4.64, "w": 0.46, "d": 0.46 },
+    { "id": "UrnR", "x": 4.95, "z": 4.64, "w": 0.46, "d": 0.46 },
+    { "id": "Chalkboard", "x": -1.96, "z": 4.74, "w": 0.66, "d": 0.48 },
+    { "id": "BaguetteCrate", "x": 3.30, "z": 4.62, "w": 0.94, "d": 0.42 }
+  ],
+  "groundFixtures": [
+    { "id": "Counter", "kind": "counter", "x": -1.45, "z": 0.25, "w": 4.80, "d": 1.10 },
+    { "id": "BistroL", "kind": "bistro", "x": -3.28, "z": 3.16, "w": 1.56, "d": 0.88 },
+    { "id": "BistroR", "kind": "bistro", "x": 3.28, "z": 3.16, "w": 1.56, "d": 0.88 },
+    { "id": "BoothTable", "kind": "booth", "x": -3.35, "z": -2.55, "w": 1.90, "d": 1.65 },
+    { "id": "HearthOven", "kind": "oven", "x": -0.30, "z": -4.15, "w": 2.80, "d": 1.18 },
+    { "id": "BreadRack", "kind": "shelf", "x": 2.20, "z": -4.25, "w": 1.48, "d": 0.62 },
+    { "id": "OliveTree", "kind": "plant", "x": -4.12, "z": -4.20, "w": 0.64, "d": 0.64 }
+  ],
+  "upperFixtures": [
+    { "id": "USalonL", "kind": "table", "x": -2.90, "z": 2.15, "w": 1.56, "d": 1.56 },
+    { "id": "USalonC", "kind": "table", "x": 0.15, "z": 2.15, "w": 1.56, "d": 0.88 },
+    { "id": "USalonR", "kind": "table", "x": 3.00, "z": 2.15, "w": 1.56, "d": 0.88 },
+    { "id": "USofa", "kind": "sofa", "x": -2.20, "z": -3.85, "w": 2.20, "d": 0.90 },
+    { "id": "UCoffee", "kind": "table", "x": -2.20, "z": -2.55, "w": 1.30, "d": 0.72 },
+    { "id": "UTableRear", "kind": "table", "x": 1.15, "z": -2.20, "w": 1.56, "d": 1.56 }
+  ]
+}

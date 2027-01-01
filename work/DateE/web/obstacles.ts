@@ -6,10 +6,12 @@ import {Euler,Mesh,Quaternion} from 'three'
 import type {Block} from '../shared/streets'
 
 // Use the same sliding footprint test as the rest of DateE, including rotated buildings.
-// Exterior plaza & building blocks only — building interior walls, stairs, and both floors
-// are enforced by resolveWorldMove() via shared/worldManifest.ts (no double-blocking!).
-const isCafeInteriorCollider = (name: string) =>
-  /^COL_BC_(Wall|Counter|Table_|WinTable|Sofa|Nook|Console|Plant)/.test(name)
+// Exterior plaza & building blocks only — walkable building interior walls, doors, stairs,
+// and floors are enforced by resolveWorldMove() via shared/worldManifest.ts (no double-blocking!).
+const isManifestBuildingCollider = (name: string) =>
+  /^COL_BC_(Wall|Counter|Table_|WinTable|Sofa|Nook|Console|Plant)/.test(name) ||
+  name === 'COL_D01_Bakery_Euro' ||
+  name === 'COL_D01_Bookstore_Cafe'
 
 export function useCentralBlocks(): Block[] {
   const {scene}=useLoader(CityLoader,collisionFile)
@@ -17,7 +19,7 @@ export function useCentralBlocks(): Block[] {
     const blocks:Block[]=[]
     scene.updateMatrixWorld()
     scene.traverse(o=>{
-      if(!(o instanceof Mesh)||!o.name.startsWith('COL_')||isCafeInteriorCollider(o.name))return
+      if(!(o instanceof Mesh)||!o.name.startsWith('COL_')||isManifestBuildingCollider(o.name))return
       o.geometry.computeBoundingBox()
       const {min,max}=o.geometry.boundingBox!
       const center=o.localToWorld(min.clone().lerp(max,.5))

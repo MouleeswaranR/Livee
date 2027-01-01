@@ -119,23 +119,307 @@ def build_d03_entertainment():
     return _finish_district("d03_entertainment", "Entertainment District", "public", (-42, -74, 34), (0, 6, 12), "sunset")
 
 
-def build_d04_nature():
+def _crag_bmesh(bm, cx, cy, z_base, rx, ry, h, u_segs, v_segs, seed, flat_top=0.0):
+    import bmesh
+    from mathutils import Matrix
+    tmp = bmesh.new()
+    bmesh.ops.create_uvsphere(tmp, u_segments=u_segs, v_segments=v_segs, radius=1.0)
+    ph1, ph2 = seed * 1.73, seed * 2.91
+    for v in tmp.verts:
+        vx, vy, vz = v.co.x, v.co.y, max(-0.15, v.co.z)
+        strata = 0.11 * math.sin(vz * 7.2 + ph1) + 0.06 * math.cos(vz * 12.5 + ph2)
+        ridge = 0.17 * math.sin(vx * 3.0 + vy * 2.5 + ph1) * math.cos(vy * 3.4 - vz * 2.1 + ph2)
+        chip = 0.08 * math.sin(vx * 6.0 - vy * 5.2 + seed)
+        rm = 1.0 + strata + ridge + chip
+        nz = (vz + 0.15) / 1.15
+        if flat_top > 0.0 and nz > 1.0 - flat_top:
+            nz = (1.0 - flat_top) + (nz - (1.0 - flat_top)) * 0.24
+        nz += 0.08 * math.sin(vx * 1.8 + vy * 1.7 + ph2) * nz
+        v.co = (vx * rx * rm, vy * ry * rm, max(0.0, nz * h))
+    bmesh.ops.transform(tmp, matrix=Matrix.Translation((cx, cy, z_base)), verts=tmp.verts[:])
+    me = bpy.data.meshes.new("_crag_tmp")
+    tmp.to_mesh(me); tmp.free()
+    bm.from_mesh(me); bpy.data.meshes.remove(me)
+
+
+def _waterfall_ribbon_bmesh(bm, cx, width, y_top, z_top, y_mid, z_mid, y_bot, z_bot, segs_u=16, segs_v=24):
+    """Curved 2-stage waterfall chute flowing south (-Y in Blender = +Z in Three.js)."""
+    uv_layer = bm.loops.layers.uv.verify()
+    grid = []
+    for iv in range(segs_v + 1):
+        t = iv / segs_v
+        if t < 0.45:
+            u = t / 0.45
+            y = y_top + (y_mid - y_top) * u - 0.35 * math.sin(math.pi * u)
+            z = z_top + (z_mid - z_top) * (u * u)
+            hw = width * (0.44 + 0.08 * u)
+        else:
+            u = (t - 0.45) / 0.55
+            y = y_mid + (y_bot - y_mid) * u - 0.52 * math.sin(math.pi * u)
+            z = z_mid + (z_bot - z_mid) * (u * u)
+            hw = width * (0.52 + 0.16 * u)
+        row = []
+        for iu in range(segs_u + 1):
+            tu = iu / segs_u
+            lx = cx - hw + tu * hw * 2.0
+            rip = 0.08 * math.sin(tu * math.pi * 5.0) * math.sin(math.pi * t)
+            row.append(bm.verts.new((lx, y - rip, z)))
+        grid.append(row)
+    for iv in range(segs_v):
+        for iu in range(segs_u):
+            f = bm.faces.new((grid[iv][iu], grid[iv][iu + 1], grid[iv + 1][iu + 1], grid[iv + 1][iu]))
+            for lp, uv in zip(f.loops, [
+                (iu / segs_u, iv / segs_v),
+                ((iu + 1) / segs_u, iv / segs_v),
+                ((iu + 1) / segs_u, (iv + 1) / segs_v),
+                (iu / segs_u, (iv + 1) / segs_v),
+            ]):
+                lp[uv_layer].uv = uv
+
+
+def _ferns_bmesh(bm, cx, cy, z_base, n_blades, radius, width, seed):
+    from mathutils import Euler, Vector
+    rng = random.Random(seed)
+    origin = Vector((cx, cy, z_base))
+    for i in range(n_blades):
+        ang = (2.0 * math.pi * i / n_blades) + rng.uniform(-0.22, 0.22)
+        pitch = rng.uniform(-0.12, 0.62)
+        ln = radius * rng.uniform(0.76, 1.18)
+        rot = Euler((pitch, 0.0, ang), "XYZ").to_matrix()
+        v0 = bm.verts.new(origin + Vector((rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2), rng.uniform(-0.08, 0.12))))
+        v1 = bm.verts.new(origin + rot @ Vector((-width * 0.5, ln * 0.45, ln * 0.14)))
+        v2 = bm.verts.new(origin + rot @ Vector((0.0, ln * 0.5, 0.0)))
+        v3 = bm.verts.new(origin + rot @ Vector((width * 0.5, ln * 0.45, ln * 0.14)))
+        v4 = bm.verts.new(origin + rot @ Vector((0.0, ln, -ln * 0.11)))
+        bm.faces.new((v0, v2, v1)); bm.faces.new((v0, v3, v2))
+        bm.faces.new((v2, v4, v1)); bm.faces.new((v2, v3, v4))
+
+
+def _is_in_d04_pond(x: float, y: float) -> bool:
+    main = math.hypot(x, y + 4.0) < 17.8
+    cove = ((x / 8.0) ** 2 + ((y - 14.0) / 6.3) ** 2) < 1.0
+    return main or cove
+
+
+def _finish_bmesh(name, bm, mat, col, smooth=False):
+    import bmesh
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    uv_layer = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        if any(abs(lp[uv_layer].uv.x) > 1e-5 or abs(lp[uv_layer].uv.y) > 1e-5 for lp in f.loops):
+            continue
+        n = f.normal
+        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        for lp in f.loops:
+            co = lp.vert.co
+            if az >= ax and az >= ay: lp[uv_layer].uv = (co.x * 0.15, co.y * 0.15)
+            elif ax >= ay: lp[uv_layer].uv = (co.y * 0.15, co.z * 0.15)
+            else: lp[uv_layer].uv = (co.x * 0.15, co.z * 0.15)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me); bm.free()
+    for poly in me.polygons: poly.use_smooth = smooth
+    obj = bpy.data.objects.new(name, me)
+    obj.data.materials.append(mat)
+    col.objects.link(obj)
+    return obj
+
+
+def _make_local_mat(name, rgba, rough=0.5, metal=0.0, alpha=1.0, emit=None, emit_str=0.0):
+    mat = bpy.data.materials.get(name)
+    if mat: return mat
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = rgba
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    if alpha < 0.999: bsdf.inputs["Alpha"].default_value = alpha
+    if emit is not None and emit_str > 0:
+        bsdf.inputs["Emission Color"].default_value = emit
+        bsdf.inputs["Emission Strength"].default_value = emit_str
+    return mat
+
+
+def build_d04_nature(skip_preview: bool = False):
+    import bmesh
     reset_scene(); build_core_library()
     col = get_collection("D04_Nature")
-    make_box("D04_Ground", size=(140, 140, 0.6), location=(0, 0, -0.3), mat=get_mat("grass_lush"), col=col)
-    make_cylinder("D04_Lake", radius=18, height=0.2, segments=24, location=(0, -4, 0.02), mat=get_mat("water_river"), col=col)
-    make_rock_cluster("D04_WaterfallCliff", location=(0, 28, 0), scale=6.5, mossy=True, seed=41, col=col)
-    make_box("D04_Waterfall", size=(6.5, 1.2, 11.5), location=(0, 22, 5.5), mat=get_mat("water_fountain"), col=col)
-    make_box("D04_WoodBridge", size=(14, 3.2, 0.4), location=(0, -18, 0.8), bevel=0.1, mat=get_mat("wood_teak"), col=col)
+
+    m_grass = get_mat("grass_lush")
+    m_stone = get_mat("stone_limestone")
+    m_moss = get_mat("rock_mossy")
+    m_cliff = get_mat("rock_cliff")
+    m_wet = _make_local_mat("DE_rock_wet", (0.19, 0.21, 0.20, 1.0), rough=0.26, metal=0.06)
+    m_lake = get_mat("water_river")
+    m_fall = get_mat("water_fountain")
+    m_foam = get_mat("water_foam")
+    m_fern = get_mat("foliage_oak_a")
+    m_lotus = get_mat("sakura_light")
+    m_wood = get_mat("wood_teak")
+
+    # 1. Carved-basin ground (140x140 grid skipping cells inside main pond + northern plunge cove!)
+    g_bm = bmesh.new()
+    step = 1.25
+    nx = int(140 / step)
+    for ix in range(nx):
+        x0 = -70.0 + ix * step; x1 = x0 + step
+        mx = 0.5 * (x0 + x1)
+        for iy in range(nx):
+            y0 = -70.0 + iy * step; y1 = y0 + step
+            my = 0.5 * (y0 + y1)
+            if _is_in_d04_pond(mx, my):
+                continue
+            v0 = g_bm.verts.new((x0, y0, 0.0))
+            v1 = g_bm.verts.new((x1, y0, 0.0))
+            v2 = g_bm.verts.new((x1, y1, 0.0))
+            v3 = g_bm.verts.new((x0, y1, 0.0))
+            g_bm.faces.new((v0, v1, v2, v3))
+    _finish_bmesh("D04_Ground", g_bm, m_grass, col)
+
+    # 2. Recessed stone basin floor + 78 submerged river stones visible through translucent water!
+    make_box("D04_PondBed", size=(44.0, 48.0, 0.4), location=(0, 2.0, -1.05), mat=m_stone, col=col)
     rng = random.Random(404)
+    pebble_bm = bmesh.new()
+    for i in range(78):
+        px = rng.uniform(-16.5, 16.5)
+        py = rng.uniform(-20.0, 17.5)
+        if not _is_in_d04_pond(px, py):
+            continue
+        _crag_bmesh(pebble_bm, px, py, -0.88, rng.uniform(0.55, 1.45), rng.uniform(0.45, 1.25), rng.uniform(0.28, 0.58), 8, 5, 600 + i, flat_top=0.35)
+    _finish_bmesh("D04_SubmergedRocks", pebble_bm, m_wet, col)
+
+    # 3. Pond water surface (main circular lake r=18.5 + northern plunge cove right beneath the waterfall!)
+    w_bm = bmesh.new()
+    bmesh.ops.create_cone(w_bm, cap_ends=True, segments=56, radius1=18.55, radius2=18.55, depth=0.14)
+    for v in w_bm.verts:
+        v.co.y -= 4.0
+        v.co.z += 0.03
+    cove_tmp = bmesh.new()
+    bmesh.ops.create_cone(cove_tmp, cap_ends=True, segments=32, radius1=1.0, radius2=1.0, depth=0.14)
+    for v in cove_tmp.verts:
+        v.co.x *= 8.6
+        v.co.y = v.co.y * 6.7 + 14.0
+        v.co.z += 0.03
+    me_c = bpy.data.meshes.new("_cove_tmp"); cove_tmp.to_mesh(me_c); cove_tmp.free()
+    w_bm.from_mesh(me_c); bpy.data.meshes.remove(me_c)
+    _finish_bmesh("D04_Lake", w_bm, m_lake, col, smooth=True)
+
+    # 4. Sculpted 3-tier mossy waterfall cliff amphitheater (Blender x=0, y=26 -> 15, height 10.6 m!)
+    wet_bm = bmesh.new()
+    moss_bm = bmesh.new()
+    fern_bm = bmesh.new()
+    cliff_specs = [
+        # Stratified amphitheater headwall & stepped flanking buttresses
+        (0.0, 24.4, -0.5, 6.4, 3.6, 11.4, wet_bm, 101, 0.28),
+        (-5.6, 22.8, -0.5, 4.0, 3.2, 9.6, wet_bm, 102, 0.20),
+        (5.8, 22.5, -0.5, 4.2, 3.0, 9.0, wet_bm, 103, 0.20),
+        (-8.6, 19.8, -0.4, 3.4, 2.8, 6.4, wet_bm, 104, 0.22),
+        (8.8, 19.5, -0.4, 3.5, 2.7, 5.8, wet_bm, 105, 0.22),
+        # Middle rock cascade shelf & exposed splitting boulder!
+        (0.0, 19.5, -0.5, 4.8, 2.6, 5.6, wet_bm, 106, 0.42),
+        (0.32, 16.9, -0.6, 1.38, 1.22, 5.65, wet_bm, 107, 0.14),
+        (0.32, 16.9, 4.15, 1.02, 0.88, 1.15, moss_bm, 108, 0.18),
+        # Lower cove shoreline boulders hugging plunge pool
+        (-6.2, 16.5, -0.5, 2.6, 2.2, 3.4, wet_bm, 109, 0.24),
+        (6.4, 16.2, -0.5, 2.5, 2.1, 3.1, wet_bm, 110, 0.24),
+        (-4.5, 14.2, -0.6, 1.8, 1.5, 1.9, moss_bm, 111, 0.28),
+        (4.7, 14.0, -0.6, 1.8, 1.4, 1.8, moss_bm, 112, 0.28),
+        # Mossy crest cushions framing spring throat organically
+        (-3.6, 23.8, 7.6, 3.1, 2.3, 3.1, moss_bm, 113, 0.20),
+        (3.8, 23.6, 7.3, 3.0, 2.2, 3.0, moss_bm, 114, 0.20),
+        (-0.2, 25.0, 8.8, 3.6, 2.1, 2.6, moss_bm, 115, 0.22),
+        (-6.4, 21.8, 5.4, 2.65, 2.1, 2.4, moss_bm, 116, 0.16),
+        (6.6, 21.5, 5.1, 2.55, 2.0, 2.3, moss_bm, 117, 0.16),
+    ]
+    for cx, cy, zb, rx, ry, hh, target_bm, sd, flat in cliff_specs:
+        _crag_bmesh(target_bm, cx, cy, zb, rx, ry, hh, 12, 8, sd, flat_top=flat)
+    # Lush perimeter pond shoreline boulders (keeping south bridge entry clear!)
+    for i in range(30):
+        ang = 2.0 * math.pi * i / 30.0
+        bx = math.cos(ang) * 18.2
+        by = -4.0 + math.sin(ang) * 18.2
+        if by > 10.5 and abs(bx) < 8.0: continue  # open cove mouth
+        if by < -15.5 and abs(bx) < 9.5: continue  # open wooden bridge approach
+        target_bm = moss_bm if i % 3 == 0 else wet_bm
+        _crag_bmesh(target_bm, bx, by, -0.35, rng.uniform(1.0, 2.2), rng.uniform(0.9, 1.8), rng.uniform(0.75, 1.65), 9, 5, 700 + i, flat_top=0.28)
+    _finish_bmesh("D04_WaterfallCliff", wet_bm, m_wet, col)
+    _finish_bmesh("D04_CliffMoss", moss_bm, m_moss, col)
+
+    # Crevice ferns & foliage framing the waterfall tiers
+    for fi, (fx, fy, fz, rad) in enumerate([
+        (-5.0, 21.2, 7.6, 1.85), (5.2, 21.0, 7.2, 1.8),
+        (0.32, 16.8, 5.38, 1.45), (-5.8, 17.8, 3.8, 1.6), (6.0, 17.5, 3.5, 1.55),
+        (-3.4, 22.8, 10.2, 1.9), (3.6, 22.6, 9.9, 1.85),
+        (-7.6, 18.5, 4.9, 1.65), (7.8, 18.2, 4.6, 1.6),
+    ]):
+        _ferns_bmesh(fern_bm, fx, fy, fz, 16, rad, rad * 0.34, 1200 + fi)
+    _finish_bmesh("D04_WaterfallFerns", fern_bm, m_fern, col)
+
+    # 5. Twin sculpted curved waterfall ribbons + upper spring pool + organic plunge foam collar!
+    fall_bm = bmesh.new()
+    _crag_bmesh(fall_bm, 0.0, 21.8, 9.15, 3.4, 2.2, 0.52, 14, 4, 1299, flat_top=0.86)
+    _waterfall_ribbon_bmesh(fall_bm, -1.75, 3.1, 21.1, 9.6, 18.1, 5.0, 14.8, 0.08, segs_u=16, segs_v=26)
+    _waterfall_ribbon_bmesh(fall_bm, 2.05, 2.1, 20.8, 9.2, 17.9, 4.7, 14.9, 0.08, segs_u=12, segs_v=26)
+    _finish_bmesh("D04_Waterfall", fall_bm, m_fall, col, smooth=True)
+
+    foam_bm = bmesh.new()
+    for fi, (fx, fy, rx, ry) in enumerate([
+        (-1.75, 14.6, 2.55, 1.85),
+        (2.05, 14.7, 1.95, 1.50),
+        (0.15, 14.0, 2.35, 1.35),
+        (-2.85, 15.2, 1.55, 1.15),
+    ]):
+        _crag_bmesh(foam_bm, fx, fy, 0.10, rx, ry, 0.08, 12, 4, 1300 + fi, flat_top=0.82)
+    _finish_bmesh("D04_WaterfallFoam", foam_bm, m_foam, col, smooth=True)
+
+    # 6. Floating lily pads + lotus blooms in the quiet south/east/west shallows
+    lily_bm = bmesh.new()
+    lotus_bm = bmesh.new()
+    for i in range(22):
+        ang = rng.uniform(0, 2.0 * math.pi)
+        r = rng.uniform(5.5, 15.2)
+        lx, ly = math.cos(ang) * r, -4.0 + math.sin(ang) * r
+        if ly > 9.0 and abs(lx) < 7.0: continue
+        if ly < -14.8 and abs(lx) < 8.5: continue
+        rad = rng.uniform(0.52, 0.96)
+        bmesh.ops.create_cone(lily_bm, cap_ends=True, segments=12, radius1=rad, radius2=rad, depth=0.04,
+                              matrix=__import__("mathutils").Matrix.Translation((lx, ly, 0.12)))
+        if i % 3 == 0:
+            _ferns_bmesh(lotus_bm, lx, ly, 0.145, 7, rad * 0.48, rad * 0.22, 1500 + i)
+    _finish_bmesh("D04_LilyPads", lily_bm, m_fern, col)
+    _finish_bmesh("D04_LotusBlooms", lotus_bm, m_lotus, col)
+
+    # 7. Wooden bridge with teak handrail posts + beams overlooking the lake & waterfall
+    make_box("D04_WoodBridge", size=(14, 3.2, 0.4), location=(0, -18, 0.8), bevel=0.1, mat=m_wood, col=col)
+    for px in (-6.5, -3.2, 0.0, 3.2, 6.5):
+        for py in (-19.45, -16.55):
+            make_box(f"D04_BrPost_{px}_{py}", size=(0.18, 0.18, 1.05), location=(px, py, 1.48), mat=m_wood, col=col)
+    for py in (-19.45, -16.55):
+        make_box(f"D04_BrRail_{py}", size=(13.2, 0.14, 0.10), location=(0, py, 1.98), mat=m_wood, col=col)
+
     for i in range(28):
         ang = rng.uniform(0, 2 * math.pi)
-        r = rng.uniform(22, 55)
+        r = rng.uniform(24, 55)
+        tx, ty = math.cos(ang) * r, math.sin(ang) * r
+        if ty > 13.0 and abs(tx) < 12.5: continue  # keep waterfall sightline & amphitheater clear
         sp = "bamboo" if math.cos(ang) > 0.35 else ("sakura" if math.sin(ang) > 0.2 else rng.choice(["oak", "autumn", "pine"]))
-        make_tree(f"D04_T{i}", species=sp, location=(math.cos(ang) * r, math.sin(ang) * r, 0),
+        make_tree(f"D04_T{i}", species=sp, location=(tx, ty, 0),
                   height=rng.uniform(5.0, 9.0), seed=400 + i, col=col, lod=1)
     make_building("D04_ForestCabin", style="cafe_forest", width=9, depth=7, floors=1, location=(-28, 12, 0), seed=420, col=col)
     make_bench("D04_ScenicBench", location=(-10, -24, 0), col=col)
+    if skip_preview:
+        save_blend(os.path.join(REPO, "assets", "blender", "districts", "d04_nature.blend"))
+        cols = [c for c in bpy.data.collections if c.name not in ("Lighting", "Cameras")]
+        targets = [
+            os.path.join(REPO, "web", "public", "models", "districts", "d04_nature.glb"),
+            r"C:\Users\ffmou\Desktop\plans\DateE-Desktop\work\DateE\web\public\models\districts\d04_nature.glb",
+        ]
+        info = export_glb(targets[0], collections=cols, merge_by_material=True)
+        with open(targets[0], "rb") as src: raw = src.read()
+        for t in targets[1:]:
+            with open(t, "wb") as dst: dst.write(raw)
+        print(f"BUILT d04_nature (no preview) | tris={count_tris()} | bytes={info['bytes']}")
+        return {"bytes": info["bytes"], "triangles": count_tris()}
     return _finish_district("d04_nature", "Nature District", "public", (-36, -64, 28), (0, 6, 4), "day")
 
 

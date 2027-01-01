@@ -11,7 +11,7 @@ Verify which path and branch you are in before editing, staging, committing, or 
 
 Before developing any Ultra graphics version in the desktop checkout (`desktop-02`), check the web version's Full graphics implementation under `C:\Users\ffmou\Desktop\plans\DateE\work` first. If a Full graphics version already exists there, use it as the baseline in `C:\Users\ffmou\Desktop\plans\DateE-Desktop` and then build the Ultra graphics version on top of it (keeping this web checkout at Full and Low graphics only).
 
-Use Blender MCP for creating or updating 3D models if required (if the Blender MCP server on port 9876 is unavailable, fall back to headless Blender CLI).
+Use Blender MCP or headless Blender Python (`bpy`)—or both together—by selecting whichever gives the better output for 3D models: use live Blender MCP (port 9876) for visual inspection, sculpted hero detailing, and iterative material/lighting refinement, and use `bpy` scripts for reproducible procedural builds, multi-tier LODs, optimization, and automated exports (if Blender MCP on port 9876 is unavailable, fall back to headless Blender CLI).
 
 ## Build one iteration at a time
 

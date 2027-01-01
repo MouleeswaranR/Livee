@@ -12,7 +12,7 @@ export const daylight = {
     reflection:.55, glow:.09
   },
   Dusk: {
-    direction:[-34,24,19], key:'#ffd29a', power:2.45, fill:'#fff1e5', ground:'#99728b', ambient:1.02,
+    direction:[-34,24,19], key:'#ffd29a', power:2.45, fill:'#fff3ea', ground:'#8f7c78', ambient:0.90,
     horizon:'#ffd9b4', mid:'#f6aa90', zenith:'#a696c6', cloud:'#ffecd0', shade:'#df9fa4',
     reflection:.46, glow:.36
   },
