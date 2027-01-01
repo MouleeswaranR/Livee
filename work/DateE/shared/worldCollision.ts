@@ -2,6 +2,7 @@ import { props, streetTrees } from './scenery.ts'
 import type { Point } from './scene.ts'
 import {
   BUILDING_MANIFESTS, buildDistrictSurfaces, buildDistrictWaterHazards,
+  localToWorldXZ, worldToLocalXZ,
   type BuildingManifest, type DistrictTuple, type SurfaceRegion, type WaterHazard,
 } from './worldManifest.ts'
 
@@ -23,11 +24,16 @@ export type WorldVolume = {
   geomInset?: number
   /** When true, only blocks players whose feet are at or above minY (e.g., elevated stair handrails). */
   feetAboveMinY?: boolean
+  originX?: number
+  originZ?: number
   enterFromSouth?: { minX: number; maxX: number; zThreshold: number }
 }
 
 export type WorldVoid = {
   id: string
+  originX?: number
+  originZ?: number
+  yaw?: number
   minX: number
   maxX: number
   minZ: number
@@ -39,6 +45,9 @@ export type WorldVoid = {
 
 export type WorldInterior = {
   id: string
+  originX: number
+  originZ: number
+  yaw: number
   minX: number
   maxX: number
   minZ: number
@@ -50,6 +59,10 @@ export type WorldInterior = {
 
 export type BuildingElevation = {
   id: string
+  name: string
+  originX: number
+  originZ: number
+  yaw: number
   minX: number
   maxX: number
   minZ: number
@@ -101,100 +114,122 @@ function registerBuilding(
   interiors: WorldInterior[],
   buildings: BuildingElevation[],
 ) {
-  const minX = b.origin.x - b.dimensions.width / 2
-  const maxX = b.origin.x + b.dimensions.width / 2
-  const frontZ = b.origin.z
-  const backZ = b.origin.z - b.dimensions.depth
+  const yaw = b.yaw ?? 0
+  const useLocal = Boolean(b.localBounds || yaw)
+  const ox = useLocal ? b.origin.x : 0
+  const oz = useLocal ? b.origin.z : 0
+  const minX = b.localBounds ? b.localBounds.minX : b.origin.x - b.dimensions.width / 2
+  const maxX = b.localBounds ? b.localBounds.maxX : b.origin.x + b.dimensions.width / 2
+  const frontZ = b.localBounds ? b.localBounds.frontZ : b.origin.z
+  const backZ = b.localBounds ? b.localBounds.backZ : b.origin.z - b.dimensions.depth
   const cx = (minX + maxX) / 2
   const cz = (frontZ + backZ) / 2
+  const depth = frontZ - backZ
   const gY = b.dimensions.groundY
   const uY = b.dimensions.upperY
   const ceilY = b.dimensions.upperCeilY
   const wallT = 0.24
   const wallClearExtra = Math.max(0, b.player.wallClear - b.player.radius)
+  const place = (v: WorldVolume) => {
+    if (!useLocal) { push(v); return }
+    const w = localToWorldXZ(v.x, v.z, ox, oz, yaw)
+    push({ ...v, x: w.x, z: w.z, yaw, originX: ox, originZ: oz })
+  }
 
   // Exterior perimeter walls + doorway gap + upper front wall
-  push({ id: `${b.id}.wall.west`, x: b.innerWalls.westX - wallT / 2 + wallClearExtra, z: cz, w: wallT, d: b.dimensions.depth + 0.4, minY: 0, maxY: ceilY + 0.5, kind: 'wall', blockPlayer: true, blockCamera: true, geomInset: wallClearExtra })
-  push({ id: `${b.id}.wall.east`, x: b.innerWalls.eastX + wallT / 2 - wallClearExtra, z: cz, w: wallT, d: b.dimensions.depth + 0.4, minY: 0, maxY: ceilY + 0.5, kind: 'wall', blockPlayer: true, blockCamera: true, geomInset: wallClearExtra })
-  push({ id: `${b.id}.wall.north`, x: cx, z: b.innerWalls.northZ - wallT / 2 + wallClearExtra, w: b.dimensions.width + 0.4, d: wallT, minY: 0, maxY: ceilY + 0.5, kind: 'wall', blockPlayer: true, blockCamera: true, geomInset: wallClearExtra })
+  place({ id: `${b.id}.wall.west`, x: b.innerWalls.westX - wallT / 2 + wallClearExtra, z: cz, w: wallT, d: depth + 0.4, minY: 0, maxY: ceilY + 0.5, kind: 'wall', blockPlayer: true, blockCamera: true, geomInset: wallClearExtra })
+  place({ id: `${b.id}.wall.east`, x: b.innerWalls.eastX + wallT / 2 - wallClearExtra, z: cz, w: wallT, d: depth + 0.4, minY: 0, maxY: ceilY + 0.5, kind: 'wall', blockPlayer: true, blockCamera: true, geomInset: wallClearExtra })
+  place({ id: `${b.id}.wall.north`, x: cx, z: b.innerWalls.northZ - wallT / 2 + wallClearExtra, w: b.dimensions.width + 0.4, d: wallT, minY: 0, maxY: ceilY + 0.5, kind: 'wall', blockPlayer: true, blockCamera: true, geomInset: wallClearExtra })
   const frontWestW = b.doorway.minX - (minX - 0.35)
   const frontEastW = (maxX + 0.35) - b.doorway.maxX
-  push({ id: `${b.id}.front.west`, x: (minX - 0.35) + frontWestW / 2, z: frontZ, w: frontWestW, d: 0.42, minY: 0, maxY: ceilY + 0.5, kind: 'wall', blockPlayer: true, blockCamera: true })
-  push({ id: `${b.id}.front.east`, x: b.doorway.maxX + frontEastW / 2, z: frontZ, w: frontEastW, d: 0.42, minY: 0, maxY: ceilY + 0.5, kind: 'wall', blockPlayer: true, blockCamera: true })
-  push({ id: `${b.id}.front.upper`, x: cx, z: b.innerWalls.southZ + wallT / 2 - wallClearExtra, w: b.dimensions.width + 0.4, d: wallT, minY: 2.8, maxY: ceilY + 0.5, kind: 'wall', blockPlayer: true, blockCamera: true, geomInset: wallClearExtra })
+  place({ id: `${b.id}.front.west`, x: (minX - 0.35) + frontWestW / 2, z: frontZ, w: frontWestW, d: 0.42, minY: 0, maxY: ceilY + 0.5, kind: 'wall', blockPlayer: true, blockCamera: true })
+  place({ id: `${b.id}.front.east`, x: b.doorway.maxX + frontEastW / 2, z: frontZ, w: frontEastW, d: 0.42, minY: 0, maxY: ceilY + 0.5, kind: 'wall', blockPlayer: true, blockCamera: true })
+  place({ id: `${b.id}.front.upper`, x: cx, z: b.innerWalls.southZ + wallT / 2 - wallClearExtra, w: b.dimensions.width + 0.4, d: wallT, minY: 2.8, maxY: ceilY + 0.5, kind: 'wall', blockPlayer: true, blockCamera: true, geomInset: wallClearExtra })
+
+  b.extraSolids?.forEach(es => {
+    place({ id: `${b.id}.solid.${es.id}`, x: es.x, z: es.z, w: es.w, d: es.d, minY: 0, maxY: es.maxY, kind: 'wall', blockPlayer: true, blockCamera: true })
+  })
 
   // Facade overhangs & window boxes (purely from manifest!)
   if (b.facade?.awning) {
     const aw = b.facade.awning
-    push({ id: `${b.id}.awning`, x: cx, z: aw.z, w: aw.w, d: aw.d, minY: aw.minY, maxY: aw.maxY, kind: 'awning', blockPlayer: false, blockCamera: true })
+    place({ id: `${b.id}.awning`, x: cx, z: aw.z, w: aw.w, d: aw.d, minY: aw.minY, maxY: aw.maxY, kind: 'awning', blockPlayer: false, blockCamera: true })
   }
   b.facade?.windowBoxes?.forEach((wb, i) => {
-    push({ id: `${b.id}.winbox.${i}`, x: wb.x, z: wb.z, w: wb.w, d: wb.d, minY: 0, maxY: wb.maxY, kind: 'wall', blockPlayer: true, blockCamera: true })
+    place({ id: `${b.id}.winbox.${i}`, x: wb.x, z: wb.z, w: wb.w, d: wb.d, minY: 0, maxY: wb.maxY, kind: 'wall', blockPlayer: true, blockCamera: true })
   })
   b.exteriorProps?.forEach(ep => {
-    push({ id: `${b.id}.ext.${ep.id}`, x: ep.x, z: ep.z, w: ep.w, d: ep.d, minY: 0, maxY: 1.5, kind: 'prop', blockPlayer: true, blockCamera: false })
+    place({ id: `${b.id}.ext.${ep.id}`, x: ep.x, z: ep.z, w: ep.w, d: ep.d, minY: 0, maxY: 1.5, kind: 'prop', blockPlayer: true, blockCamera: false })
   })
 
   // Interior setups, counters, and fixtures on both floors
   const setupSize = (seats: number) => ({ w: 1.48, d: seats === 4 ? 1.48 : 1.10 })
   for (const s of b.groundSetups ?? []) {
     const sz = setupSize(s.seats)
-    push({ id: `${b.id}.g.${s.id}`, x: s.x, z: s.z, w: sz.w, d: sz.d, minY: 0, maxY: gY + 1.2, kind: 'prop', blockPlayer: true, blockCamera: false })
+    place({ id: `${b.id}.g.${s.id}`, x: s.x, z: s.z, w: sz.w, d: sz.d, minY: 0, maxY: gY + 1.2, kind: 'prop', blockPlayer: true, blockCamera: false })
   }
   if (b.bar) {
-    push({ id: `${b.id}.bar`, x: b.bar.x, z: b.bar.z, w: b.bar.w, d: b.bar.d, minY: 0, maxY: gY + 1.8, kind: 'prop', blockPlayer: true, blockCamera: true })
+    place({ id: `${b.id}.bar`, x: b.bar.x, z: b.bar.z, w: b.bar.w, d: b.bar.d, minY: 0, maxY: gY + 1.8, kind: 'prop', blockPlayer: true, blockCamera: true })
   }
   for (const fx of b.groundFixtures ?? []) {
-    push({ id: `${b.id}.gfx.${fx.id}`, x: fx.x, z: fx.z, w: fx.w, d: fx.d, minY: 0, maxY: gY + 1.2, kind: 'prop', blockPlayer: true, blockCamera: false })
+    place({ id: `${b.id}.gfx.${fx.id}`, x: fx.x, z: fx.z, w: fx.w, d: fx.d, minY: 0, maxY: gY + 1.2, kind: 'prop', blockPlayer: true, blockCamera: false })
   }
 
-  // Staircase solid underside, west handrail, and upper stairwell void gate
+  // Staircase solid underside, manifest handrail and upper stairwell void gate
   if (b.stair) {
     const st = b.stair
     const stairW = st.maxX - st.minX
     const stairLowD = (st.startZ - 0.22) - st.lowUnderMinZ
-    push({
+    place({
       id: `${b.id}.stair.underside`,
       x: (st.minX + st.maxX) / 2,
       z: (st.startZ - 0.22 + st.lowUnderMinZ) / 2,
       w: stairW, d: stairLowD,
       minY: 0, maxY: gY + 0.18, kind: 'rail',
       blockPlayer: true, blockCamera: false,
-      enterFromSouth: { minX: st.minX + 0.12, maxX: b.innerWalls.eastX - b.player.wallClear, zThreshold: st.startZ - 0.22 },
+      enterFromSouth: { minX: st.minX + 0.12, maxX: Math.min(st.maxX, b.innerWalls.eastX - b.player.wallClear), zThreshold: st.startZ - 0.22 },
     })
-    push({
-      id: `${b.id}.stair.railW`,
-      x: st.minX - 0.10, z: (st.startZ + st.endZ) / 2,
+    place({
+      id: `${b.id}.stair.${st.railX < st.minX ? 'railW' : 'railE'}`,
+      x: st.railX, z: (st.startZ + st.endZ) / 2,
       w: 0.24, d: st.startZ - st.endZ,
       minY: gY + 0.18, maxY: uY + 0.9, kind: 'rail',
       blockPlayer: true, blockCamera: false, feetAboveMinY: true,
     })
     voids.push({
       id: `${b.id}.upper.stairwell`,
-      minX: st.railX - b.player.wallClear,
-      maxX: maxX + 0.2,
+      originX: ox, originZ: oz, yaw,
+      minX: Math.min(st.railX, st.minX) - b.player.wallClear,
+      maxX: Math.max(st.railX, st.maxX) + b.player.wallClear,
       minZ: st.endZ - 0.08,
       maxZ: st.startZ + b.player.wallClear,
-      minY: 2.0, maxY: ceilY,
-      enterFromNorth: { zThreshold: st.endZ, minX: st.minX + 0.30, maxX: b.innerWalls.eastX - b.player.wallClear },
+      minY: uY - 0.35, maxY: ceilY,
+      enterFromNorth: { zThreshold: st.endZ, minX: st.minX + 0.16, maxX: st.maxX + 0.16 },
     })
   }
 
+  // The avatar has height. Starting furniture at the floor-switch threshold
+  // lets upstairs desks intersect a ground-floor player's head.
   for (const s of b.upperSetups ?? []) {
     const sz = setupSize(s.seats)
-    push({ id: `${b.id}.u.${s.id}`, x: s.x, z: s.z, w: sz.w, d: sz.d, minY: 2.0, maxY: uY + 1.2, kind: 'prop', blockPlayer: true, blockCamera: false })
+    place({ id: `${b.id}.u.${s.id}`, x: s.x, z: s.z, w: sz.w, d: sz.d, minY: uY, maxY: uY + 1.2, kind: 'prop', blockPlayer: true, blockCamera: false })
   }
   for (const fx of b.upperFixtures ?? []) {
-    push({ id: `${b.id}.ufx.${fx.id}`, x: fx.x, z: fx.z, w: fx.w, d: fx.d, minY: 2.0, maxY: uY + 2.3, kind: 'prop', blockPlayer: true, blockCamera: false })
+    place({ id: `${b.id}.ufx.${fx.id}`, x: fx.x, z: fx.z, w: fx.w, d: fx.d, minY: uY, maxY: uY + 2.3, kind: 'prop', blockPlayer: true, blockCamera: false })
   }
 
+  const groundCeil = b.stair ? gY + b.dimensions.ceilingH - 0.05 : gY + b.dimensions.ceilingH - 0.05
   interiors.push(
-    { id: `${b.id}.ground`, minX, maxX, minZ: backZ, maxZ: frontZ, minY: -0.5, maxY: 2.4, ceilingY: gY + b.dimensions.ceilingH - 0.05 },
-    { id: `${b.id}.upper`, minX, maxX, minZ: backZ, maxZ: frontZ, minY: 2.4, maxY: ceilY + 0.5, ceilingY: ceilY },
+    { id: `${b.id}.ground`, originX: ox, originZ: oz, yaw, minX, maxX, minZ: backZ, maxZ: frontZ, minY: -0.5, maxY: 2.4, ceilingY: groundCeil },
   )
+  if (b.stair) {
+    interiors.push(
+      { id: `${b.id}.upper`, originX: ox, originZ: oz, yaw, minX, maxX, minZ: backZ, maxZ: frontZ, minY: 2.4, maxY: ceilY + 0.5, ceilingY: ceilY },
+    )
+  }
   buildings.push({
-    id: b.id, minX, maxX, minZ: backZ, maxZ: frontZ,
-    groundY: gY, upperY: uY, upperSwitchY: 2.4, stair: b.stair,
+    id: b.id, name: b.name ?? b.id, originX: ox, originZ: oz, yaw, minX, maxX, minZ: backZ, maxZ: frontZ,
+    groundY: gY, upperY: uY, upperSwitchY: b.stair ? 2.4 : Infinity, stair: b.stair,
   })
 }
 
@@ -231,11 +266,14 @@ export function findWorldOverlaps(world: StaticWorld, opts: { buildingsOnly?: bo
       if (a.kind === 'wall' && b.kind === 'wall') continue
       if (a.feetAboveMinY && b.maxY <= a.minY + 1.2) continue
       if (b.feetAboveMinY && a.maxY <= b.minY + 1.2) continue
-      if ((a.yaw ?? 0) !== 0 || (b.yaw ?? 0) !== 0) continue
+      if ((a.yaw ?? 0) !== (b.yaw ?? 0)) continue
+      const yaw = a.yaw ?? 0
+      const al = yaw ? worldToLocalXZ(a.x, a.z, 0, 0, yaw) : { x: a.x, z: a.z }
+      const bl = yaw ? worldToLocalXZ(b.x, b.z, 0, 0, yaw) : { x: b.x, z: b.z }
       if (a.maxY <= b.minY + 0.01 || b.maxY <= a.minY + 0.01) continue
       const inset = (a.geomInset ?? 0) + (b.geomInset ?? 0)
-      const ox = Math.min(a.x + a.w / 2, b.x + b.w / 2) - Math.max(a.x - a.w / 2, b.x - b.w / 2) - (a.d > a.w || b.d > b.w ? inset : 0)
-      const oz = Math.min(a.z + a.d / 2, b.z + b.d / 2) - Math.max(a.z - a.d / 2, b.z - b.d / 2) - (a.w > a.d || b.w > b.d ? inset : 0)
+      const ox = Math.min(al.x + a.w / 2, bl.x + b.w / 2) - Math.max(al.x - a.w / 2, bl.x - b.w / 2) - (a.d > a.w || b.d > b.w ? inset : 0)
+      const oz = Math.min(al.z + a.d / 2, bl.z + b.d / 2) - Math.max(al.z - a.d / 2, bl.z - b.d / 2) - (a.w > a.d || b.w > b.d ? inset : 0)
       if (ox > minOverlap && oz > minOverlap) {
         hits.push({ a: a.id, b: b.id, overlapX: Number(ox.toFixed(3)), overlapZ: Number(oz.toFixed(3)) })
       }
@@ -320,7 +358,8 @@ function evalSurfaceRegion(s: SurfaceRegion, x: number, z: number): number | nul
 /** Check whether world point (x, z) lies inside any registered building footprint. */
 export function findBuildingAt(world: StaticWorld, x: number, z: number): BuildingElevation | null {
   for (const b of world.buildings) {
-    if (x > b.minX && x < b.maxX && z < b.maxZ && z > b.minZ) return b
+    const p = b.yaw ? worldToLocalXZ(x, z, b.originX, b.originZ, b.yaw) : { x, z }
+    if (p.x > b.minX && p.x < b.maxX && p.z < b.maxZ && p.z > b.minZ) return b
   }
   return null
 }
@@ -336,15 +375,16 @@ export function resolveSurfaceY(world: StaticWorld, x: number, z: number, curren
   if (b) {
     if (b.stair) {
       const st = b.stair
-      const onStair = x >= st.minX - 0.08 && x <= st.maxX + 0.08 && z <= st.startZ + 0.08 && z >= st.endZ - 0.08
+      const lp = b.yaw ? worldToLocalXZ(x, z, b.originX, b.originZ, b.yaw) : { x, z }
+      const onStair = lp.x >= st.minX - 0.08 && lp.x <= st.maxX + 0.08 && lp.z <= st.startZ + 0.08 && lp.z >= st.endZ - 0.08
       if (onStair) {
         const span = st.startZ - st.endZ
-        const t = Math.max(0, Math.min(1, (st.startZ - z) / span))
+        const t = Math.max(0, Math.min(1, (st.startZ - lp.z) / span))
         const rampY = t <= 0 ? b.groundY : t >= 1 ? b.upperY
           : b.groundY + (Math.min(st.steps, Math.floor(t * st.steps) + 1) / st.steps) * (b.upperY - b.groundY)
         if (currentY >= 2.0) return rampY
         if (currentY >= b.groundY + 0.18 && Math.abs(rampY - currentY) <= 1.0) return rampY
-        if (Math.abs(rampY - currentY) <= 0.72 && z >= st.startZ - 0.85) return rampY
+        if (Math.abs(rampY - currentY) <= 0.72 && lp.z >= st.startZ - 0.85) return rampY
       }
     }
     return currentY >= b.upperSwitchY ? b.upperY : b.groundY
@@ -369,6 +409,26 @@ function hitsWaterHazard(world: StaticWorld, x: number, z: number, margin: numbe
     if (inHazard && resolveSurfaceY(world, x, z, 0) <= 0) return true
   }
   return false
+}
+
+export type DynamicDoorLeaf = {
+  worldHingeX: number
+  worldHingeZ: number
+  yaw: number
+  swingDir: 1 | -1
+  leafWidth: number
+  leafThick?: number
+  angle: number
+}
+
+/** Convert any live hinged door leaf angle into an exact solid rotated OBB BlockTuple for resolveWorldMove(). */
+export function doorLeafToBlock(d: DynamicDoorLeaf): BlockTuple {
+  const leafYaw = d.yaw + d.swingDir * d.angle
+  const half = d.leafWidth * 0.5
+  const c = Math.cos(leafYaw), s = Math.sin(leafYaw)
+  const cx = d.worldHingeX + d.swingDir * half * c
+  const cz = d.worldHingeZ - d.swingDir * half * s
+  return [cx, cz, d.leafWidth, d.leafThick ?? 0.16, leafYaw]
 }
 
 function hitsOBB(x: number, z: number, vx: number, vz: number, w: number, d: number, yaw: number, margin: number): boolean {
@@ -399,7 +459,7 @@ function pointBlocked(
   bnds: { minX: number; maxX: number; minZ: number; maxZ: number },
   cameraMode: boolean,
   extraBlocks?: readonly BlockTuple[],
-  step?: { prevZ: number; fromX: number; fromZ: number; dz: number },
+  step?: { prevX: number; prevZ: number; fromX: number; fromZ: number },
 ): boolean {
   const yTop = y + AVATAR_HEIGHT
   if (tx < bnds.minX - 1e-9 || tx > bnds.maxX + 1e-9 || tz < bnds.minZ - 1e-9 || tz > bnds.maxZ + 1e-9) return true
@@ -409,8 +469,16 @@ function pointBlocked(
       if (cameraMode ? !v.blockCamera : !v.blockPlayer) continue
       if (v.feetAboveMinY ? y < v.minY || y >= v.maxY : y >= v.maxY || yTop <= v.minY) continue
       if (!hitsOBB(tx, tz, v.x, v.z, v.w, v.d, v.yaw ?? 0, pad)) continue
-      if (step && v.enterFromSouth && step.dz < 0 && step.prevZ >= v.enterFromSouth.zThreshold && step.fromX >= v.enterFromSouth.minX && step.fromX <= v.enterFromSouth.maxX) {
-        continue
+      if (step && v.enterFromSouth) {
+        const yw = v.yaw ?? 0
+        const fp = yw ? worldToLocalXZ(step.fromX, step.fromZ, v.originX ?? 0, v.originZ ?? 0, yw) : { x: step.fromX, z: step.fromZ }
+        const tp = yw ? worldToLocalXZ(tx, tz, v.originX ?? 0, v.originZ ?? 0, yw) : { x: tx, z: tz }
+        // A long move is subdivided. Test approach at the original position,
+        // otherwise the second half of a legal step hits the stair underside.
+        const start = yw ? worldToLocalXZ(step.prevX, step.prevZ, v.originX ?? 0, v.originZ ?? 0, yw) : { x: step.prevX, z: step.prevZ }
+        if (tp.z < fp.z && start.z >= v.enterFromSouth.zThreshold && start.x >= v.enterFromSouth.minX && start.x <= v.enterFromSouth.maxX && tp.x >= v.enterFromSouth.minX && tp.x <= v.enterFromSouth.maxX) {
+          continue
+        }
       }
       return true
     }
@@ -418,17 +486,19 @@ function pointBlocked(
   if (!cameraMode) {
     for (const v of world.voids) {
       if (y < v.minY || y >= v.maxY) continue
-      if (tx > v.minX && tx < v.maxX && tz > v.minZ && tz < v.maxZ) {
+      const lp = v.yaw ? worldToLocalXZ(tx, tz, v.originX ?? 0, v.originZ ?? 0, v.yaw) : { x: tx, z: tz }
+      if (lp.x > v.minX && lp.x < v.maxX && lp.z > v.minZ && lp.z < v.maxZ) {
         // A supported tread is walkable even when the upper-floor void overlaps it.
         // Keep the directional entry gate for movement from outside the stairwell.
         if (!step && v.enterFromNorth) {
           const stair = findBuildingAt(world, tx, tz)?.stair
-          if (stair && tx >= stair.minX && tx <= stair.maxX && tz >= stair.endZ && tz <= stair.startZ) continue
+          if (stair && lp.x >= stair.minX && lp.x <= stair.maxX && lp.z >= stair.endZ && lp.z <= stair.startZ) continue
         }
         if (step) {
-          const alreadyInside = step.fromX > v.minX && step.fromX < v.maxX && step.fromZ > v.minZ && step.fromZ < v.maxZ
+          const fp = v.yaw ? worldToLocalXZ(step.fromX, step.fromZ, v.originX ?? 0, v.originZ ?? 0, v.yaw) : { x: step.fromX, z: step.fromZ }
+          const alreadyInside = fp.x > v.minX && fp.x < v.maxX && fp.z > v.minZ && fp.z < v.maxZ
           if (alreadyInside) continue
-          if (v.enterFromNorth && step.fromZ <= v.enterFromNorth.zThreshold && tx >= v.enterFromNorth.minX && tx <= v.enterFromNorth.maxX) {
+          if (v.enterFromNorth && fp.z <= v.enterFromNorth.zThreshold && lp.x >= v.enterFromNorth.minX && lp.x <= v.enterFromNorth.maxX) {
             continue
           }
         }
@@ -468,8 +538,11 @@ function depenetratePoint(
       const cx = px + Math.cos(a) * r
       const cz = pz + Math.sin(a) * r
       // A shorter escape through a perimeter wall must not win over a free interior spot.
-      if (building && (cx < building.minX + pad || cx > building.maxX - pad ||
-          cz < building.minZ + pad || cz > building.maxZ - pad)) continue
+      if (building) {
+        const cl = building.yaw ? worldToLocalXZ(cx, cz, building.originX, building.originZ, building.yaw) : { x: cx, z: cz }
+        if (cl.x < building.minX + pad || cl.x > building.maxX - pad ||
+            cl.z < building.minZ + pad || cl.z > building.maxZ - pad) continue
+      }
       if (!pointBlocked(world, cx, cz, y, pad + cushion, margin + cushion, bnds, false, extraBlocks)) {
         return { x: cx, z: cz }
       }
@@ -506,7 +579,7 @@ export function resolveWorldMove(
   const allowEscape = opts.allowEscape ?? true
 
   const isBlocked = (fromX: number, fromZ: number, tx: number, tz: number): boolean =>
-    pointBlocked(world, tx, tz, y, pad, margin, bnds, cameraMode, opts.extraBlocks, { prevZ, fromX, fromZ, dz })
+    pointBlocked(world, tx, tz, y, pad, margin, bnds, cameraMode, opts.extraBlocks, { prevX, prevZ, fromX, fromZ })
 
   let x = prevX, z = prevZ
   let escaped = false
@@ -575,7 +648,8 @@ export function resolveWorldCamera(
 
   let ceilingY = Infinity
   for (const room of world.interiors) {
-    if (pos.x >= room.minX && pos.x <= room.maxX && pos.z >= room.minZ && pos.z <= room.maxZ && y >= room.minY && y <= room.maxY) {
+    const p = room.yaw ? worldToLocalXZ(pos.x, pos.z, room.originX, room.originZ, room.yaw) : pos
+    if (p.x >= room.minX && p.x <= room.maxX && p.z >= room.minZ && p.z <= room.maxZ && y >= room.minY && y <= room.maxY) {
       ceilingY = Math.min(ceilingY, room.ceilingY)
     }
   }

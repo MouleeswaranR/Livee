@@ -1,6 +1,13 @@
 import type {Block} from './streets.ts'
 import {sites} from './sites.ts'
 import {boards,docks,patio} from './fixtures.ts'
+import {relocateClearOfOrganicInfra} from './organicCity.ts'
+
+// Mirrors district world origins in shared/streets.ts (avoids circular module init).
+const DISTRICT_ORIGINS:readonly (readonly [number,number])[]=[
+  [0,0],[-112,0],[112,0],[112,-112],[-112,112],[224,0],
+  [112,112],[0,112],[224,112],[-112,-112],[0,-112],[224,-112],
+]
 
 // Local coordinates shared with the street renderer and all path queries.
 export const streetTrees:{district:number;x:number;z:number;pine:boolean}[]=[]
@@ -129,19 +136,25 @@ for(const i of [0,1,2,5,6,7,10]){
     for(const x of [-34,-24,-14,14,24,34]){
       const z=side*42
       if(i===5&&side===1&&x>0)continue
-      terraces.push({district:i,x,z,front:-side})
-      add(i,x,z,9.8,8.6)
+      const [ox,oz]=DISTRICT_ORIGINS[i]
+      const placed=relocateClearOfOrganicInfra(ox,oz,x,z,4.8,44,false)
+      if(!placed)continue
+      terraces.push({district:i,x:placed.x,z:placed.z,front:-side})
+      add(i,placed.x,placed.z,9.8,8.6)
     }
   }
 }
 for(const i of [0,1,2,3,4,5,6,7,9,10,11]){
+  const [ox,oz]=DISTRICT_ORIGINS[i]
   for(const s of signs)for(const t of signs){
     if(i===4&&t>0||i===9&&t<0)continue
     for(let j=0;j<(i===3||i===9||i===11?16:5);j++){
       const x=s*(40+(j*7%10)),z=t*(32+(j*11%18))
       if(Math.abs(z-38)<4&&i===6)continue
-      streetTrees.push({district:i,x,z,pine:i===9||i===3})
-      add(i,x,z,.72)
+      const placed=relocateClearOfOrganicInfra(ox,oz,x,z,2.4,45,true)
+      if(!placed)continue
+      streetTrees.push({district:i,x:placed.x,z:placed.z,pine:i===9||i===3})
+      add(i,placed.x,placed.z,.72)
     }
   }
 }

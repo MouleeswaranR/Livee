@@ -11,6 +11,11 @@ import {
   type MarketCategory, type PremiumInvite, type PremiumTicket, type PremiumVenueId,
   type SubscriptionDoc, type WalletState
 } from '../shared/economy'
+import {
+  hasPremiumPlaceAccess, hydratePlacePasses, isValidRazorpayTestKey,
+  razorpayOrderPayload, razorpaySignatureMessage, skuGrantsPlaces,
+  unlockedPlaceIds, type PlacePassDoc, type PremiumPlaceId, type PremiumPlaceSkuId
+} from '../shared/premiumPlaces'
 
 type NK = nkruntime.Nakama
 type TxRes<E extends object = object> = ({ ok: true } & E) | { ok: false; code?: number; message: string }
@@ -86,9 +91,24 @@ type OrderDoc = {
   amountInr: number
   status: 'paid' | 'cancelled' | 'failed' | 'refunded'
   providerEventId: string
+  provider?: 'simulated' | 'razorpay_test_api' | 'razorpay_local_sandbox'
+  razorpayOrderId?: string
+  razorpayPaymentId?: string
   ticketIds: string[]
   createdAt: number
   updatedAt: number
+}
+type PendingRazorpayOrder = {
+  orderId: string
+  userId: string
+  skuId: string
+  itemName: string
+  amountInr: number
+  amountPaise: number
+  currency: 'INR'
+  mode: 'razorpay_test_api' | 'razorpay_local_sandbox'
+  status: 'created' | 'paid'
+  createdAt: number
 }
 type BillingState = {
   version: 1
@@ -96,6 +116,49 @@ type BillingState = {
   processedEvents: Record<string, string>
   subscriptions: SubscriptionDoc[]
   invites: PremiumInvite[]
+  placePasses: PlacePassDoc[]
+  pendingRazorpayOrders: PendingRazorpayOrder[]
+}
+
+function bytesToHex(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf)
+  let out = ''
+  for (let i = 0; i < bytes.length; i++) {
+    const h = bytes[i].toString(16)
+    out += h.length === 1 ? '0' + h : h
+  }
+  return out
+}
+
+function timingSafeHexEqual(a: string, b: string): boolean {
+  if (a.length !== b.length || a.length === 0) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
+function razorpayConfig(ctx: nkruntime.Context): {
+  mode: 'razorpay_test_api' | 'razorpay_local_sandbox'
+  keyId: string
+  secret: string
+} {
+  const keyId = (ctx.env.DATEE_RAZORPAY_KEY_ID || '').trim()
+  const keySecret = (ctx.env.DATEE_RAZORPAY_KEY_SECRET || '').trim()
+  if (keyId.startsWith('rzp_live_')) {
+    throw { code: 7, message: 'Live Razorpay keys are blocked. Use rzp_test_ keys only.' }
+  }
+  if (keyId && keySecret && isValidRazorpayTestKey(keyId)) {
+    return { mode: 'razorpay_test_api', keyId, secret: keySecret }
+  }
+  if (keyId && !isValidRazorpayTestKey(keyId)) {
+    throw { code: 3, message: 'Invalid Razorpay test key format (expected rzp_test_...).' }
+  }
+  const fallback = (ctx.env.DATEE_RAZORPAY_WEBHOOK_SECRET || ctx.env.DATEE_WEBHOOK_SECRET || '').trim()
+  return {
+    mode: 'razorpay_local_sandbox',
+    keyId: '',
+    secret: fallback || 'datee-local-razorpay-test-secret'
+  }
 }
 
 function emptyEconomy(now: number): EconomyUserDoc {
@@ -187,7 +250,7 @@ function updateShops<T>(nk: NK, fn: (s: ShopState) => { state: ShopState; result
 
 function readBilling(nk: NK): { value: BillingState; version: string } {
   const row = get(nk, billingStore, 'state')
-  if (!row) return { value: { version: 1, orders: [], processedEvents: {}, subscriptions: [], invites: [] }, version: '*' }
+  if (!row) return { value: { version: 1, orders: [], processedEvents: {}, subscriptions: [], invites: [], placePasses: [], pendingRazorpayOrders: [] }, version: '*' }
   const raw = row.value as Partial<BillingState>
   return {
     value: {
@@ -195,10 +258,26 @@ function readBilling(nk: NK): { value: BillingState; version: string } {
       orders: raw.orders || [],
       processedEvents: raw.processedEvents || {},
       subscriptions: raw.subscriptions || [],
-      invites: raw.invites || []
+      invites: raw.invites || [],
+      placePasses: Array.isArray(raw.placePasses) ? raw.placePasses : [],
+      pendingRazorpayOrders: Array.isArray(raw.pendingRazorpayOrders) ? raw.pendingRazorpayOrders : []
     },
     version: row.version
   }
+}
+
+export function hasUserPlaceAccess(nk: NK, userId: string, placeId: PremiumPlaceId, now: number): boolean {
+  const b = readBilling(nk).value
+  const myPasses = b.placePasses.filter(p => p.userId === userId)
+  const mySubs = b.subscriptions.filter(s => s.userId === userId)
+  return hasPremiumPlaceAccess(placeId, myPasses, mySubs, now)
+}
+
+export function userUnlockedPlaces(nk: NK, userId: string, now: number): PremiumPlaceId[] {
+  const b = readBilling(nk).value
+  const myPasses = b.placePasses.filter(p => p.userId === userId)
+  const mySubs = b.subscriptions.filter(s => s.userId === userId)
+  return unlockedPlaceIds(myPasses, mySubs, now)
 }
 
 function updateBilling<T>(nk: NK, fn: (s: BillingState) => { state: BillingState; result: T; write?: boolean }): T {
@@ -239,6 +318,7 @@ function dailyInrSpent(orders: readonly OrderDoc[], userId: string, now: number)
 function syncUserExpiries(nk: NK, userId: string, now: number) {
   const released = updateBilling<Array<{ buyerId: string; ticketId: string; inviteId: string }>>(nk, b => {
     const subRes = hydrateSubscriptions(b.subscriptions, now)
+    const passRes = hydratePlacePasses(b.placePasses, now)
     const invRes = expirePremiumInvites(b.invites, [], now)
     const byBuyer: Array<{ buyerId: string; ticketId: string; inviteId: string }> = []
     for (const inv of invRes.invites) {
@@ -246,8 +326,8 @@ function syncUserExpiries(nk: NK, userId: string, now: number) {
         byBuyer.push({ buyerId: inv.buyerId, ticketId: inv.ticketId, inviteId: inv.id })
       }
     }
-    const nextState: BillingState = { ...b, subscriptions: subRes.subs, invites: invRes.invites }
-    return { state: nextState, result: byBuyer, write: subRes.changed || invRes.changed }
+    const nextState: BillingState = { ...b, subscriptions: subRes.subs, placePasses: passRes.passes, invites: invRes.invites }
+    return { state: nextState, result: byBuyer, write: subRes.changed || passRes.changed || invRes.changed }
   })
   const grouped: Record<string, Record<string, string>> = {}
   for (const r of released) {
@@ -286,6 +366,8 @@ export const economy: nkruntime.RpcFunction = (ctx, _log, nk, payload) => {
     const billing = readBilling(nk).value
     const mod = isMod(nk, me)
     const mySubs = billing.subscriptions.filter(s => s.userId === me)
+    const myPasses = billing.placePasses.filter(p => p.userId === me)
+    const rzp = razorpayConfig(ctx)
     // Release any expired tickets belonging to this user on snapshot as well.
     const expiredForMe = billing.invites.filter(i => i.buyerId === me && i.status === 'expired')
     const syncedTickets = wallet.tickets.map(t => {
@@ -294,6 +376,10 @@ export const economy: nkruntime.RpcFunction = (ctx, _log, nk, payload) => {
     })
     return JSON.stringify({
       freeCoreGuarantee,
+      razorpayMode: rzp.mode,
+      razorpayKeyId: rzp.mode === 'razorpay_test_api' ? rzp.keyId : '',
+      unlockedPlaces: unlockedPlaceIds(myPasses, mySubs, now),
+      placePasses: myPasses,
       wallet: {
         balance: wallet.balance,
         reserved: wallet.reserved,
@@ -735,6 +821,208 @@ export const economy: nkruntime.RpcFunction = (ctx, _log, nk, payload) => {
     return JSON.stringify({ ok: true, duplicate: paid.duplicate })
   }
 
+  if (req.action === 'createRazorpayTestOrder') {
+    const skuId = sanitizeText(req.skuId, 48)
+    const sku = getCatalogSku(skuId)
+    if (!sku) throw { code: 3, message: 'Unknown catalog item.' }
+    const rzp = razorpayConfig(ctx)
+    const userLimit = readEconomy(nk, me, now).value.dailyLimitInr
+    const curOrders = readBilling(nk).value.orders
+    if (dailyInrSpent(curOrders, me, now) + sku.priceInr > userLimit) {
+      throw { code: 3, message: 'Daily test ₹ spending limit reached.' }
+    }
+    const receipt = 'dt-' + nk.uuidv4().slice(0, 12)
+    const orderReq = razorpayOrderPayload(sku.priceInr, receipt)
+    let orderId = 'order_test_' + nk.uuidv4().replace(/-/g, '').slice(0, 14)
+    if (rzp.mode === 'razorpay_test_api') {
+      const authHeader = 'Basic ' + nk.base64Encode(`${rzp.keyId}:${rzp.secret}`)
+      const httpRes = nk.httpRequest(
+        'https://api.razorpay.com/v1/orders',
+        'post',
+        { Authorization: authHeader, 'Content-Type': 'application/json' },
+        JSON.stringify(orderReq),
+        10000
+      )
+      if (httpRes.code < 200 || httpRes.code >= 300) {
+        throw { code: 14, message: 'Razorpay test API order creation failed.' }
+      }
+      const created = JSON.parse(httpRes.body || '{}') as { id?: string }
+      if (!created.id) throw { code: 14, message: 'Razorpay test API returned no order ID.' }
+      orderId = created.id
+    }
+    const pending: PendingRazorpayOrder = {
+      orderId,
+      userId: me,
+      skuId: sku.id,
+      itemName: sku.name,
+      amountInr: sku.priceInr,
+      amountPaise: orderReq.amount,
+      currency: 'INR',
+      mode: rzp.mode,
+      status: 'created',
+      createdAt: now
+    }
+    updateBilling(nk, b => ({
+      state: { ...b, pendingRazorpayOrders: [pending, ...b.pendingRazorpayOrders].slice(0, 300) },
+      result: pending
+    }))
+    return JSON.stringify({
+      orderId,
+      skuId: sku.id,
+      itemName: sku.name,
+      amountInr: sku.priceInr,
+      amountPaise: orderReq.amount,
+      currency: 'INR',
+      mode: rzp.mode,
+      keyId: rzp.mode === 'razorpay_test_api' ? rzp.keyId : ''
+    })
+  }
+
+  if (req.action === 'signRazorpayLocalTest') {
+    const rzp = razorpayConfig(ctx)
+    if (rzp.mode !== 'razorpay_local_sandbox' || ctx.env.DATEE_MODE === 'pilot') deny()
+    const orderId = sanitizeText(req.orderId, 80)
+    if (!orderId) throw { code: 3, message: 'orderId required.' }
+    const pending = readBilling(nk).value.pendingRazorpayOrders.find(o => o.orderId === orderId)
+    if (!pending || pending.userId !== me || pending.mode !== 'razorpay_local_sandbox') deny()
+    const paymentId = sanitizeText(req.paymentId, 80) || ('pay_test_' + nk.uuidv4().replace(/-/g, '').slice(0, 14))
+    const sig = bytesToHex(nk.hmacSha256Hash(razorpaySignatureMessage(orderId, paymentId), rzp.secret))
+    return JSON.stringify({ orderId, paymentId, signature: sig })
+  }
+
+  if (req.action === 'confirmRazorpayTestPayment') {
+    const rzp = razorpayConfig(ctx)
+    const orderId = sanitizeText(req.orderId, 80)
+    const paymentId = sanitizeText(req.paymentId, 80)
+    const providedSig = sanitizeText(req.signature, 128).toLowerCase()
+    if (!orderId || !paymentId || !providedSig) deny()
+    const expectedSig = bytesToHex(nk.hmacSha256Hash(razorpaySignatureMessage(orderId, paymentId), rzp.secret))
+    if (!timingSafeHexEqual(providedSig, expectedSig)) deny()
+
+    const userLimit = readEconomy(nk, me, now).value.dailyLimitInr
+    const processed = updateBilling<TxRes<{ duplicate: boolean; order: OrderDoc; unlockedPlaces: PremiumPlaceId[] }>>(nk, b => {
+      const pendingIdx = b.pendingRazorpayOrders.findIndex(o => o.orderId === orderId)
+      if (pendingIdx < 0) return { state: b, result: { ok: false, code: 7, message: 'Order unavailable.' }, write: false }
+      const pending = b.pendingRazorpayOrders[pendingIdx]
+      if (pending.userId !== me) return { state: b, result: { ok: false, code: 7, message: 'Order unavailable.' }, write: false }
+      const evtKey = `rzp:${orderId}`
+      const priorOrderId = b.processedEvents[evtKey]
+      if (priorOrderId) {
+        const existing = b.orders.find(o => o.id === priorOrderId)!
+        const myPasses = b.placePasses.filter(p => p.userId === me)
+        const mySubs = b.subscriptions.filter(s => s.userId === me)
+        return {
+          state: b,
+          result: { ok: true, duplicate: true, order: existing, unlockedPlaces: unlockedPlaceIds(myPasses, mySubs, now) },
+          write: false
+        }
+      }
+      const sku = getCatalogSku(pending.skuId)
+      if (!sku) return { state: b, result: { ok: false, code: 3, message: 'Unknown catalog item.' }, write: false }
+      if (dailyInrSpent(b.orders, me, now) + sku.priceInr > userLimit) {
+        return { state: b, result: { ok: false, code: 3, message: 'Daily test ₹ spending limit reached.' }, write: false }
+      }
+      const newOrderId = makeId(nk, 'ord')
+      const ticketIds: string[] = []
+      const subs = [...b.subscriptions]
+      const placePasses = [...b.placePasses]
+      if (sku.includedTickets) {
+        for (let i = 0; i < sku.includedTickets; i++) ticketIds.push(makeId(nk, 'tkt'))
+      }
+      if (sku.id === 'city_pass' || sku.id === 'club_mgmt') {
+        subs.unshift({
+          id: makeId(nk, 'sub'),
+          userId: me,
+          skuId: sku.id,
+          orderId: newOrderId,
+          status: 'active',
+          startedAt: now,
+          expiresAt: now + monthMs
+        })
+      }
+      const places = skuGrantsPlaces(sku.id)
+      if (places.length) {
+        placePasses.unshift({
+          id: makeId(nk, 'pass'),
+          userId: me,
+          skuId: sku.id as PremiumPlaceSkuId,
+          placeIds: places,
+          orderId: newOrderId,
+          status: 'active',
+          startedAt: now,
+          expiresAt: now + monthMs
+        })
+      }
+      const order: OrderDoc = {
+        id: newOrderId,
+        userId: me,
+        skuId: sku.id,
+        itemName: sku.name,
+        amountInr: sku.priceInr,
+        status: 'paid',
+        providerEventId: evtKey,
+        provider: pending.mode,
+        razorpayOrderId: orderId,
+        razorpayPaymentId: paymentId,
+        ticketIds,
+        createdAt: now,
+        updatedAt: now
+      }
+      const nextPending = b.pendingRazorpayOrders.map((p, i) => (i === pendingIdx ? { ...p, status: 'paid' as const } : p))
+      const myPasses = placePasses.filter(p => p.userId === me)
+      const mySubs = subs.filter(s => s.userId === me)
+      return {
+        state: {
+          ...b,
+          orders: [order, ...b.orders],
+          processedEvents: { ...b.processedEvents, [evtKey]: newOrderId },
+          subscriptions: subs,
+          placePasses,
+          pendingRazorpayOrders: nextPending
+        },
+        result: { ok: true, duplicate: false, order, unlockedPlaces: unlockedPlaceIds(myPasses, mySubs, now) }
+      }
+    })
+    if (!processed.ok) throw { code: processed.code || 3, message: processed.message }
+    if (!processed.duplicate) {
+      const ord = processed.order
+      const sku = getCatalogSku(ord.skuId)!
+      updateEconomy(nk, me, now, doc => ({
+        doc: {
+          ...doc,
+          tickets: [
+            ...ord.ticketIds.map(id => ({
+              id,
+              orderId: ord.id,
+              buyerId: me,
+              source: sku.id === 'city_pass' ? 'city_pass' as const : 'standalone' as const,
+              status: 'available' as const,
+              heldInviteId: null,
+              usedAt: null,
+              createdAt: now
+            })),
+            ...doc.tickets
+          ],
+          inventory: [
+            {
+              id: makeId(nk, 'inv'),
+              source: 'catalog' as const,
+              title: sku.name,
+              category: sku.category,
+              buyerId: me,
+              ownerId: me,
+              acquiredAt: now
+            },
+            ...doc.inventory
+          ],
+          roomLayoutsUnlocked: doc.roomLayoutsUnlocked || sku.id === 'city_pass'
+        },
+        result: true
+      }))
+    }
+    return JSON.stringify(processed)
+  }
+
   if (req.action === 'checkout' || req.action === 'webhookCallback') {
     const skuId = sanitizeText(req.skuId, 48)
     const sku = getCatalogSku(skuId)
@@ -755,6 +1043,7 @@ export const economy: nkruntime.RpcFunction = (ctx, _log, nk, payload) => {
       const orderId = makeId(nk, 'ord')
       const ticketIds: string[] = []
       const subs = [...b.subscriptions]
+      const placePasses = [...b.placePasses]
       if (status === 'paid') {
         if (sku.includedTickets) {
           for (let i = 0; i < sku.includedTickets; i++) ticketIds.push(makeId(nk, 'tkt'))
@@ -770,6 +1059,19 @@ export const economy: nkruntime.RpcFunction = (ctx, _log, nk, payload) => {
             expiresAt: now + monthMs
           })
         }
+        const places = skuGrantsPlaces(sku.id)
+        if (places.length) {
+          placePasses.unshift({
+            id: makeId(nk, 'pass'),
+            userId: me,
+            skuId: sku.id as PremiumPlaceSkuId,
+            placeIds: places,
+            orderId,
+            status: 'active',
+            startedAt: now,
+            expiresAt: now + monthMs
+          })
+        }
       }
       const order: OrderDoc = {
         id: orderId,
@@ -779,6 +1081,7 @@ export const economy: nkruntime.RpcFunction = (ctx, _log, nk, payload) => {
         amountInr: sku.priceInr,
         status,
         providerEventId: eventId,
+        provider: 'simulated',
         ticketIds,
         createdAt: now,
         updatedAt: now
@@ -788,7 +1091,8 @@ export const economy: nkruntime.RpcFunction = (ctx, _log, nk, payload) => {
           ...b,
           orders: [order, ...b.orders],
           processedEvents: { ...b.processedEvents, [eventId]: orderId },
-          subscriptions: subs
+          subscriptions: subs,
+          placePasses
         },
         result: { ok: true, duplicate: false, order }
       }
@@ -853,8 +1157,9 @@ export const economy: nkruntime.RpcFunction = (ctx, _log, nk, payload) => {
       }
       const nextOrd = { ...ord, status: 'refunded' as const, updatedAt: now }
       const nextSubs = b.subscriptions.map(s => (s.orderId === ord.id ? { ...s, status: 'refunded' as const } : s))
+      const nextPasses = b.placePasses.map(p => (p.orderId === ord.id ? { ...p, status: 'refunded' as const } : p))
       return {
-        state: { ...b, orders: b.orders.map((o, i) => (i === idx ? nextOrd : o)), subscriptions: nextSubs },
+        state: { ...b, orders: b.orders.map((o, i) => (i === idx ? nextOrd : o)), subscriptions: nextSubs, placePasses: nextPasses },
         result: { ok: true, duplicate: false, order: nextOrd }
       }
     })

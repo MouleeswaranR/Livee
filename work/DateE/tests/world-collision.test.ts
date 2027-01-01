@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { districts, floorAt, getStaticWorld } from '../shared/streets.ts'
-import { findWorldOverlaps, isWorldClear, resolveSurfaceY, resolveWorldCamera, resolveWorldMove } from '../shared/worldCollision.ts'
+import { doorLeafToBlock, findWorldOverlaps, isWorldClear, resolveSurfaceY, resolveWorldCamera, resolveWorldMove } from '../shared/worldCollision.ts'
 import { CAFE_GROUND_Y, CAFE_INNER, CAFE_UPPER_Y } from '../shared/cafeLayout.ts'
+import { getWorldDoors, localToWorldXZ } from '../shared/worldManifest.ts'
 
 test('unified resolveWorldMove applies one algorithm across districts, café floors, stairs, and props', () => {
   const w = getStaticWorld()
@@ -129,4 +130,67 @@ test('unified resolveWorldCamera pulls in before walls, shifts laterally off bla
 
   const upperCam = resolveWorldCamera(w, { x: 2.0, z: -10.0 }, CAFE_UPPER_Y, 0, 4.2, 3.1)
   assert.ok(upperCam.eyeY > 6.5 && upperCam.eyeY <= 7.5, `expected upper eyeY in (6.5, 7.5], got ${upperCam.eyeY}`)
+})
+
+test('rotated shop doors block when closed/swinging and allow walkthrough into spacious 2-story Rose Bakery & Folio & Tea', () => {
+  const w = getStaticWorld()
+  const doors = getWorldDoors()
+  assert.equal(doors.length, 4)
+
+  // Solid closed & swinging door OBBs must physically STOP the player from walking through!
+  const bStart = localToWorldXZ(0, 5.2, -14.5, -16.0, -0.22)
+  const bTarget = localToWorldXZ(0, 2.7, -14.5, -16.0, -0.22)
+  const bClosedDoors = doors.map(d => doorLeafToBlock({ ...d, angle: 0 }))
+  const bClosedStop = resolveWorldMove(w, bStart.x, bStart.z, bTarget.x - bStart.x, bTarget.z - bStart.z, { y: 0, extraBlocks: bClosedDoors })
+  const bClosedLocal = bClosedStop.z - bStart.z
+  assert.ok(Math.hypot(bClosedStop.x - bTarget.x, bClosedStop.z - bTarget.z) > 0.9, `Closed door must block player (moved dz=${bClosedLocal.toFixed(2)})`)
+
+  const bHalfDoors = doors.map(d => doorLeafToBlock({ ...d, angle: 0.25 }))
+  const bHalfStop = resolveWorldMove(w, bStart.x, bStart.z, bTarget.x - bStart.x, bTarget.z - bStart.z, { y: 0, extraBlocks: bHalfDoors })
+  assert.ok(Math.hypot(bHalfStop.x - bTarget.x, bHalfStop.z - bTarget.z) > 0.7, 'Partly-open swinging door leaf must block player')
+
+  // Fully open door clears doorway cleanly!
+  const bOpenDoors = doors.map(d => doorLeafToBlock({ ...d, angle: 1.68 }))
+  const bWalk = resolveWorldMove(w, bStart.x, bStart.z, bTarget.x - bStart.x, bTarget.z - bStart.z, { y: 0, extraBlocks: bOpenDoors })
+  assert.ok(Math.hypot(bWalk.x - bTarget.x, bWalk.z - bTarget.z) < 0.08, `Rose Bakery open doorway blocked: got ${JSON.stringify(bWalk)}, want ${JSON.stringify(bTarget)}`)
+  assert.equal(floorAt('d01_central', bWalk.x, bWalk.z, 0), 0.225)
+
+  // Rose Bakery solid front window wall rejects entry
+  const bWallStart = localToWorldXZ(-3.28, 5.2, -14.5, -16.0, -0.22)
+  const bWallEnd = localToWorldXZ(-3.28, 2.8, -14.5, -16.0, -0.22)
+  const bWallStop = resolveWorldMove(w, bWallStart.x, bWallStart.z, bWallEnd.x - bWallStart.x, bWallEnd.z - bWallStart.z, { y: 0 })
+  assert.ok(Math.hypot(bWallStop.x - bWallEnd.x, bWallStop.z - bWallEnd.z) > 1.2, 'Rose Bakery window wall must block player')
+
+  // Spacious Rose Bakery interior: grand patisserie counter blocks clipping, east staircase climbs to mezzanine (4.18)!
+  const bCtrEnd = localToWorldXZ(-1.45, -0.2, -14.5, -16.0, -0.22)
+  const bCtrStart = localToWorldXZ(-1.45, 2.0, -14.5, -16.0, -0.22)
+  const bCtrStop = resolveWorldMove(w, bCtrStart.x, bCtrStart.z, bCtrEnd.x - bCtrStart.x, bCtrEnd.z - bCtrStart.z, { y: 0.225 })
+  assert.ok(Math.hypot(bCtrStop.x - bCtrEnd.x, bCtrStop.z - bCtrEnd.z) > 0.7, 'Rose Bakery grand counter must stop player')
+  const bStairTop = localToWorldXZ(4.10, -3.75, -14.5, -16.0, -0.22)
+  assert.equal(floorAt('d01_central', bStairTop.x, bStairTop.z, 4.18), 4.18)
+  const bUpperSpot = localToWorldXZ(-0.5, 0.5, -14.5, -16.0, -0.22)
+  assert.equal(floorAt('d01_central', bUpperSpot.x, bUpperSpot.z, 4.18), 4.18)
+
+  // Folio & Tea: closed door blocks, open door clears, spacious interior + book island + west staircase to mezzanine (4.18)!
+  const fStart = localToWorldXZ(0, 5.0, 16.5, -15.0, 0.18)
+  const fTarget = localToWorldXZ(0, 2.4, 16.5, -15.0, 0.18)
+  const fClosedStop = resolveWorldMove(w, fStart.x, fStart.z, fTarget.x - fStart.x, fTarget.z - fStart.z, { y: 0, extraBlocks: bClosedDoors })
+  assert.ok(Math.hypot(fClosedStop.x - fTarget.x, fClosedStop.z - fTarget.z) > 0.9, 'Folio & Tea closed door must block player')
+  const fWalk = resolveWorldMove(w, fStart.x, fStart.z, fTarget.x - fStart.x, fTarget.z - fStart.z, { y: 0, extraBlocks: bOpenDoors })
+  assert.ok(Math.hypot(fWalk.x - fTarget.x, fWalk.z - fTarget.z) < 0.08, `Folio & Tea open doorway blocked: got ${JSON.stringify(fWalk)}, want ${JSON.stringify(fTarget)}`)
+  assert.equal(floorAt('d01_central', fWalk.x, fWalk.z, 0), 0.23)
+
+  // Central aisle between book islands lets player walk deep toward the fireplace & tea bar!
+  const fDeep = localToWorldXZ(0, -1.8, 16.5, -15.0, 0.18)
+  const fDeepWalk = resolveWorldMove(w, fWalk.x, fWalk.z, fDeep.x - fWalk.x, fDeep.z - fWalk.z, { y: 0.23 })
+  assert.ok(Math.hypot(fDeepWalk.x - fDeep.x, fDeepWalk.z - fDeep.z) < 0.1, `Folio & Tea center aisle should stay open: ${JSON.stringify(fDeepWalk)}`)
+
+  // Folio & Tea upper mezzanine elevation & ceiling clamp
+  const fUpper = localToWorldXZ(0.5, 0.5, 16.5, -15.0, 0.18)
+  assert.equal(floorAt('d01_central', fUpper.x, fUpper.z, 4.18), 4.18)
+  const fCam = resolveWorldCamera(w, fWalk, 0.23, 0.18, 4.2, 3.1)
+  assert.ok(fCam.eyeY <= 3.7, `expected Folio & Tea ground ceiling clamp <= 3.7, got ${fCam.eyeY}`)
+
+  // Zero overlaps across all 3 registered 2-story buildings (Bloom Café, Rose Bakery, Folio & Tea)
+  assert.deepEqual(findWorldOverlaps(w, { buildingsOnly: true }), [])
 })

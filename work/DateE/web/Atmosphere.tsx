@@ -1,3 +1,4 @@
+import {environmentRotation} from './ultraLight'
 import {cityAsset} from './cityAssets.ts'
 import {HDRLoader} from 'three/examples/jsm/loaders/HDRLoader.js'
 import {daylight,type Daylight} from './daylight'
@@ -81,7 +82,7 @@ export function getContactShadowTexture() {
 }
 
 /** Local procedural equirectangular PMREM environment map for warm glossy brass/iron/tile reflections. */
-export function ProceduralEnv({time='Dusk',photographic=false}:{time?:Daylight;photographic?:boolean}) {
+export function ProceduralEnv({time='Dusk',photographic=false,aligned=false}:{time?:Daylight;photographic?:boolean;aligned?:boolean}) {
   const sky=daylight[time]
   const { gl, scene } = useThree()
   useEffect(() => {
@@ -111,6 +112,7 @@ export function ProceduralEnv({time='Dusk',photographic=false}:{time?:Daylight;p
     const pmrem = new PMREMGenerator(gl)
     let rt = pmrem.fromEquirectangular(tex)
     const previous=scene.environmentIntensity
+    const rotation=scene.environmentRotation.clone()
     scene.environmentIntensity=sky.reflection
     scene.environment = rt.texture
     tex.dispose()
@@ -124,6 +126,7 @@ export function ProceduralEnv({time='Dusk',photographic=false}:{time?:Daylight;p
         rt=generator.fromEquirectangular(hdr)
         scene.environment=rt.texture
         scene.environmentIntensity=.36
+        if(aligned)scene.environmentRotation.copy(environmentRotation(time))
         hdr.dispose()
         generator.dispose()
         previousTarget.dispose()
@@ -131,10 +134,10 @@ export function ProceduralEnv({time='Dusk',photographic=false}:{time?:Daylight;p
     }
     return () => {
       active=false
-      if (scene.environment === rt.texture) {scene.environment = null; scene.environmentIntensity = previous}
+      if (scene.environment === rt.texture) {scene.environment = null; scene.environmentIntensity = previous;scene.environmentRotation.copy(rotation)}
       rt.dispose()
     }
-  }, [gl, scene, sky, time, photographic])
+  }, [gl, scene, sky, time, photographic, aligned])
   return null
 }
 

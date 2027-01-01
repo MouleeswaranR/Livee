@@ -1,14 +1,19 @@
+import {CafeContacts,useShopLighting} from './UltraLighting'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide,
+  AdditiveBlending, CanvasTexture, Color, DoubleSide,
   Mesh, MeshPhysicalMaterial, MeshStandardMaterial, type Object3D,
-  RepeatWrapping, ShaderMaterial, SRGBColorSpace, Vector3
+  RepeatWrapping, ShaderMaterial, SRGBColorSpace
 } from 'three'
+import { registerStaticFilter } from './canopies'
 import type { Point } from '../shared/scene'
 import { getFloorMaps } from './floors'
-import { getRichWoodPbr } from './PetShelterRealism'
+import {
+  getHonedLimestonePbr, getHonedMarblePbr, getInteriorPlasterPbr,
+  getKilnBrickPbr, getLimewashStucco, getRichWoodPbr
+} from './PetShelterRealism'
 import { getGlowTexture } from './Atmosphere'
 import { type Daylight } from './daylight'
 import { useVisit } from './session'
@@ -147,7 +152,7 @@ function WindowLightShafts({ time }: { time: Daylight }) {
       uniform vec3 uCol; varying vec2 vUv;
       void main() {
         float x = sin(vUv.x * 3.14159);
-        float y = smoothstep(0.0, 0.28, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
+        float y = smoothstep(0.0, 0.28, vUv.y) * (1.0-smoothstep(0.15, 1.0, vUv.y));
         gl_FragColor = vec4(uCol, x * y * 0.048);
       }
     `,
@@ -166,60 +171,27 @@ function WindowLightShafts({ time }: { time: Daylight }) {
   )
 }
 
-/** Hide legacy Bloom Café shell ONLY inside Static_DE_* (trees & plaza props handled by UltraTrees/UltraPlazaSurroundings). */
+/** Hide legacy Bloom Café shell via the shared filter registry so tree/plaza/neighbor filters never clobber it. */
 export function filterLegacyBloomShell(root: Object3D): () => void {
-  const restored: { mesh: Mesh; geo: BufferGeometry; vis: boolean }[] = []
-  root.updateWorldMatrix(true, true)
-  const v = new Vector3()
+  const hiddenBc: { mesh: Mesh; vis: boolean }[] = []
   root.traverse(obj => {
-    if (!(obj instanceof Mesh)) return
-    if (obj.name.startsWith('BC_')) {
-      restored.push({ mesh: obj, geo: obj.geometry, vis: obj.visible })
+    if (obj instanceof Mesh && obj.name.startsWith('BC_')) {
+      hiddenBc.push({ mesh: obj, vis: obj.visible })
       obj.visible = false
-      return
     }
-    if (!obj.name.startsWith('Static_DE_')) return
-    const n = obj.name
-    if (/^Static_DE_(menu_bloom_menu|sign_bloom_cafe|tex_awning_red_cream)/.test(n)) {
-      restored.push({ mesh: obj, geo: obj.geometry, vis: obj.visible })
-      obj.visible = false
-      return
-    }
-    if (/plaza_cobble|grass_lush|stone_sandstone|stone_cobble_border/.test(n)) return
-    const geo = obj.geometry
-    const pos = geo.getAttribute('position')
-    if (!pos) return
-    const idx = geo.getIndex()
-    const count = idx ? idx.count : pos.count
-    const mw = obj.matrixWorld
-    const keep: number[] = []
-    let dropped = 0
-    for (let i = 0; i < count; i += 3) {
-      const i0 = idx ? idx.getX(i) : i
-      const i1 = idx ? idx.getX(i + 1) : i + 1
-      const i2 = idx ? idx.getX(i + 2) : i + 2
-      v.fromBufferAttribute(pos, i0).applyMatrix4(mw)
-      const x0 = v.x, y0 = v.y, z0 = v.z
-      v.fromBufferAttribute(pos, i1).applyMatrix4(mw)
-      const cx = (x0 + v.x) * 0.5, cy = (y0 + v.y) * 0.5, cz = (z0 + v.z) * 0.5
-      v.fromBufferAttribute(pos, i2).applyMatrix4(mw)
-      const mx = (cx * 2 + v.x) / 3, my = (cy * 2 + v.y) / 3, mz = (cz * 2 + v.z) / 3
-      const inCafe = mx > -3.8 && mx < 7.8 && mz > -18.5 && mz < -2.05 && my > 0.03 && my < 12.2
-      if (inCafe) { dropped++; continue }
-      keep.push(i0, i1, i2)
-    }
-    if (dropped === 0) return
-    const cloned = geo.clone()
-    cloned.setIndex(new BufferAttribute(new Uint32Array(keep), 1))
-    restored.push({ mesh: obj, geo, vis: obj.visible })
-    obj.geometry = cloned
   })
+  const unregister = registerStaticFilter(
+    root,
+    'ultraBloom',
+    (n, mx, my, mz) => {
+      if (/plaza_cobble|grass_lush|stone_sandstone|stone_cobble_border/.test(n)) return false
+      return mx > -3.8 && mx < 7.8 && mz > -18.5 && mz < -2.05 && my > 0.03 && my < 12.2
+    },
+    /^Static_DE_(menu_bloom_menu|sign_bloom_cafe|tex_awning_red_cream)/
+  )
   return () => {
-    for (const r of restored) {
-      if (r.mesh.geometry !== r.geo) r.mesh.geometry.dispose()
-      r.mesh.geometry = r.geo
-      r.mesh.visible = r.vis
-    }
+    unregister()
+    for (const r of hiddenBc) r.mesh.visible = r.vis
   }
 }
 
@@ -252,7 +224,11 @@ export function UltraBloom({
       artL: makeArtTex(true),
       artR: makeArtTex(false),
       roof: getFloorMaps('cobblestone_floor_001', 4, 4),
-      stone: getFloorMaps('stone_tiles_02', 2.5, 2.5),
+      plaster: getInteriorPlasterPbr(),
+      stucco: getLimewashStucco(),
+      limestone: getHonedLimestonePbr(),
+      brick: getKilnBrickPbr(),
+      marble: getHonedMarblePbr(),
       wood: woodBase,
       floorWood,
     }
@@ -284,18 +260,30 @@ export function UltraBloom({
         m.map = textures.artL; m.color.set('#ffffff'); m.roughness = 0.46
       } else if (key.includes('bu_artwork_r')) {
         m.map = textures.artR; m.color.set('#ffffff'); m.roughness = 0.46
-      } else if (key.includes('bu_stucco') || key.includes('bu_plaster')) {
-        m.normalMap = textures.stone.normalMap; m.roughnessMap = textures.stone.roughnessMap
-        m.normalScale.set(0.28, 0.28); m.roughness = 0.80
+      } else if (key.includes('bu_plaster')) {
+        // Warm antique parchment mineral plaster replaces bright salmon-peach & rough patio tiles!
+        m.map = textures.plaster.map; m.normalMap = textures.plaster.normalMap
+        m.roughnessMap = textures.plaster.roughnessMap; m.color.set('#e4dbcb')
+        m.normalScale.set(0.16, 0.16); m.roughness = 0.88
+      } else if (key.includes('bu_stucco')) {
+        m.map = textures.stucco.map; m.normalMap = textures.stucco.normalMap
+        m.roughnessMap = textures.stucco.roughnessMap
+        if (key.includes('apricot')) m.color.lerp(new Color('#dfd3c3'), 0.45)
+        m.normalScale.set(0.22, 0.22); m.roughness = 0.84
+      } else if (key.includes('bu_brick')) {
+        m.map = textures.brick.map; m.normalMap = textures.brick.normalMap
+        m.roughnessMap = textures.brick.roughnessMap; m.color.set('#ebe0d8')
+        m.normalScale.set(0.46, 0.46); m.roughness = 0.88
       } else if (key.includes('bu_stone_limestone')) {
-        m.map = textures.stone.map; m.normalMap = textures.stone.normalMap
-        m.normalScale.set(0.42, 0.42); m.color.set('#fff0dc'); m.roughness = 0.72
+        m.map = textures.limestone.map; m.normalMap = textures.limestone.normalMap
+        m.roughnessMap = textures.limestone.roughnessMap
+        m.normalScale.set(0.24, 0.24); m.color.set('#e2d7c6'); m.roughness = 0.78
       } else if (key.includes('bu_roof_terracotta')) {
         m.normalMap = textures.roof.normalMap; m.normalScale.set(0.55, 0.55); m.roughness = 0.56
       } else if (key.includes('bu_wood_floor_oak')) {
         m.map = textures.floorWood.map; m.normalMap = textures.floorWood.normalMap
-        m.roughnessMap = textures.floorWood.roughnessMap; m.normalScale.set(0.32, 0.32)
-        m.color.multiplyScalar(1.22); m.roughness = 0.42
+        m.roughnessMap = textures.floorWood.roughnessMap; m.normalScale.set(0.14, 0.14)
+        m.color.multiplyScalar(1.15); m.roughness = 0.66
       } else if (key.includes('bu_wood_walnut')) {
         m.map = textures.wood.map; m.normalMap = textures.wood.normalMap
         m.roughnessMap = textures.wood.roughnessMap; m.normalScale.set(0.38, 0.38); m.roughness = 0.46
@@ -308,15 +296,17 @@ export function UltraBloom({
         })
         obj.castShadow = false
       } else if (key.includes('bu_emissive_bulb')) {
-        m.color.set('#fff8e0'); m.emissive.set('#ffc968'); m.emissiveIntensity = 3.2; m.toneMapped = false
+        m.color.set('#fff4d8'); m.emissive.set('#ffc268'); m.emissiveIntensity = 2.15; m.toneMapped = false
       } else if (key.includes('bu_emissive_cove')) {
-        m.color.set('#ffeac2'); m.emissive.set('#ffb854'); m.emissiveIntensity = 2.0; m.toneMapped = false
+        m.color.set('#f4dfc0'); m.emissive.set('#ffb864'); m.emissiveIntensity = 0.65; m.toneMapped = false
       } else if (key.includes('bu_glass_upper_warm')) {
-        m.color.set('#ffe09e'); m.emissive.set('#ffa638'); m.emissiveIntensity = 1.65; m.toneMapped = false
+        m.color.set('#ffe0a8'); m.emissive.set('#ffa63c'); m.emissiveIntensity = 1.45; m.toneMapped = false
       } else if (key.includes('bu_metal_brass')) {
-        m.roughness = 0.20; m.metalness = 0.92; m.envMapIntensity = 1.85
+        m.roughness = 0.22; m.metalness = 0.92; m.envMapIntensity = 1.75
       } else if (key.includes('bu_marble')) {
-        m.roughness = 0.14; m.envMapIntensity = 1.65
+        m.map = textures.marble.map; m.normalMap = textures.marble.normalMap
+        m.roughnessMap = textures.marble.roughnessMap; m.normalScale.set(0.10, 0.10)
+        m.roughness = 0.16; m.envMapIntensity = 1.55
       }
       obj.material = m
       disposedMats.push(m)
@@ -343,6 +333,7 @@ export function UltraBloom({
     textures.floorWood.map.dispose(); textures.floorWood.normalMap.dispose(); textures.floorWood.roughnessMap.dispose()
   }, [model, textures, signMat, menuMat])
 
+  const {pooled,shafts}=useShopLighting(model.disposedMats,time)
   const warmBoost = time === 'Night' ? 1.35 : time === 'Noon' ? 0.5 : 1.0
 
   return (
@@ -350,19 +341,22 @@ export function UltraBloom({
       <primitive object={model.root} />
       <mesh position={[2.0, 4.35, -3.44]} material={signMat}><planeGeometry args={[6.12, 0.82]} /></mesh>
       <mesh position={[2.0, 2.76, -17.64]} material={menuMat}><planeGeometry args={[3.88, 1.86]} /></mesh>
+      <CafeContacts/>
       <CoffeeSteam />
-      <WindowLightShafts time={time} />
-      {/* Ground floor lighting: HEAD-style east bar + rear sofa nook + mixed 2/4-seaters + under-stair 4-seater */}
-      <pointLight position={[4.85, 3.05, -15.64]} color="#ffd294" intensity={20 * warmBoost} distance={10} decay={1.6} />
-      <pointLight position={[-1.2, 2.95, -15.4]} color="#ffc882" intensity={14 * warmBoost} distance={8} decay={1.6} />
-      <pointLight position={[-0.7, 2.95, -6.0]} color="#ffc882" intensity={14 * warmBoost} distance={7.5} decay={1.6} />
-      <pointLight position={[4.6, 2.95, -6.0]} color="#ffc882" intensity={13 * warmBoost} distance={7.5} decay={1.6} />
-      <pointLight position={[1.1, 2.95, -9.6]} color="#ffc684" intensity={14 * warmBoost} distance={9} decay={1.6} />
-      <pointLight position={[5.9, 2.65, -13.8]} color="#ffcf8c" intensity={11 * warmBoost} distance={6.5} decay={1.6} />
+      {shafts&&<WindowLightShafts time={time} />}
+      {!pooled&&<>
+      {/* Ground floor lighting: warm sculpted pools around counter, booth & tables */}
+      <pointLight position={[4.85, 3.05, -15.64]} color="#ffd5a0" intensity={13 * warmBoost} distance={8.5} decay={1.8} />
+      <pointLight position={[-1.2, 2.95, -15.4]} color="#ffcf92" intensity={9.5 * warmBoost} distance={7.5} decay={1.8} />
+      <pointLight position={[-0.7, 2.95, -6.0]} color="#ffcf92" intensity={9.5 * warmBoost} distance={7.2} decay={1.8} />
+      <pointLight position={[4.6, 2.95, -6.0]} color="#ffcf92" intensity={9 * warmBoost} distance={7.2} decay={1.8} />
+      <pointLight position={[1.1, 2.95, -9.6]} color="#ffd096" intensity={10 * warmBoost} distance={8.0} decay={1.8} />
+      <pointLight position={[5.9, 2.65, -13.8]} color="#ffd29a" intensity={8 * warmBoost} distance={6.0} decay={1.8} />
       {/* 2nd-floor mezzanine loft warm lighting */}
-      <pointLight position={[1.5, 6.75, -6.4]} color="#ffcf8c" intensity={16 * warmBoost} distance={11} decay={1.6} />
-      <pointLight position={[0.0, 6.75, -12.6]} color="#ffc882" intensity={16 * warmBoost} distance={11} decay={1.6} />
-      <pointLight position={[2.0, 2.85, -2.5]} color="#ffbe72" intensity={12 * warmBoost} distance={9} decay={1.8} />
+      <pointLight position={[1.5, 6.75, -6.4]} color="#ffd29a" intensity={11 * warmBoost} distance={9.5} decay={1.8} />
+      <pointLight position={[0.0, 6.75, -12.6]} color="#ffcf92" intensity={11 * warmBoost} distance={9.5} decay={1.8} />
+      <pointLight position={[2.0, 2.85, -2.5]} color="#ffcf96" intensity={9 * warmBoost} distance={8.0} decay={1.8} />
+      </>}
     </>
   )
 }

@@ -418,7 +418,8 @@ export function UltraPlazaSurroundings({
       } else if (key.includes('psu_emissive')) {
         m.color.set('#fff8e0')
         m.emissive.set('#ffc564')
-        m.emissiveIntensity = key.includes('bulb') ? 3.2 : 2.3
+        m.userData.bulbPower = key.includes('bulb') ? 3.2 : 2.3
+        m.emissiveIntensity = m.userData.bulbPower
         m.toneMapped = false
       } else if (key.includes('psu_metal_brass') || key.includes('psu_metal_chrome') || key.includes('psu_metal_copper')) {
         m.roughness = key.includes('chrome') ? 0.12 : 0.20
@@ -431,6 +432,15 @@ export function UltraPlazaSurroundings({
     })
     return { root, mats }
   }, [gltf, assets])
+
+  useEffect(()=>{
+    for(const material of model.mats){
+      if(material.userData.bulbPower){
+        material.emissiveIntensity=material.userData.bulbPower*({Dawn:.54,Noon:.035,Dusk:.83,Night:1}[time])
+        material.color.set(time==='Noon'?'#d5c2ab':'#fff0cc')
+      }
+    }
+  },[model,time])
 
   useEffect(() => () => {
     model.mats.forEach(m => m.dispose())

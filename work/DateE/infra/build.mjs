@@ -15,6 +15,7 @@ function AuthGoogleHook(ctx, logger, nk, data) { return DateE.authGoogle(ctx, lo
 function AuthCustomHook(ctx, logger, nk, data) { return DateE.authCustom(ctx, logger, nk, data); }
 function CafeRpc(ctx, logger, nk, payload) { return DateE.cafe(ctx, logger, nk, payload); }
 function CityPresenceRpc(ctx, logger, nk, payload) { return DateE.cityPresenceRpc(ctx, logger, nk, payload); }
+function PremiumPlaceRpc(ctx, logger, nk, payload) { return DateE.premiumPlaceRpc(ctx, logger, nk, payload); }
 function LifeRpc(ctx, logger, nk, payload) { return DateE.life(ctx, logger, nk, payload); }
 function RelRpc(ctx, logger, nk, payload) { return DateE.relationship(ctx, logger, nk, payload); }
 function Home8Rpc(ctx, logger, nk, payload) { return DateE.sharedHome(ctx, logger, nk, payload); }
@@ -37,6 +38,13 @@ function CityLeave(ctx, logger, nk, dispatcher, tick, state, presences) { return
 function CityLoop(ctx, logger, nk, dispatcher, tick, state, messages) { return DateE.cityMatch.matchLoop(ctx, logger, nk, dispatcher, tick, state, messages); }
 function CityTerminate(ctx, logger, nk, dispatcher, tick, state, graceSeconds) { return DateE.cityMatch.matchTerminate(ctx, logger, nk, dispatcher, tick, state, graceSeconds); }
 function CitySignal(ctx, logger, nk, dispatcher, tick, state, data) { return DateE.cityMatch.matchSignal(ctx, logger, nk, dispatcher, tick, state, data); }
+function PremiumPlaceInit(ctx, logger, nk, params) { return DateE.premiumPlaceMatch.matchInit(ctx, logger, nk, params); }
+function PremiumPlaceJoinAttempt(ctx, logger, nk, dispatcher, tick, state, presence, metadata) { return DateE.premiumPlaceMatch.matchJoinAttempt(ctx, logger, nk, dispatcher, tick, state, presence, metadata); }
+function PremiumPlaceJoin(ctx, logger, nk, dispatcher, tick, state, presences) { return DateE.premiumPlaceMatch.matchJoin(ctx, logger, nk, dispatcher, tick, state, presences); }
+function PremiumPlaceLeave(ctx, logger, nk, dispatcher, tick, state, presences) { return DateE.premiumPlaceMatch.matchLeave(ctx, logger, nk, dispatcher, tick, state, presences); }
+function PremiumPlaceLoop(ctx, logger, nk, dispatcher, tick, state, messages) { return DateE.premiumPlaceMatch.matchLoop(ctx, logger, nk, dispatcher, tick, state, messages); }
+function PremiumPlaceTerminate(ctx, logger, nk, dispatcher, tick, state, graceSeconds) { return DateE.premiumPlaceMatch.matchTerminate(ctx, logger, nk, dispatcher, tick, state, graceSeconds); }
+function PremiumPlaceSignal(ctx, logger, nk, dispatcher, tick, state, data) { return DateE.premiumPlaceMatch.matchSignal(ctx, logger, nk, dispatcher, tick, state, data); }
 function MatchJoinGuard(ctx, logger, nk, envelope) {
   if (!envelope || !envelope.matchJoin || !envelope.matchJoin.matchId || envelope.matchJoin.token) {
     throw { code: 7, message: "Use the private DateE interface." };
@@ -54,6 +62,7 @@ function InitModule(ctx, logger, nk, initializer) {
   initializer.registerRpc("operator_v2", OperatorRpc);
   initializer.registerRpc("cafe_v3", CafeRpc);
   initializer.registerRpc("city_v1", CityPresenceRpc);
+  initializer.registerRpc("premium_place_v1", PremiumPlaceRpc);
   initializer.registerRpc("life_v6", LifeRpc);
   initializer.registerRpc("rel_v7", RelRpc);
   initializer.registerRpc("home8_v8", Home8Rpc);
@@ -79,6 +88,15 @@ function InitModule(ctx, logger, nk, initializer) {
     matchLoop: CityLoop,
     matchTerminate: CityTerminate,
     matchSignal: CitySignal
+  });
+  initializer.registerMatch("premium_place_v1", {
+    matchInit: PremiumPlaceInit,
+    matchJoinAttempt: PremiumPlaceJoinAttempt,
+    matchJoin: PremiumPlaceJoin,
+    matchLeave: PremiumPlaceLeave,
+    matchLoop: PremiumPlaceLoop,
+    matchTerminate: PremiumPlaceTerminate,
+    matchSignal: PremiumPlaceSignal
   });
   initializer.registerBeforeGetUsers(DisabledRoute);
   initializer.registerBeforeDeleteAccount(DisabledRoute);

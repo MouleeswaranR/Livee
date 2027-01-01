@@ -1,3 +1,4 @@
+import {arcadeMaps} from './web/UltraArcadeMaterials.ts'
 import {cityAssets} from './cityAssets.ts'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -11,6 +12,12 @@ import { parseNakamaConfig } from './shared/hosting.ts'
 // built client on the same model URLs without serving the source directory.
 function desktopModels(): Plugin {
   const files = ['models/interiors/bloom_cafe_ultra.glb', 'models/districts/plaza_surroundings_ultra.glb',
+    'models/districts/plaza_neighbors_ultra.glb',
+    'models/destinations/santorini_terrace_ultra.glb',
+    'models/destinations/aurora_igloos_ultra.glb',
+    'models/destinations/kyoto_pavilion_ultra.glb',
+    'models/arcade/indirect.png',
+    ...arcadeMaps.map(path=>path.slice(1)),
     ...['close','middle','distant'].map(level=>'models/arcade/'+level+'.glb')]
   return {
     name: 'desktop-models',
@@ -19,7 +26,7 @@ function desktopModels(): Plugin {
         const file = files.find(name => '/' + name === req.url?.split('?')[0])
         if (!file || !['GET', 'HEAD'].includes(req.method || '')) return next()
         const data = readFileSync(resolve('desktop-assets', file))
-        res.setHeader('Content-Type', 'model/gltf-binary')
+        res.setHeader('Content-Type', file.endsWith('.png') ? 'image/png' : 'model/gltf-binary')
         res.setHeader('Content-Length', data.length)
         res.setHeader('Cache-Control', 'no-cache')
         res.end(req.method === 'HEAD' ? undefined : data)

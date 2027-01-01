@@ -1,4 +1,4 @@
-import { useState,useRef, useEffect, lazy, Suspense } from 'react'
+import { useState, useRef, useEffect, lazy, Suspense, type PointerEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Bookmark, ChevronUp, CircleHelp, Compass, Heart, MapPin, Mouse, RotateCcw, Settings2, Sun, X } from 'lucide-react'
 import '@fontsource-variable/fraunces'
@@ -16,8 +16,28 @@ import './streets.css'
 const CityWalk=lazy(()=>import('./CityWalk'))
 const World=lazy(()=>import('./World'))
 const CityExplorer=lazy(()=>import('./CityExplorer'))
+const PremiumPlace=lazy(()=>import('./UltraPremiumPlace'))
 
-export function Pad(){
+export function Pad({onRearTurn}:{onRearTurn?:(deltaRad:number)=>void}){
+  const press=(dir:string,delta?:number)=>(e:PointerEvent<HTMLButtonElement>)=>{
+    e.currentTarget.setPointerCapture(e.pointerId)
+    if(delta!==undefined&&onRearTurn)onRearTurn(delta)
+    controls.keys.add(dir);controls.redraw()
+  }
+  const release=(dir:string)=>()=>{controls.keys.delete(dir)}
+  if(onRearTurn){
+    return <div className="pad">
+      <button aria-label="Move forward left" style={{transform:'rotate(-45deg)'}} onPointerDown={press('up')} onLostPointerCapture={release('up')} onPointerCancel={release('up')} onPointerUp={release('up')}><ChevronUp/></button>
+      <button aria-label="Move up" onPointerDown={press('up')} onLostPointerCapture={release('up')} onPointerCancel={release('up')} onPointerUp={release('up')}><ChevronUp/></button>
+      <button aria-label="Move forward right" style={{transform:'rotate(45deg)'}} onPointerDown={press('up')} onLostPointerCapture={release('up')} onPointerCancel={release('up')} onPointerUp={release('up')}><ChevronUp/></button>
+      <button aria-label="Move left" className="left" onPointerDown={press('left')} onLostPointerCapture={release('left')} onPointerCancel={release('left')} onPointerUp={release('left')}><ChevronUp/></button>
+      <span aria-hidden="true"/>
+      <button aria-label="Move right" className="right" onPointerDown={press('right')} onLostPointerCapture={release('right')} onPointerCancel={release('right')} onPointerUp={release('right')}><ChevronUp/></button>
+      <button aria-label="Turn back left" style={{transform:'rotate(-135deg)'}} onPointerDown={press('down',Math.PI*0.75)} onLostPointerCapture={release('down')} onPointerCancel={release('down')} onPointerUp={release('down')}><ChevronUp/></button>
+      <button aria-label="Move down" className="down" onPointerDown={press('down',Math.PI)} onLostPointerCapture={release('down')} onPointerCancel={release('down')} onPointerUp={release('down')}><ChevronUp/></button>
+      <button aria-label="Turn back right" style={{transform:'rotate(135deg)'}} onPointerDown={press('down',-Math.PI*0.75)} onLostPointerCapture={release('down')} onPointerCancel={release('down')} onPointerUp={release('down')}><ChevronUp/></button>
+    </div>
+  }
   return <div className="pad">{['up','left','right','down'].map(dir=>
     <button key={dir} aria-label={'Move '+dir} className={dir}
       onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);controls.keys.add(dir);controls.redraw()}}
@@ -105,6 +125,6 @@ function App(){
     return ()=>{window.removeEventListener('hashchange',navigate);window.removeEventListener('datee:guest',allowGuest)}
   },[])
   const needsLogin=!page&&!localStorage.getItem(memberKey)&&!hasRememberToken()&&!guestOk
-  return <>{page==='plaza'?<Plaza/>:page.startsWith('walk/')?<Suspense fallback={<output>Opening Sunbeam City…</output>}><CityWalk key={page} route={page}/></Suspense>:page==='city3d'?<Suspense fallback={<output>Opening 3D city explorer…</output>}><CityExplorer/></Suspense>:needsLogin?<Guest key="login" page="login"/>:<Guest key={page} page={page}/>}<PwaBanner/></>
+  return <>{page==='plaza'?<Plaza/>:page.startsWith('place/')?<Suspense fallback={<output>Opening destination…</output>}><PremiumPlace key={page} placeId={page.slice(6)}/></Suspense>:page.startsWith('walk/')?<Suspense fallback={<output>Opening Sunbeam City…</output>}><CityWalk key={page} route={page}/></Suspense>:page==='city3d'?<Suspense fallback={<output>Opening 3D city explorer…</output>}><CityExplorer/></Suspense>:needsLogin?<Guest key="login" page="login"/>:<Guest key={page} page={page}/>}<PwaBanner/></>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

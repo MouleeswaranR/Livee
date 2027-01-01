@@ -11,7 +11,7 @@
     "dev": "node scripts/dev.mjs",
     "package": "node scripts/package-win.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "check": "node --check main.cjs && node --check preload.cjs && node --check server.cjs && node --check scripts/dev.mjs && node --check scripts/start-built.mjs && node --check scripts/package-win.mjs && node --check scripts/smoke.mjs && node --check scripts/controls.mjs && node --check scripts/ultra.mjs"
+    "check": "node --check main.cjs && node --check preload.cjs && node --check server.cjs && node --check scripts/dev.mjs && node --check scripts/start-built.mjs && node --check scripts/package-win.mjs && node --check scripts/smoke.mjs && node --check scripts/controls.mjs && node --check scripts/ultra.mjs && node --check scripts/lighting.mjs"
   },
   "devDependencies": {
     "electron": "45.8.3"

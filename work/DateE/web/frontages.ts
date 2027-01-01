@@ -63,7 +63,7 @@ function shelter(p:Painter,low:boolean){
       p.tube('#728030',x,.39,z,3.6,.23,3.6)
       p.tube('#76503a',x,2,z,.4,3.45,.42)
       for(const t of [-1,1])p.rod('#76503a',[x,1.69,z],[x+t*1.28,3.87,z],.235)
-      for(let j=0;j<(low?7:36);j++){
+      if(low)for(let j=0;j<7;j++){
         const a=j*2.39996,t=j/35,r=1.85*Math.sqrt(t)
         const cherry=i+s===2
         const yOff=5.85-r*.88+.42*Math.sin(j*5)
@@ -185,7 +185,7 @@ function promenade(p:Painter,id:string,low:boolean){
         p.box('#698537',x,.88,z,2.63,.46,5.97)
         p.crowns.push([boulevard?'oak':'sakura',x,4.28,z,2.59,2.05])
         p.tube('#76503a',x,2.12,z,.38,3.21,.38)
-        for(let j=0;j<(low?4:10);j++){
+        if(low)for(let j=0;j<4;j++){
           const a=j*2.4
           p.ball(boulevard?['#468454','#7e9c45','#7bad5b'][j%3]:['#d86f7a','#f39d97','#ffb6a7'][j%3],
             x+1.23*Math.sin(a),4.21+.74*Math.cos(j*4),z+1.18*Math.cos(a),2.5,2.54,2.58)
@@ -196,14 +196,11 @@ function promenade(p:Painter,id:string,low:boolean){
     }
     if(id==='d04_nature'){
       for(let i=-12;i<=12;i++){
-        if(s===1)p.box('#bf7e49',i,1.015,18,.958,.045,3.14)
-        p.box(wood,i,1.76,18+s*1.43,1,.09,.1)
-        if(i%2===0)p.tube(wood,i,1.41,18+s*1.43,.13,.91,.13)
-      }
-      for(let i=0;i<21;i++){
-        const a=i*.143
-        p.leaf('#859e46',s*(2.1+12*Math.sin(a)),.176,4+11*Math.cos(a),1.1,.073,.81)
-        if(i%3===0)p.leaf('#ffadac',s*(2.1+12*Math.sin(a)),.28,4+11*Math.cos(a),.43,.32,.43)
+        if(s===1&&Math.abs(i)>=7)p.box('#bf7e49',i,1.015,18,.958,.045,3.14)
+        if(Math.abs(i)>=7){
+          p.box(wood,i,1.76,18+s*1.43,1,.09,.1)
+          if(i%2===0)p.tube(wood,i,1.41,18+s*1.43,.13,.91,.13)
+        }
       }
     }
     if(id==='d05_coastal'){
@@ -288,6 +285,8 @@ export function frontages(p:Painter,id:string,low:boolean){
   }
   for(const v of venues){
     if(v.district[0]!==id||!v.width)continue
+    // Rose Bakery and Folio & Tea are replaced by full-detail 3-tier hero models (PlazaNeighbors / UltraPlazaNeighbors).
+    if(id==='d01_central'&&(v.name==='Bakery'||v.name==='Bookstore Café'))continue
     const local=new Painter(low?undefined:streetFinish)
     facade(local,v,low)
     if(!low)shopDetails(local,v)

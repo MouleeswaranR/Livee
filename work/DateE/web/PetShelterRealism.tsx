@@ -7,7 +7,7 @@ import {
   type Object3D, type Plane, Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping,
   SRGBColorSpace, ShaderMaterial, Sprite, SpriteMaterial, Vector2, Vector3
 } from 'three'
-import {modelCrowns,plantedCrowns,type Species,type Crown} from './canopies'
+import {foliageKind,foliageMinY,modelCrowns,plantedCrowns,registerStaticFilter,type Species,type Crown} from './canopies'
 import {venues} from '../shared/promenade'
 import { useVisit } from './session'
 
@@ -93,48 +93,269 @@ export function finishStreetParts(group:Object3D){
   return group
 }
 
-/** Rich warm limewash plaster PBR set (subtle mottling, eave streaks, Sobel normal). */
+/** Seamless tileable 2D value-noise FBM helper (zero polka-dot circles!). */
+function makeTileableFbm(size: number, seed: number, baseFreq = 4, octaves = 4) {
+  const r = seeded(seed)
+  const grid = 32
+  const perm = new Float32Array(grid * grid)
+  for (let i = 0; i < perm.length; i++) perm[i] = r()
+  const sample = (u: number, v: number, freq: number) => {
+    const x = ((u * freq) % freq + freq) % freq
+    const y = ((v * freq) % freq + freq) % freq
+    const x0 = Math.floor(x) % grid, y0 = Math.floor(y) % grid
+    const x1 = (x0 + 1) % grid, y1 = (y0 + 1) % grid
+    const fx = x - Math.floor(x), fy = y - Math.floor(y)
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy)
+    const n00 = perm[y0 * grid + x0], n10 = perm[y0 * grid + x1]
+    const n01 = perm[y1 * grid + x0], n11 = perm[y1 * grid + x1]
+    return (n00 * (1 - sx) + n10 * sx) * (1 - sy) + (n01 * (1 - sx) + n11 * sx) * sy
+  }
+  const out = new Float32Array(size * size)
+  let norm = 0
+  for (let o = 0; o < octaves; o++) norm += Math.pow(0.5, o)
+  for (let y = 0; y < size; y++) {
+    const v = y / size
+    for (let x = 0; x < size; x++) {
+      const u = x / size
+      let sum = 0
+      for (let o = 0; o < octaves; o++) {
+        sum += sample(u, v, baseFreq * (1 << o)) * Math.pow(0.5, o)
+      }
+      out[y * size + x] = sum / norm
+    }
+  }
+  return out
+}
+
+/** Smooth tileable limewash plaster PBR set (organic FBM clouding + fine mineral grain — no dots). */
 export function getLimewashStucco() {
   if (pbrCache.stuccoA) return { map: pbrCache.stuccoA, normalMap: pbrCache.stuccoN, roughnessMap: pbrCache.stuccoR }
   const S = 256, r = seeded(1201)
+  const fbm = makeTileableFbm(S, 1207, 4, 4)
+  const fine = makeTileableFbm(S, 1213, 12, 2)
   const cA = document.createElement('canvas'), cH = document.createElement('canvas'), cR = document.createElement('canvas')
   cA.width = cA.height = cH.width = cH.height = cR.width = cR.height = S
   const a = cA.getContext('2d')!, h = cH.getContext('2d', { willReadFrequently: true })!, rg = cR.getContext('2d')!
-  a.fillStyle = '#fff9f3'; a.fillRect(0, 0, S, S)
-  h.fillStyle = '#808080'; h.fillRect(0, 0, S, S)
-  rg.fillStyle = '#cfcfcf'; rg.fillRect(0, 0, S, S)
-  // Soft limewash blotches
-  for (let i = 0; i < 120; i++) {
-    const x = r() * S, y = r() * S, rad = 10 + r() * 26
-    a.fillStyle = i % 2 ? 'rgba(255,246,232,0.16)' : 'rgba(202,174,148,0.065)'
-    a.beginPath(); a.arc(x, y, rad, 0, Math.PI * 2); a.fill()
-    const hv = 112 + Math.floor(r() * 42)
-    h.fillStyle = `rgba(${hv},${hv},${hv},0.22)`
-    h.beginPath(); h.arc(x, y, rad * 0.7, 0, Math.PI * 2); h.fill()
-    const rv = 175 + Math.floor(r() * 65)
-    rg.fillStyle = `rgba(${rv},${rv},${rv},0.28)`
-    rg.beginPath(); rg.arc(x, y, rad * 0.8, 0, Math.PI * 2); rg.fill()
+  const aImg = a.createImageData(S, S), hImg = h.createImageData(S, S), rImg = rg.createImageData(S, S)
+  for (let y = 0; y < S; y++) {
+    const v = y / S
+    // Subtle vertical tonal falloff near cornice/baseboard for architectural grounding
+    const edgeAO = 1.0 - 0.045 * Math.pow(Math.abs(v * 2 - 1), 3)
+    for (let x = 0; x < S; x++) {
+      const idx = y * S + x, i = idx * 4
+      const n = fbm[idx], fn = fine[idx]
+      const grain = (r() - 0.5) * 0.025
+      const tone = (0.94 + (n - 0.5) * 0.09 + (fn - 0.5) * 0.03 + grain) * edgeAO
+      aImg.data[i] = Math.max(0, Math.min(255, Math.round(252 * tone)))
+      aImg.data[i + 1] = Math.max(0, Math.min(255, Math.round(248 * tone)))
+      aImg.data[i + 2] = Math.max(0, Math.min(255, Math.round(242 * tone)))
+      aImg.data[i + 3] = 255
+      const hv = Math.max(0, Math.min(255, Math.round(128 + (n - 0.5) * 54 + (fn - 0.5) * 38 + grain * 480)))
+      hImg.data[i] = hImg.data[i + 1] = hImg.data[i + 2] = hv
+      hImg.data[i + 3] = 255
+      const rv = Math.max(198, Math.min(246, Math.round(220 + (0.5 - n) * 28 + (fn - 0.5) * 16)))
+      rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = rv
+      rImg.data[i + 3] = 255
+    }
   }
-  // Fine brushed sand grain
-  const img = h.getImageData(0, 0, S, S)
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = Math.floor((r() - 0.5) * 24)
-    img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.max(0, Math.min(255, img.data[i] + n))
-  }
-  h.putImageData(img, 0, 0)
-  // Subtle weathering gradient
-  const wg = a.createLinearGradient(0, 0, 0, S)
-  wg.addColorStop(0, 'rgba(130,96,74,0.045)')
-  wg.addColorStop(0.25, 'rgba(130,96,74,0.0)')
-  wg.addColorStop(0.85, 'rgba(130,96,74,0.0)')
-  wg.addColorStop(1, 'rgba(108,76,58,0.055)')
-  a.fillStyle = wg; a.fillRect(0, 0, S, S)
+  a.putImageData(aImg, 0, 0)
+  h.putImageData(hImg, 0, 0)
+  rg.putImageData(rImg, 0, 0)
 
   const map = new CanvasTexture(cA); map.colorSpace = SRGBColorSpace
   const rough = new CanvasTexture(cR)
   for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 4 }
-  const normal = makeNormalFromHeight(cH, 0.95, 2, 2)
+  const normal = makeNormalFromHeight(cH, 0.72, 2, 2)
   pbrCache.stuccoA = map; pbrCache.stuccoN = normal; pbrCache.stuccoR = rough
+  return { map, normalMap: normal, roughnessMap: rough }
+}
+
+/** Smooth architectural eggshell/mineral matte plaster PBR for interior walls & ceilings. */
+export function getInteriorPlasterPbr() {
+  if (pbrCache.inPlasterA) return { map: pbrCache.inPlasterA, normalMap: pbrCache.inPlasterN, roughnessMap: pbrCache.inPlasterR }
+  const S = 256, r = seeded(2101)
+  const fbm = makeTileableFbm(S, 2111, 3, 4)
+  const micro = makeTileableFbm(S, 2129, 14, 2)
+  const cA = document.createElement('canvas'), cH = document.createElement('canvas'), cR = document.createElement('canvas')
+  cA.width = cA.height = cH.width = cH.height = cR.width = cR.height = S
+  const a = cA.getContext('2d')!, h = cH.getContext('2d', { willReadFrequently: true })!, rg = cR.getContext('2d')!
+  const aImg = a.createImageData(S, S), hImg = h.createImageData(S, S), rImg = rg.createImageData(S, S)
+  for (let idx = 0; idx < S * S; idx++) {
+    const i = idx * 4
+    const n = fbm[idx], m = micro[idx]
+    const brush = (r() - 0.5) * 0.014
+    const tone = 0.96 + (n - 0.5) * 0.075 + (m - 0.5) * 0.02 + brush
+    aImg.data[i] = Math.max(0, Math.min(255, Math.round(252 * tone)))
+    aImg.data[i + 1] = Math.max(0, Math.min(255, Math.round(250 * tone)))
+    aImg.data[i + 2] = Math.max(0, Math.min(255, Math.round(246 * tone)))
+    aImg.data[i + 3] = 255
+    const hv = Math.max(0, Math.min(255, Math.round(128 + (n - 0.5) * 28 + (m - 0.5) * 24 + brush * 300)))
+    hImg.data[i] = hImg.data[i + 1] = hImg.data[i + 2] = hv
+    hImg.data[i + 3] = 255
+    const rv = Math.max(212, Math.min(248, Math.round(230 + (0.5 - n) * 22)))
+    rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = rv
+    rImg.data[i + 3] = 255
+  }
+  a.putImageData(aImg, 0, 0); h.putImageData(hImg, 0, 0); rg.putImageData(rImg, 0, 0)
+  const map = new CanvasTexture(cA); map.colorSpace = SRGBColorSpace
+  const rough = new CanvasTexture(cR)
+  for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(1.5, 1.5); t.anisotropy = 4 }
+  const normal = makeNormalFromHeight(cH, 0.55, 1.5, 1.5)
+  pbrCache.inPlasterA = map; pbrCache.inPlasterN = normal; pbrCache.inPlasterR = rough
+  return { map, normalMap: normal, roughnessMap: rough }
+}
+
+/** Staggered aged kiln-fired brick PBR with recessed warm-grey lime mortar & soot variation. */
+export function getKilnBrickPbr() {
+  if (pbrCache.brickA) return { map: pbrCache.brickA, normalMap: pbrCache.brickN, roughnessMap: pbrCache.brickR }
+  const S = 256, r = seeded(2309)
+  const fbm = makeTileableFbm(S, 2333, 8, 3)
+  const cA = document.createElement('canvas'), cH = document.createElement('canvas'), cR = document.createElement('canvas')
+  cA.width = cA.height = cH.width = cH.height = cR.width = cR.height = S
+  const a = cA.getContext('2d')!, h = cH.getContext('2d', { willReadFrequently: true })!, rg = cR.getContext('2d')!
+  a.fillStyle = '#aba093'; a.fillRect(0, 0, S, S)
+  h.fillStyle = '#383838'; h.fillRect(0, 0, S, S)
+  rg.fillStyle = '#e8e8e8'; rg.fillRect(0, 0, S, S)
+  const rows = 8, cols = 4, bh = S / rows, bw = S / cols, mortar = 3.5
+  const tones = ['#945440', '#844636', '#7b4134', '#9e5d46', '#713c32', '#8f523e']
+  for (let row = 0; row < rows; row++) {
+    const off = (row % 2) * (bw * 0.5)
+    for (let col = -1; col <= cols; col++) {
+      const bx = col * bw + off + mortar * 0.5
+      const by = row * bh + mortar * 0.5
+      const w = bw - mortar, ht = bh - mortar
+      a.fillStyle = tones[Math.floor(r() * tones.length)]
+      a.fillRect(bx, by, w, ht)
+      // Subtle soot / firing darkening near brick edge
+      const soot = r() > 0.65 ? 'rgba(34,20,16,0.22)' : 'rgba(255,212,180,0.08)'
+      a.fillStyle = soot
+      a.fillRect(bx + 2, by + 2, w - 4, ht - 4)
+      const hv = 175 + Math.floor(r() * 48)
+      h.fillStyle = `rgb(${hv},${hv},${hv})`; h.fillRect(bx, by, w, ht)
+      const rv = 198 + Math.floor(r() * 40)
+      rg.fillStyle = `rgb(${rv},${rv},${rv})`; rg.fillRect(bx, by, w, ht)
+    }
+  }
+  const aImg = a.getImageData(0, 0, S, S), hImg = h.getImageData(0, 0, S, S)
+  for (let idx = 0; idx < S * S; idx++) {
+    const i = idx * 4, n = (fbm[idx] - 0.5) * 28
+    aImg.data[i] = Math.max(0, Math.min(255, aImg.data[i] + n))
+    aImg.data[i + 1] = Math.max(0, Math.min(255, aImg.data[i + 1] + n * 0.9))
+    aImg.data[i + 2] = Math.max(0, Math.min(255, aImg.data[i + 2] + n * 0.85))
+    hImg.data[i] = hImg.data[i + 1] = hImg.data[i + 2] = Math.max(0, Math.min(255, hImg.data[i] + n * 1.4))
+  }
+  a.putImageData(aImg, 0, 0); h.putImageData(hImg, 0, 0)
+  const map = new CanvasTexture(cA); map.colorSpace = SRGBColorSpace
+  const rough = new CanvasTexture(cR)
+  for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(2.2, 2.2); t.anisotropy = 4 }
+  const normal = makeNormalFromHeight(cH, 2.0, 2.2, 2.2)
+  pbrCache.brickA = map; pbrCache.brickN = normal; pbrCache.brickR = rough
+  return { map, normalMap: normal, roughnessMap: rough }
+}
+
+/** Parisian cream glazed ceramic subway tile PBR (shallow grout normal + soft satin glaze). */
+export function getSubwayTilePbr() {
+  if (pbrCache.subTileA) return { map: pbrCache.subTileA, normalMap: pbrCache.subTileN, roughnessMap: pbrCache.subTileR }
+  const S = 256, r = seeded(2503)
+  const cA = document.createElement('canvas'), cH = document.createElement('canvas'), cR = document.createElement('canvas')
+  cA.width = cA.height = cH.width = cH.height = cR.width = cR.height = S
+  const a = cA.getContext('2d')!, h = cH.getContext('2d', { willReadFrequently: true })!, rg = cR.getContext('2d')!
+  a.fillStyle = '#c8bfb0'; a.fillRect(0, 0, S, S)
+  h.fillStyle = '#747474'; h.fillRect(0, 0, S, S)
+  rg.fillStyle = '#d8d8d8'; rg.fillRect(0, 0, S, S)
+  const rows = 8, cols = 4, th = S / rows, tw = S / cols, g = 2.5
+  for (let row = 0; row < rows; row++) {
+    const off = (row % 2) * (tw * 0.5)
+    for (let col = -1; col <= cols; col++) {
+      const tx = col * tw + off + g * 0.5, ty = row * th + g * 0.5
+      const shade = 232 + Math.floor((r() - 0.5) * 14)
+      a.fillStyle = `rgb(${shade},${shade - 6},${shade - 16})`; a.fillRect(tx, ty, tw - g, th - g)
+      const gr = a.createLinearGradient(tx, ty, tx, ty + th - g)
+      gr.addColorStop(0, 'rgba(255,252,244,0.22)'); gr.addColorStop(1, 'rgba(130,118,104,0.08)')
+      a.fillStyle = gr; a.fillRect(tx, ty, tw - g, th - g)
+      h.fillStyle = '#d8d8d8'; h.fillRect(tx, ty, tw - g, th - g)
+      const rv = 62 + Math.floor(r() * 24)
+      rg.fillStyle = `rgb(${rv},${rv},${rv})`; rg.fillRect(tx, ty, tw - g, th - g)
+    }
+  }
+  const map = new CanvasTexture(cA); map.colorSpace = SRGBColorSpace
+  const rough = new CanvasTexture(cR)
+  for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(3.0, 2.0); t.anisotropy = 4 }
+  const normal = makeNormalFromHeight(cH, 1.35, 3.0, 2.0)
+  pbrCache.subTileA = map; pbrCache.subTileN = normal; pbrCache.subTileR = rough
+  return { map, normalMap: normal, roughnessMap: rough }
+}
+
+/** Honed warm Carrara/travertine marble PBR with soft organic mineral veins. */
+export function getHonedMarblePbr() {
+  if (pbrCache.marbleA) return { map: pbrCache.marbleA, normalMap: pbrCache.marbleN, roughnessMap: pbrCache.marbleR }
+  const S = 256
+  const fbm = makeTileableFbm(S, 2707, 3, 4)
+  const f2 = makeTileableFbm(S, 2719, 6, 3)
+  const cA = document.createElement('canvas'), cH = document.createElement('canvas'), cR = document.createElement('canvas')
+  cA.width = cA.height = cH.width = cH.height = cR.width = cR.height = S
+  const a = cA.getContext('2d')!, h = cH.getContext('2d', { willReadFrequently: true })!, rg = cR.getContext('2d')!
+  const aImg = a.createImageData(S, S), hImg = h.createImageData(S, S), rImg = rg.createImageData(S, S)
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const idx = y * S + x, i = idx * 4
+      const warp = Math.sin((x / S) * Math.PI * 2 + (y / S) * Math.PI * 2 + fbm[idx] * 6.5)
+      const vein = Math.pow(Math.max(0, 1.0 - Math.abs(warp) * 3.0), 2.4) * (0.45 + 0.55 * f2[idx])
+      const base = 0.96 - vein * 0.16 + (fbm[idx] - 0.5) * 0.05
+      aImg.data[i] = Math.max(0, Math.min(255, Math.round(244 * base)))
+      aImg.data[i + 1] = Math.max(0, Math.min(255, Math.round(240 * base)))
+      aImg.data[i + 2] = Math.max(0, Math.min(255, Math.round(234 * base)))
+      aImg.data[i + 3] = 255
+      const hv = Math.round(132 - vein * 20)
+      hImg.data[i] = hImg.data[i + 1] = hImg.data[i + 2] = hv
+      hImg.data[i + 3] = 255
+      const rv = Math.round(52 + vein * 24)
+      rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = rv
+      rImg.data[i + 3] = 255
+    }
+  }
+  a.putImageData(aImg, 0, 0); h.putImageData(hImg, 0, 0); rg.putImageData(rImg, 0, 0)
+  const map = new CanvasTexture(cA); map.colorSpace = SRGBColorSpace
+  const rough = new CanvasTexture(cR)
+  for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(1.5, 1.5); t.anisotropy = 4 }
+  const normal = makeNormalFromHeight(cH, 0.35, 1.5, 1.5)
+  pbrCache.marbleA = map; pbrCache.marbleN = normal; pbrCache.marbleR = rough
+  return { map, normalMap: normal, roughnessMap: rough }
+}
+
+/** Smooth carved Bath limestone PBR (subtle sedimentary bedding + fine pores, no cobble bump!). */
+export function getHonedLimestonePbr() {
+  if (pbrCache.limeA) return { map: pbrCache.limeA, normalMap: pbrCache.limeN, roughnessMap: pbrCache.limeR }
+  const S = 256, r = seeded(2903)
+  const fbm = makeTileableFbm(S, 2917, 4, 4)
+  const cA = document.createElement('canvas'), cH = document.createElement('canvas'), cR = document.createElement('canvas')
+  cA.width = cA.height = cH.width = cH.height = cR.width = cR.height = S
+  const a = cA.getContext('2d')!, h = cH.getContext('2d', { willReadFrequently: true })!, rg = cR.getContext('2d')!
+  const aImg = a.createImageData(S, S), hImg = h.createImageData(S, S), rImg = rg.createImageData(S, S)
+  for (let y = 0; y < S; y++) {
+    const bed = Math.sin((y / S) * Math.PI * 6) * 0.025
+    for (let x = 0; x < S; x++) {
+      const idx = y * S + x, i = idx * 4
+      const n = fbm[idx], pore = (r() - 0.5) * 0.028
+      const tone = 0.94 + (n - 0.5) * 0.10 + bed + pore
+      aImg.data[i] = Math.max(0, Math.min(255, Math.round(244 * tone)))
+      aImg.data[i + 1] = Math.max(0, Math.min(255, Math.round(238 * tone)))
+      aImg.data[i + 2] = Math.max(0, Math.min(255, Math.round(226 * tone)))
+      aImg.data[i + 3] = 255
+      const hv = Math.max(0, Math.min(255, Math.round(128 + (n - 0.5) * 44 + bed * 320 + pore * 500)))
+      hImg.data[i] = hImg.data[i + 1] = hImg.data[i + 2] = hv
+      hImg.data[i + 3] = 255
+      const rv = Math.max(180, Math.min(238, Math.round(206 + (0.5 - n) * 28)))
+      rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = rv
+      rImg.data[i + 3] = 255
+    }
+  }
+  a.putImageData(aImg, 0, 0); h.putImageData(hImg, 0, 0); rg.putImageData(rImg, 0, 0)
+  const map = new CanvasTexture(cA); map.colorSpace = SRGBColorSpace
+  const rough = new CanvasTexture(cR)
+  for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 4 }
+  const normal = makeNormalFromHeight(cH, 0.55, 2, 2)
+  pbrCache.limeA = map; pbrCache.limeN = normal; pbrCache.limeR = rough
   return { map, normalMap: normal, roughnessMap: rough }
 }
 
@@ -458,6 +679,191 @@ export function getSakuraSprigTex(): CanvasTexture {
   return pbrCache.pSak = tex
 }
 
+/** High-detail 512×512 Ultra potted-plant foliage sprig alpha-cutout card (shared with Full graphics). */
+export function getPottedFoliageSprigTex(): CanvasTexture {
+  if (pbrCache.pPotLeaf) return pbrCache.pPotLeaf
+  const c = document.createElement('canvas')
+  c.width = c.height = 512
+  const ctx = c.getContext('2d')!
+  const r = seeded(9511)
+  // Branching woody & herbaceous stems radiating up from pot soil base
+  ctx.lineCap = 'round'
+  for (let s = 0; s < 7; s++) {
+    const ba = -Math.PI * 0.5 + (s - 3) * 0.24 + (r() - 0.5) * 0.1
+    const len = 180 + r() * 140
+    ctx.strokeStyle = s % 2 ? '#3f5a26' : '#536e2c'
+    ctx.lineWidth = 6 - Math.abs(s - 3) * 0.5
+    ctx.beginPath()
+    ctx.moveTo(256 + (s - 3) * 14, 468)
+    ctx.quadraticCurveTo(
+      256 + Math.cos(ba) * len * 0.45,
+      468 + Math.sin(ba) * len * 0.52,
+      256 + Math.cos(ba) * len * 1.05,
+      468 + Math.sin(ba) * len * 0.96
+    )
+    ctx.stroke()
+  }
+  // 34 layered glossy ficus/boxwood/herb leaves with midribs, veins & sunlit new tips
+  for (let i = 0; i < 34; i++) {
+    const fan = -Math.PI * 0.92 + (i / 33) * Math.PI * 0.84 + (r() - 0.5) * 0.22
+    const dist = i < 12 ? 70 + r() * 90 : 140 + r() * 148
+    const lx = 256 + Math.cos(fan) * dist * 0.86
+    const ly = 415 + Math.sin(fan) * dist * 1.06
+    const len = 56 + r() * 52
+    const wid = 24 + r() * 22
+    ctx.save()
+    ctx.translate(lx, ly)
+    ctx.rotate(fan + (r() - 0.5) * 0.48)
+    const bright = (i >= 16 ? 0.35 : 0.0) + (ly < 250 ? 0.3 : 0.0) + r() * 0.35
+    const g = ctx.createLinearGradient(-len * 0.4, 0, len * 0.55, 0)
+    if (bright < 0.36) {
+      g.addColorStop(0, '#1f4421')
+      g.addColorStop(0.55, '#33672a')
+      g.addColorStop(1, '#558c36')
+    } else if (bright < 0.72) {
+      g.addColorStop(0, '#2e5d24')
+      g.addColorStop(0.5, '#548b2f')
+      g.addColorStop(1, '#8abb48')
+    } else {
+      g.addColorStop(0, '#4a7c26')
+      g.addColorStop(0.5, '#7db23d')
+      g.addColorStop(1, '#c0e06a')
+    }
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.moveTo(-len * 0.48, 0)
+    ctx.bezierCurveTo(-len * 0.2, -wid, len * 0.2, -wid * 0.88, len * 0.55, 0)
+    ctx.bezierCurveTo(len * 0.2, wid * 0.88, -len * 0.2, wid, -len * 0.48, 0)
+    ctx.fill()
+    // Crisp sunlit midrib + pair of lateral veins
+    ctx.strokeStyle = bright > 0.65 ? 'rgba(232,248,176,0.52)' : 'rgba(182,216,120,0.34)'
+    ctx.lineWidth = 2.0
+    ctx.beginPath()
+    ctx.moveTo(-len * 0.42, 0); ctx.lineTo(len * 0.48, 0)
+    ctx.moveTo(-len * 0.08, 0); ctx.lineTo(len * 0.14, -wid * 0.48)
+    ctx.moveTo(-len * 0.08, 0); ctx.lineTo(len * 0.14, wid * 0.48)
+    ctx.stroke()
+    ctx.restore()
+  }
+  const tex = new CanvasTexture(c)
+  tex.colorSpace = SRGBColorSpace
+  tex.anisotropy = 8
+  return pbrCache.pPotLeaf = tex
+}
+
+/** High-detail 512×512 Ultra flowering geranium/rose potted-plant sprig card (shared with Full graphics). */
+export function getPottedBlossomSprigTex(): CanvasTexture {
+  if (pbrCache.pPotBloom) return pbrCache.pPotBloom
+  const c = document.createElement('canvas')
+  c.width = c.height = 512
+  const ctx = c.getContext('2d')!
+  const r = seeded(9612)
+  // Green leafy cushion underneath blooms
+  for (let i = 0; i < 20; i++) {
+    const a = -Math.PI * 0.9 + (i / 19) * Math.PI * 0.8 + (r() - 0.5) * 0.25
+    const dist = 60 + r() * 145
+    const lx = 256 + Math.cos(a) * dist * 0.88
+    const ly = 420 + Math.sin(a) * dist * 0.82
+    const len = 62 + r() * 38, wid = 30 + r() * 18
+    ctx.save(); ctx.translate(lx, ly); ctx.rotate(a + (r() - 0.5) * 0.4)
+    const g = ctx.createLinearGradient(-len * 0.4, 0, len * 0.5, 0)
+    g.addColorStop(0, '#224923'); g.addColorStop(0.55, '#467b2b'); g.addColorStop(1, '#84b242')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.moveTo(-len * 0.45, 0)
+    ctx.bezierCurveTo(-len * 0.2, -wid, len * 0.2, -wid * 0.88, len * 0.52, 0)
+    ctx.bezierCurveTo(len * 0.2, wid * 0.88, -len * 0.2, wid, -len * 0.45, 0)
+    ctx.fill()
+    ctx.restore()
+  }
+  // Slender flower stalks
+  const palette: [string, string, string][] = [
+    ['#fff4f6', '#ffb4c6', '#dc4e70'],
+    ['#fff1ea', '#ff8e84', '#c9384a'],
+    ['#fffef5', '#ffe9c6', '#e6b87a'],
+    ['#ffe6ee', '#f686a4', '#b9345a'],
+  ]
+  for (let i = 0; i < 14; i++) {
+    const a = -Math.PI * 0.86 + (i / 13) * Math.PI * 0.72 + (r() - 0.5) * 0.16
+    const dist = i < 5 ? 95 + r() * 60 : 160 + r() * 135
+    const cx = 256 + Math.cos(a) * dist * 0.88
+    const cy = 408 + Math.sin(a) * dist * 0.96
+    ctx.strokeStyle = '#3f6829'; ctx.lineWidth = 4
+    ctx.beginPath(); ctx.moveTo(256, 456); ctx.quadraticCurveTo((256 + cx) * 0.5, (456 + cy) * 0.5 + 24, cx, cy); ctx.stroke()
+    const [p0, p1, p2] = palette[i % palette.length]
+    const pr = 30 + r() * 18
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(r() * Math.PI)
+    for (let p = 0; p < 5; p++) {
+      ctx.save(); ctx.rotate((p / 5) * Math.PI * 2)
+      const g = ctx.createRadialGradient(pr * 0.24, 0, 2, pr * 0.48, 0, pr * 0.70)
+      g.addColorStop(0.0, p0); g.addColorStop(0.55, p1); g.addColorStop(1.0, p2)
+      ctx.fillStyle = g
+      ctx.beginPath(); ctx.ellipse(pr * 0.46, 0, pr * 0.55, pr * 0.40, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.restore()
+    }
+    ctx.fillStyle = i % 3 === 0 ? '#ffd86b' : '#b83254'
+    ctx.beginPath(); ctx.arc(0, 0, pr * 0.18, 0, Math.PI * 2); ctx.fill()
+    ctx.restore()
+  }
+  const tex = new CanvasTexture(c)
+  tex.colorSpace = SRGBColorSpace
+  tex.anisotropy = 8
+  return pbrCache.pPotBloom = tex
+}
+
+/** High-detail 512×512 Ultra trailing English ivy vine sprig alpha-cutout card (cascades from v=1 down to v=0). */
+export function getTrailingIvySprigTex(): CanvasTexture {
+  if (pbrCache.pIvy) return pbrCache.pIvy
+  const c = document.createElement('canvas')
+  c.width = c.height = 512
+  const ctx = c.getContext('2d')!
+  const r = seeded(9723)
+  // 3 graceful drooping vine runners anchored near top center (y=24)
+  for (let v = 0; v < 3; v++) {
+    const startX = 256 + (v - 1) * 58
+    const maxLen = v === 1 ? 450 : 340 + r() * 60
+    const sway = (v - 1) * 32
+    ctx.strokeStyle = '#335224'; ctx.lineWidth = 4.5
+    ctx.beginPath(); ctx.moveTo(startX, 20)
+    const pts: [number, number][] = []
+    for (let s = 0; s <= 8; s++) {
+      const t = s / 8
+      const px = startX + Math.sin(t * Math.PI * 2.1 + v * 1.4) * 28 + sway * t
+      const py = 20 + t * maxLen
+      pts.push([px, py])
+      ctx.lineTo(px, py)
+    }
+    ctx.stroke()
+    // Alternating heart/lobed ivy leaves tapering cleanly toward the drooping vine tip
+    for (let s = 1; s < pts.length; s++) {
+      const [px, py] = pts[s]
+      const side = s % 2 === 0 ? 1 : -1
+      const scale = 1.0 - (s / pts.length) * 0.42
+      const sz = (36 + r() * 14) * scale
+      ctx.save()
+      ctx.translate(px + side * sz * 0.45, py)
+      ctx.rotate(side * 0.55 + Math.PI * 0.5 + (r() - 0.5) * 0.3)
+      const g = ctx.createLinearGradient(-sz * 0.5, 0, sz * 0.6, 0)
+      g.addColorStop(0, '#1c3e1e')
+      g.addColorStop(0.55, s < 4 ? '#386d2a' : '#589436')
+      g.addColorStop(1, '#9cc454')
+      ctx.fillStyle = g
+      ctx.beginPath()
+      ctx.moveTo(-sz * 0.4, 0)
+      ctx.bezierCurveTo(-sz * 0.25, -sz * 0.72, sz * 0.22, -sz * 0.58, sz * 0.62, 0)
+      ctx.bezierCurveTo(sz * 0.22, sz * 0.58, -sz * 0.25, sz * 0.72, -sz * 0.4, 0)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(220,242,168,0.42)'; ctx.lineWidth = 1.8
+      ctx.beginPath(); ctx.moveTo(-sz * 0.32, 0); ctx.lineTo(sz * 0.52, 0); ctx.stroke()
+      ctx.restore()
+    }
+  }
+  const tex = new CanvasTexture(c)
+  tex.colorSpace = SRGBColorSpace
+  tex.anisotropy = 8
+  return pbrCache.pIvy = tex
+}
+
 function makePainterlyOakTex() { return getOakSprigTex() }
 function makePainterlySakuraTex() { return getSakuraSprigTex() }
 
@@ -552,6 +958,17 @@ function fronds(palm:boolean){
   return pbrCache[key]=tex
 }
 
+// Shared 360° foliage focus centered on the character (never the swinging camera).
+// Standalone scenes that never call setFoliageFocus fall back to cameraPosition.
+const _foliageFocus = { pos: new Vector3(), active: false }
+export function setFoliageFocus(x: number, y: number, z: number) {
+  _foliageFocus.pos.set(x, y, z)
+  _foliageFocus.active = true
+}
+export function clearFoliageFocus() {
+  _foliageFocus.active = false
+}
+
 function makeWindFoliageMaterial(species:Species) {
   const map=species==='pine'||species==='palm'?fronds(species==='palm'):species==='sakura'?makePainterlySakuraTex():makePainterlyOakTex()
   const hues={pine:'#85be93',palm:'#c7e56d',sakura:'#ff9cb2',oak:'#a8cf48',autumn:'#ffad4d',magic:'#cf9aff'}
@@ -564,6 +981,7 @@ function makeWindFoliageMaterial(species:Species) {
       uTint: {value: new Color(species==='autumn'?'#ff9340':species==='magic'?'#c594ff':'#ffffff')},
       uLight: {value:1},
       uTime: { value: 0 },
+      uFocusPos: { value: new Vector3() },
       uSunDir: { value: new Vector3(-0.46, 0.36, -0.82).normalize() },
       uSunCol: { value: new Color('#ffe2b8') },
       uShadowCol: { value: new Color('#c4b4be') },
@@ -571,6 +989,7 @@ function makeWindFoliageMaterial(species:Species) {
     },
     vertexShader: `
       uniform float uTime;
+      uniform vec3 uFocusPos;
       varying vec2 vUv;
       varying vec3 vWorldPos;
       varying vec3 vWorldNorm;
@@ -584,8 +1003,11 @@ function makeWindFoliageMaterial(species:Species) {
         instPos.x += sway * uv.y;
         instPos.z += sway * 0.6 * uv.y;
         vec4 centre=modelMatrix*instanceMatrix[3];
-        float d=distance(cameraPosition,centre.xyz);
-        float amount=smoothstep(0.95,2.6,d)*(1.0-smoothstep(33.0,53.0,d));
+        // Keep a full 360° radius around the character position so instant 180° turns never pop or rerender.
+        float dFocus=distance(uFocusPos,centre.xyz);
+        float dCam=distance(cameraPosition,centre.xyz);
+        float camClear=smoothstep(0.30,0.95,dCam);
+        float amount=camClear*(1.0-smoothstep(72.0,118.0,dFocus));
         vec4 wp = mix(centre,modelMatrix * instPos,amount);
         vWorldPos = wp.xyz;
         vWorldNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
@@ -734,14 +1156,36 @@ function FloatingSakuraAndDust() {
 export function upgradeCityMaterial(mat: MeshStandardMaterial) {
   const key = (mat.name || '').toLowerCase()
   if (mat.map) mat.map.anisotropy = 4
-  if (/lighthouse(cream|coral|stone)/.test(key) || key.includes('stucco') || key.includes('stone_limestone') || key.includes('stone_sandstone') || /brick_|concrete_|marble_|granite|rock_|roof_thatch/.test(key)) {
+  if (key.includes('brick_')) {
+    const b = getKilnBrickPbr()
+    mat.map = b.map
+    mat.normalMap = b.normalMap
+    mat.roughnessMap = b.roughnessMap
+    mat.normalScale = new Vector2(0.48, 0.48)
+    mat.roughness = 0.88
+  } else if (key.includes('marble_')) {
+    const mb = getHonedMarblePbr()
+    mat.map = mb.map
+    mat.normalMap = mb.normalMap
+    mat.roughnessMap = mb.roughnessMap
+    mat.normalScale = new Vector2(0.12, 0.12)
+    mat.roughness = 0.22
+  } else if (key.includes('stone_limestone') || key.includes('stone_sandstone')) {
+    const lm = getHonedLimestonePbr()
+    mat.map ??= lm.map
+    mat.normalMap = lm.normalMap
+    mat.roughnessMap = lm.roughnessMap
+    mat.normalScale = new Vector2(0.24, 0.24)
+    mat.roughness = 0.80
+  } else if (/lighthouse(cream|coral|stone)/.test(key) || key.includes('stucco') || /concrete_|granite|rock_|roof_thatch/.test(key)) {
     const s = getLimewashStucco()
     mat.map ??= s.map
     mat.normalMap = s.normalMap
     mat.roughnessMap = s.roughnessMap
-    mat.normalScale = new Vector2(0.39, 0.39)
-    mat.roughness = 0.82
-    if (key.includes('limestone') || key.includes('stucco_cream')) mat.color.multiply(new Color('#fff1dc'))
+    mat.normalScale = new Vector2(0.22, 0.22)
+    mat.roughness = 0.86
+    if (key.includes('stucco_cream')) mat.color.multiply(new Color('#f5ede0'))
+    else if (key.includes('stucco_peach')) mat.color.lerp(new Color('#e4dacb'), 0.46)
   } else if (key.includes('foliage') || key.startsWith('de_sakura')) {
     const s = getLimewashStucco()
     mat.normalMap = s.normalMap
@@ -812,15 +1256,37 @@ export function CanopyLayer({root,crowns,light=1,clearance}:{root?:Object3D;crow
         mesh.material.clippingPlanes=[clearance]
       }
       mesh.name='Leaves_'+species
+      mesh.frustumCulled=false
       items.forEach((m,i)=>mesh.setMatrixAt(i,m))
       mesh.computeBoundingSphere()
       return mesh
     })
   },[root,crowns,clearance])
-  useFrame(({clock})=>{
+  useEffect(()=>{
+    if(!root)return
+    const palette=new Set<string>()
+    root.traverse(o=>{
+      if(o instanceof Mesh&&o.material instanceof MeshStandardMaterial)palette.add(o.material.name)
+    })
+    const accent=palette.has('DE_foliage_magic')?'magic':
+      palette.has('DE_foliage_pine')&&!palette.has('DE_foliage_oak_b')?'pine':undefined
+    return registerStaticFilter(
+      root,
+      'canopyLayer',
+      (_name,_mx,my,_mz,area,matName)=>{
+        const species=accent&&matName==='DE_foliage_oak_c'?accent:foliageKind(matName)
+        if(!species)return false
+        return area>=.009&&my>=foliageMinY(species)
+      },
+      undefined,
+      true,
+    )
+  },[root])
+  useFrame(({clock,camera})=>{
     for(const tree of trees){
       tree.material.uniforms.uTime.value=reduced?0:clock.elapsedTime
       tree.material.uniforms.uLight.value=light
+      tree.material.uniforms.uFocusPos.value.copy(_foliageFocus.active?_foliageFocus.pos:camera.position)
     }
   })
   useEffect(()=>()=>{for(const tree of trees){

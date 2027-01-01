@@ -42,7 +42,7 @@ if (!fs.existsSync(path.join(webDist, 'index.html'))) {
 const electronBin = require('electron')
 const electronDist = path.dirname(electronBin)
 const controls = process.argv.includes('--controls')
-const release = process.argv.includes('--arcade') ? 'release/arcade03' : controls ? 'release/controls' : process.argv.includes('--graphics') ? 'release/graphics' : 'release'
+const release = process.argv.includes('--lighting') ? 'release/lighting05' : process.argv.includes('--arcade') ? 'release/arcade04' : controls ? 'release/controls' : process.argv.includes('--graphics') ? 'release/graphics' : 'release'
 const outDir = path.join(desktopDir, release, 'DateE-win32-x64')
 const appDir = path.join(outDir, 'resources', 'app')
 

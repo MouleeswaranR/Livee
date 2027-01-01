@@ -14,9 +14,12 @@ import {plazaTrunks} from './plazaCamera'
 import {isDesktopApp,readStreetQuality} from './desktop'
 
 const UltraTrees=lazy(()=>import('./UltraTrees').then(m=>({default:m.UltraTrees})))
+const HeroPottedLeaves=lazy(()=>import('./HeroLeaves').then(m=>({default:m.HeroPottedLeaves})))
 const PlazaSurroundings=lazy(()=>import('./PlazaSurroundings').then(m=>({default:m.PlazaSurroundings})))
+const PlazaNeighbors=lazy(()=>import('./PlazaNeighbors').then(m=>({default:m.PlazaNeighbors})))
 const UltraBloom=lazy(()=>import('./UltraBloom').then(m=>({default:m.UltraBloom})))
 const UltraPlazaSurroundings=lazy(()=>import('./UltraPlazaSurroundings').then(m=>({default:m.UltraPlazaSurroundings})))
+const UltraPlazaNeighbors=lazy(()=>import('./UltraPlazaNeighbors').then(m=>({default:m.UltraPlazaNeighbors})))
 const UltraEffects=lazy(()=>import('./UltraEffects').then(m=>({default:m.UltraEffects})))
 
 type PlazaView={trees:Point[];foliage:Plane}
@@ -139,12 +142,16 @@ function Exported({scene,cafe,bloom,view}:{scene:Scene;cafe:boolean;bloom:boolea
       ?<ModelFallback fallback={null}><Suspense fallback={null}>
         <UltraBloom time="Dusk" baseRoot={model.root} getPlayerPos={()=>useVisit.getState().position}/>
         <UltraTrees time="Dusk" baseRoot={model.root} clearance={view?.foliage}/>
+        <HeroPottedLeaves time="Dusk" extraUrns clearance={view?.foliage}/>
         <UltraPlazaSurroundings time="Dusk" baseRoot={model.root}/>
+        <UltraPlazaNeighbors time="Dusk" baseRoot={model.root} getPlayerPos={()=>useVisit.getState().position}/>
         <UltraEffects/>
       </Suspense></ModelFallback>
       :<ModelFallback fallback={null}><Suspense fallback={null}>
         <UltraTrees time="Dusk" baseRoot={model.root} clearance={view?.foliage}/>
+        <HeroPottedLeaves time="Dusk" clearance={view?.foliage}/>
         <PlazaSurroundings time="Dusk" baseRoot={model.root}/>
+        <PlazaNeighbors tier="full" time="Dusk" baseRoot={model.root} getPlayerPos={()=>useVisit.getState().position}/>
       </Suspense></ModelFallback>)}
     {!ultra&&(bloom?<Bloom front={sign} lit={false} seated={cafe}/>:<primitive object={sign}/>)}
     {!ultra&&<>

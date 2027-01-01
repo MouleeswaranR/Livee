@@ -3,7 +3,7 @@
 .walk-atlas::backdrop{background:#24162680;backdrop-filter:blur(4px)}
 .walk-atlas[open]{display:grid;gap:10px}
 .walk-atlas .atlas-heading{display:flex;align-items:center;justify-content:space-between;font:22px Georgia,serif}
-.walk-atlas svg[role=img]{width:100%;max-height:49vh;background:#fffaf2}
+.walk-atlas svg[role=img]{width:100%;max-height:40vh;background:#fffaf2}
 .walk-atlas svg g,.walk-atlas circle{cursor:pointer}
 .walk-atlas small{font-size:12px;line-height:1.5}
 .walk-atlas select{background:#fff;border:1px solid #cab99f;padding:9px;border-radius:12px;width:100%;font-weight:700;color:inherit}
@@ -11,3 +11,7 @@
 .walk-atlas label input{margin:0;width:18px;height:18px}
 .street-bar .walk-atlas>button{background:#126054;color:white;justify-content:center}
 .street-bar .walk-atlas>button:disabled{opacity:.6}
+.walk-atlas .atlas-dest{cursor:pointer}
+.walk-atlas .atlas-places{display:flex;flex-wrap:wrap;gap:6px}
+.walk-atlas .atlas-places a{padding:5px 10px;border-radius:999px;background:#fff4dc;border:1px solid #d9a457;color:#6e400a;font-size:12px;font-weight:800;text-decoration:none}
+.walk-atlas .atlas-places a:hover{background:#ffe6b5}

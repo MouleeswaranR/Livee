@@ -1,5 +1,6 @@
 import {Bloom,bloomFront} from './Bloom'
 import {CanopyLayer} from './PetShelterRealism'
+import {CityWaterFx} from './CityWaterFx'
 import { Component, useCallback, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
@@ -256,6 +257,7 @@ function LoadedScene({
       shadow-camera-top={45} shadow-camera-bottom={-45}
     />
     <primitive object={root} />
+    <CityWaterFx districtId={preset.id} gltfRoot={root} low={quality==='low'}/>
     {quality!=='low'&&<CanopyLayer root={root} light={m.hemiInt/1.45}/>}
     <StreetLife id={preset.id} low={quality==='low'} light={m.hemiInt/1.45}/>
     {preset.spawn&&<Bloom front={sign} low={quality==='low'} lit={false}/>}

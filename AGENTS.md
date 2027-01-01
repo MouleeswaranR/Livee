@@ -23,7 +23,7 @@ Set-Location $dst; npm.cmd run check; npm.cmd test; npm.cmd run build
 Get-ChildItem -Recurse "$dst\dist" -Include *ultra*,*Ultra* -ErrorAction SilentlyContinue
 ```
 
-Use Blender MCP for creating or updating 3D models if required (if the Blender MCP server on port 9876 is unavailable, fall back to headless Blender CLI).
+Use Blender MCP or headless Blender Python (`bpy`)—or both together—by selecting whichever gives the better output for 3D models: use live Blender MCP (port 9876) for visual inspection, sculpted hero detailing, and iterative material/lighting refinement, and use `bpy` scripts for reproducible procedural builds, multi-tier LODs, optimization, and automated exports (if Blender MCP on port 9876 is unavailable, fall back to headless Blender CLI).
 
 ## Build one iteration at a time
 

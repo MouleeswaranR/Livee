@@ -103,18 +103,22 @@ Work in order through 07. After that, all district builds reuse the same art kit
 
 ### 04 · Materials and surface detail
 
-- [ ] Start with the pavement, wall, roof and plaster links in R2. Use base colour in sRGB, non-colour normal and roughness data, and metallic values only where appropriate. Use a shared scale reference such as a doorway to size paving and roof tiles.
-- [ ] Bake small bevels and crevices into normal and ambient occlusion maps. Reserve geometry for visible silhouettes. Test height or parallax on close surfaces and displacement only where it earns its cost.
-- [ ] Use emissive maps for signs, cutout opacity for leaves and restrained glass transmission for close windows. Use simpler glass on distant façades. Vary curtains, shutters, flower boxes and lit windows with the world seed.
+[Desktop verification](docs/iteration-status.md) · Implemented on Sunbeam Arcade. Motion and 1280 × 720 stability review remain open.
+
+- [x] Start with the pavement, wall, roof and plaster links in R2. Use base colour in sRGB, non-colour normal and roughness data, and metallic values only where appropriate. Use a shared scale reference such as a doorway to size paving and roof tiles.
+- [x] Bake small bevels and crevices into normal and ambient occlusion maps. Reserve geometry for visible silhouettes. Test height or parallax on close surfaces and displacement only where it earns its cost.
+- [x] Use emissive maps for signs, cutout opacity for leaves and restrained glass transmission for close windows. Use simpler glass on distant façades. Vary curtains, shutters, flower boxes and lit windows with the world seed.
 
 **Pass** · At walking height the roof has a visible lip, the paving has human-scale joints, and repeated apartment windows have distinct interiors. At a distance surfaces remain stable without distracting shimmer.
 
 ### 05 · Lighting, shading and weather foundation
 
-- [ ] Create dawn, noon, golden hour and night lighting states. Rotate the environment light to match the sun. Bake static indirect light separately from the moving sun so daytime shadows do not remain at midnight.
-- [ ] Add soft directional shadows, chair and foot contact shading, warm café lights, candlelight, lit windows and moonlight. Keep shadow-casting lamps to a measured local budget.
-- [ ] Establish colour management, tone mapping and anti-aliasing before adding bloom. Use subtle bloom on bright lamps. Test fog, light shafts, wet-road reflections and screen-space reflections separately. Keep a simpler environment reflection when reflected scenery leaves the screen.
-- [ ] Reserve depth of field for optional portraits. Keep motion blur off during normal movement by default. Experiment with skin scattering only on close avatars. Defer ray tracing unless a separate prototype demonstrates a benefit.
+- [x] Create dawn, noon, golden hour and night lighting states. Rotate the environment light to match the sun. Bake static indirect light separately from the moving sun so daytime shadows do not remain at midnight.
+- [x] Add soft directional shadows, chair and foot contact shading, warm café lights, candlelight, lit windows and moonlight. Keep shadow-casting lamps to a measured local budget.
+- [x] Establish colour management, tone mapping and anti-aliasing before adding bloom. Use subtle bloom on bright lamps. Test fog, light shafts, wet-road reflections and screen-space reflections separately. Keep a simpler environment reflection when reflected scenery leaves the screen.
+- [x] Reserve depth of field for optional portraits. Keep motion blur off during normal movement by default. Experiment with skin scattering only on close avatars. Defer ray tracing unless a separate prototype demonstrates a benefit.
+
+Verified in the desktop Ultra walk. See the [05 lighting guide](work/DateE/docs/central-lighting.md) and [verification record](docs/iteration-status.md).
 
 **Pass** · Compare the same still camera at all four times. Faces, entrance signs and text remain readable. Night has no baked noon shadows. Switching off optional effects preserves navigation.
 

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
-import { streetsModel } from './Blocks'
+import { disposeOrganicCity3D, buildOrganicCity3D } from './organicCity3D'
 import { NoToneMapping, SRGBColorSpace, Vector3 } from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { ModelFallback } from './BlenderPlaza'
 import { controls } from './controls'
-import { districts } from '../shared/streets'
+import { ORGANIC_QUARTERS } from '../shared/organicCity'
 
 const DISTRICT_LABELS: Record<string, string> = {
   d01_central: 'Central Plaza',
@@ -26,8 +26,8 @@ const DISTRICT_LABELS: Record<string, string> = {
 type ViewMode = 'aerial' | 'top'
 
 const VIEWS: Record<ViewMode, { pos: [number, number, number]; target: [number, number, number] }> = {
-  aerial: { pos: [-82, 351, 302], target: [-82, 0, 0] },
-  top: { pos: [-82, 485, 8], target: [-82, 0, 0] }
+  aerial: { pos: [-78, 325, 316], target: [-48, 0, -4] },
+  top: { pos: [-68, 455, 10], target: [-68, 0, -6] }
 }
 
 function CityOverview({
@@ -38,17 +38,18 @@ function CityOverview({
 }) {
   const { gl, camera, size, invalidate } = useThree()
   const orbitRef = useRef<OrbitControlsImpl>(null)
-  const model = useMemo(() => streetsModel(true), [])
+  const model = useMemo(() => buildOrganicCity3D(true), [])
+  useEffect(() => () => disposeOrganicCity3D(model), [model])
   const proj = useMemo(() => new Vector3(), [])
 
   const projectPins = () => {
     const nodes = pinRefs.current
     if (!nodes) return
-    for (let i = 0; i < districts.length; i++) {
+    for (let i = 0; i < ORGANIC_QUARTERS.length; i++) {
       const el = nodes[i]
       if (!el) continue
-      const [, x, z] = districts[i]
-      proj.set(x, 15, z).project(camera)
+      const q = ORGANIC_QUARTERS[i]
+      proj.set(q.label[0], Math.max(8, q.elevation * 0.2 + 9), q.label[1]).project(camera)
       const visible = proj.z >= -1 && proj.z <= 1
       el.style.left = `${(proj.x * 0.5 + 0.5) * size.width}px`
       el.style.top = `${(-proj.y * 0.5 + 0.5) * size.height}px`
@@ -121,15 +122,15 @@ export default function CityMapStage({ view, showPins }: { view: ViewMode; showP
       </Canvas>
     </ModelFallback>
     {showPins && <div className="citymap-pin-layer">
-      {districts.map(([id], i) => (
+      {ORGANIC_QUARTERS.map((q, i) => (
         <a
-          key={id}
+          key={q.id}
           ref={el => { pinRefs.current[i] = el }}
-          className={'citymap-pin' + (id === 'd01_central' ? ' core' : '')}
+          className={'citymap-pin' + (q.id === 'd01_central' ? ' core' : '')}
           style={{ position: 'absolute', transform: 'translate(-50%, -50%)', pointerEvents: 'auto' }}
-          href={'#walk/' + id}
+          href={'#walk/' + q.id}
         >
-          <i /><span>{DISTRICT_LABELS[id] || id}</span>
+          <i /><span>{DISTRICT_LABELS[q.id] || q.name}</span>
         </a>
       ))}
     </div>}

@@ -1,6 +1,7 @@
 import {CanopyLayer,finishStreetParts,streetFinish} from './PetShelterRealism'
+import type {ChunkLod} from '../shared/cityStreaming'
 import {useEffect,useMemo} from 'react'
-import {InstancedMesh,Mesh,MeshStandardMaterial,PlaneGeometry} from 'three'
+import {InstancedMesh,Mesh,MeshStandardMaterial} from 'three'
 import {boards,docks,patio,ramps} from '../shared/fixtures'
 import {hubs} from '../shared/corridors'
 import {floorAt} from '../shared/streets'
@@ -8,12 +9,12 @@ import {districts} from '../shared/streets'
 import {streetTrees,terraces} from '../shared/scenery'
 import {sites} from '../shared/sites'
 import {Painter} from './geometry'
-import {centralPaving,createFloorMaterial,disposeFloorMaterial,floorForDistrict,floorTileMeters} from './floors'
-import {createBermudaTurfMaterial} from './GrassField'
+import {disposeFloorMaterial} from './floors'
+import {buildOrganicCity3D,disposeOrganicCity3D} from './organicCity3D'
 
 const trim='#ffe2b4', wood='#824431', clay='#b74929',roof='#484351'
 const walls=['#efa876','#96b4a5','#dc886f','#eabe83','#b59aa7','#efd0a2']
-function house(p:Painter,x:number,z:number,front:number,i:number,mini:boolean){
+function house(p:Painter,x:number,z:number,front:number,i:number,mini:boolean,detailLod:ChunkLod=mini?2:0){
   const h=7.2+(i%3)*2.97
   const top=i%4?clay:roof
   p.box(walls[i%walls.length],x,h/2,z,9.72,h,8.4)
@@ -24,7 +25,7 @@ function house(p:Painter,x:number,z:number,front:number,i:number,mini:boolean){
   p.box(top,x,h+1.73,z,9.95,.31,.42)
   p.box(wood,x-3,h+1.5,z-.81,.87,2.61,.72)
   p.box(trim,x-3,h+2.85,z-.81,1.02,.26,.88)
-  if(mini)return
+  if(mini||detailLod===2)return
   for(const side of [front,-front]){
     const at=(v:number)=>z+side*v
     p.box(trim,x,.36,at(4.24),9.72,.7,.21)
@@ -44,7 +45,7 @@ function house(p:Painter,x:number,z:number,front:number,i:number,mini:boolean){
         p.box(trim,x+dx,y,at(4.55),.081,1.95,.07)
         p.box(trim,x+dx,y+.19,at(4.55),1.49,.08,.07)
         p.box(trim,x+dx,y-1.08,at(4.49),2.08,.16,.61)
-        if(floor===1){
+        if(floor===1&&detailLod===0){
           p.box(wood,x+dx,y-.92,at(4.73),1.78,.34,.36)
           for(let k=-2;k<=2;k++){
             p.leaf('#5e842e',x+dx+k*.34,y-.65,at(4.76),.54,.48,.49)
@@ -56,17 +57,22 @@ function house(p:Painter,x:number,z:number,front:number,i:number,mini:boolean){
   }
 }
 
-export function blockModel(i:number,mini=false,detailed=false,landmarks=mini,arcade=false){
+export function blockModel(i:number,mini=false,detailed=false,landmarks=mini,arcade=false,lod?:ChunkLod){
+  const detailLod:ChunkLod=lod??(mini?2:detailed?0:1)
   const p=new Painter(detailed?streetFinish:undefined)
   for(const item of terraces)if(item.district===i&&!(arcade&&i===0&&item.z===-42&&item.x>0))
-    house(p,item.x,item.z,item.front,Math.abs(item.x/10|0)+i+(item.front===1?1:0),mini)
+    house(p,item.x,item.z,item.front,Math.abs(item.x/10|0)+i+(item.front===1?1:0),detailLod===2,detailLod)
   for(const {district,x,z,pine} of streetTrees)if(district===i){
     const h=5+Math.abs(x+z)%4
-    if(!mini)p.crowns.push([pine?'pine':(x+z)%4?'oak':'sakura',x,pine?h*.68:h-1,z,pine?2.7:2.65,pine?h*.52:2.36])
+    if(detailLod<2)p.crowns.push([pine?'pine':(x+z)%4?'oak':'sakura',x,pine?h*.68:h-1,z,pine?2.7:2.65,pine?h*.52:2.36])
     p.tube('#76503a',x,1.68,z,.59,3.36,.59)
-    if(pine){
-      for(let j=0;j<3;j++)p.part('cone',['#22564c','#32705c','#538050'][j],x,h*(.44+.24*j),z,4.8-.81*j,h*.57,4.8-.81*j)
-    }else for(let j=0;j<4;j++)p.leaf((x+z)%4?['#54782b','#709539','#8fa841','#739734'][j]:['#d56776','#e98778','#ffaf9f','#ee9682'][j],x+Math.sin(j*2),h-j*.67,z+Math.cos(j*2),3.94,3.52,3.94,.3,j)
+    // Detailed street trees render 100% moving foliage via CanopyLayer (no static blob underneath).
+    // Mid/Far/Low fallback trees use smooth rounded sphere clusters instead of sharp dodecahedron rocks.
+    if(!detailed){
+      if(pine){
+        for(let j=0;j<3;j++)p.part('cone',['#22564c','#32705c','#538050'][j],x,h*(.44+.24*j),z,4.8-.81*j,h*.57,4.8-.81*j)
+      }else for(let j=0;j<4;j++)p.ball((x+z)%4?['#54782b','#709539','#8fa841','#739734'][j]:['#d56776','#e98778','#ffaf9f','#ee9682'][j],x+Math.sin(j*2)*.95,h-j*.62,z+Math.cos(j*2)*.95,3.5,3.0,3.5,.18,j)
+    }
   }
   if(!mini){
     for(const ramp of ramps)if(ramp.i===i){
@@ -195,100 +201,28 @@ export function blockModel(i:number,mini=false,detailed=false,landmarks=mini,arc
   return finishStreetParts(p.finish())
 }
 
-// A single joined street grid. The water and pier stay below the promenade.
+// Replace the legacy 4×3 square street grid with the organic polygon landmass,
+// S-curving Sunbeam River, 3 arched bridges, radial avenues, headland & island.
 export function streetsModel(mini=false,exclude?:number){
-  const p=new Painter()
-  for(const [i,[,x,z]] of districts.entries()){
-    const id=districts[i][0]
-    p.box(i===8?'#4c9fa7':i===3||i===11?'#919e50':i===9?'#fff4df':'#dab18c',x,-.22,z,112,.45,112)
-    // Apply appropriate Poly Haven floor PBR slab for walkable street pads, or Bermuda turf on grass parks.
-    if(i!==8&&i!==3&&i!==9&&i!==11){
-      const f=floorForDistrict(id)
-      const plane=new PlaneGeometry(112,112)
-      const central=id==='d01_central'
-      if(central){
-        const {uv,position}=plane.attributes
-        const step=floorTileMeters.cobblestone_floor_001
-        for(let j=0;j<uv.count;j++)uv.setXY(j,(x+position.getX(j))/step,(z-position.getY(j))/step)
-      }
-      const slab=new Mesh(plane,central?centralPaving():createFloorMaterial(f.id,112,112,{tint:f.tint,normalStrength:mini?.45:.8}))
-      slab.rotation.x=-Math.PI/2
-      slab.position.set(x,.008,z)
-      slab.receiveShadow=true
-      p.group.add(slab)
-    }else if(i===3||i===11){
-      const turf=new Mesh(new PlaneGeometry(112,112),createBermudaTurfMaterial(112,112,i===11?'#e9f6d4':'#f2fae2'))
-      turf.rotation.x=-Math.PI/2
-      turf.position.set(x,.008,z)
-      turf.receiveShadow=true
-      p.group.add(turf)
-    }
-    if(i===8){
-      const island=new Mesh(new PlaneGeometry(46,46),createFloorMaterial('stone_tiles_02',46,46,{tint:'#f7eee2',normalStrength:mini?.4:.7}))
-      island.rotation.x=-Math.PI/2
-      island.position.set(x,.91,z-12)
-      island.receiveShadow=true
-      p.group.add(island)
-      p.box('#e9bc90',x,.45,z+47,8,.9,6)
-      for(const s of [-1,1]){
-        p.box('#d6a678',x+50*s,.04,z,2,.08,100)
-        p.box('#d6a678',x,.04,z+50*s,100,.08,2)
-      }
-    }
-    // Residential uses the same textured pavement to the curb.
-    if(i===4)p.box('#308c9b',x,.028,z+33.8,100,.04,32.6)
-    if(i===11)p.box('#607e48',x-36,.013,z,32,.022,86)
-    // Parallel sidewalks and marked crosswalks connect all four edges.
-    for(const side of [-1,1]){
-      for(const across of [true,false]){
-        const strip=(pos:number,out:number,length:number,w:number,y:number,color:string)=>{
-          p.box(color,x+(across?pos:out*side),y,z+(across?out*side:pos),across?length:w,.013,across?w:length)
-        }
-        strip(0,54,112,4,across?.055:.056,'#716575')
-        strip(0,51,104,2,across?.061:.063,'#edc49f')
-        strip(0,52,104,.22,across?.076:.077,trim)
-        for(let k=-5;k<=5;k++){
-          strip(9*k,55.82,4,.13,.084,'#f5d9a7')
-          if(k%2)strip(0,54+k*.34,5,.31,across?.083:.085,trim)
-        }
-      }
-    }
-    if(mini&&i!==exclude){
-      const blocks=blockModel(i,true)
-      blocks.position.set(x,0,z)
-      p.group.add(blocks)
-    }
-  }
-  // Distant ridge and ocean sit outside the playable street bounds.
-  for(let i=0;i<23;i++){
-    const h=22+17*Math.sin(i*2.7)+i%4*5
-    p.part('cone','#807e8a',-175+i*22,h/2-3,-194-i%3*8,65,h,72)
-    if(h>34)p.part('cone','#ebe1d3',-175+i*22,h*.9-3,-194-i%3*8,26,h*.24,28)
-  }
-  p.box('#347e89',56,-.5,233,760,.38,128)
-  // A visible tree line bounds the town instead of a flat, empty green horizon.
-  for(let i=-1;i<=1;i+=2)for(let j=0;j<94;j++){
-    const h=6+j*11%7
-    for(const [x,z] of [[-173+j*5,i*(172+j%4)],[56+i*(228+j%4),-172+j*4]]){
-      p.part('cone',j%2?'#38664e':'#5d8343',x,h*.46,z,9,h,9)
-      p.part('cone','#638a53',x,h*.89,z,7,h*.74,7)
-    }
-  }
-  return p.finish()
+  // Never raise walkable scenes (those passing `exclude`) to the elevated map-overview scale.
+  return buildOrganicCity3D(mini && exclude === undefined)
 }
 
-export function CityBlocks({index,detailed=false,light=1,mini=false,preview=false,exclude,arcade=false}:{arcade?:boolean;exclude?:number;preview?:boolean;index?:number;detailed?:boolean;light?:number;mini?:boolean}){
-  const model=useMemo(()=>index===undefined?streetsModel(mini,exclude):blockModel(index,mini,detailed,preview,arcade),[index,mini,detailed,preview,exclude,arcade])
-  useEffect(()=>()=>model.traverse(o=>{
-    if(o instanceof InstancedMesh)o.dispose()
-    if(o instanceof Mesh){
-      if(!(o instanceof InstancedMesh)){
-        o.geometry.dispose()
-        if(!(o.material instanceof MeshStandardMaterial))o.material.map?.dispose()
+export function CityBlocks({index,detailed=false,light=1,mini=false,preview=false,exclude,arcade=false,lod}:{arcade?:boolean;exclude?:number;preview?:boolean;index?:number;detailed?:boolean;light?:number;mini?:boolean;lod?:ChunkLod}){
+  const model=useMemo(()=>index===undefined?streetsModel(mini,exclude):blockModel(index,mini,detailed,preview,arcade,lod),[index,mini,detailed,preview,exclude,arcade,lod])
+  useEffect(()=>()=>{
+    if(index===undefined){disposeOrganicCity3D(model);return}
+    model.traverse(o=>{
+      if(o instanceof InstancedMesh)o.dispose()
+      if(o instanceof Mesh){
+        if(!(o instanceof InstancedMesh)){
+          o.geometry.dispose()
+          if(!(o.material instanceof MeshStandardMaterial))o.material.map?.dispose()
+        }
+        if(o.material instanceof MeshStandardMaterial&&!o.material.userData.citySurface)disposeFloorMaterial(o.material)
+        else o.material.dispose()
       }
-      if(o.material instanceof MeshStandardMaterial&&!o.material.userData.citySurface)disposeFloorMaterial(o.material)
-      else o.material.dispose()
-    }
-  }),[model])
+    })
+  },[model,index])
   return <><primitive object={model}/>{detailed&&<CanopyLayer crowns={model.userData.crowns} light={light}/>}</>
 }

@@ -6,7 +6,7 @@ import { sanitizeText } from '../shared/life'
 import {
   broadLocationBands, buildDiscreetPush, canAdmitSignup, canViewMutualPhoto,
   canViewRealWorldPlan, deliveryChannels, disputeStatuses, estimatePilotCapacity,
-  formatOfflineShareText, localRecommendations, maskContact, payoutStatuses,
+  formatOfflineShareText, maskContact, payoutStatuses,
   privacyRequestTypes, sanitizeCheckInView, sanitizeGiftVoucher, sanitizeInvitePreview,
   type DeliveryChannel, type DisputeStatus, type GiftVoucherDoc, type InvitePreviewDoc,
   type MutualPhotoDoc, type PayoutStatus, type PrivacyRequestType, type RealWorldPlanDoc
@@ -164,7 +164,6 @@ export const pilot14: nkruntime.RpcFunction = (ctx, _log, nk, payload) => {
       admission: { cap: p.cap, paused: p.paused, activeCount, ...admission },
       capacityEstimate: estimatePilotCapacity(10, 5),
       broadLocationBands,
-      localRecommendations,
       myPush: p.pushSubs[me] || null,
       myProfileOpt: p.profiles[me] || { userId: me, idVerifiedStub: false, photoLabel: '', photoVisible: false, updatedAt: 0 },
       myDeliveries: p.deliveries.filter(d => d.userId === me || mod).slice(0, 20),

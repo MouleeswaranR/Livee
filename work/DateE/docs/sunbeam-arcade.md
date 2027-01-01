@@ -1,4 +1,4 @@
-# Sunbeam Arcade · Desktop 03
+# Sunbeam Arcade · Desktop 03 and 04
 
 On the Windows desktop client, open Central Plaza, choose **Ultra** and choose **Posy Florist**, **Hearth Bakery** or **Folio Books** from **Walk to a place**. These are display storefronts. The leaves swing inward on approach. The existing terrace collision stays active, including behind the door. No private interior or new business activity is unlocked.
 
@@ -31,4 +31,26 @@ npm.cmd --prefix desktop run package -- --arcade --skip-build
 node desktop/scripts/arcade.mjs
 ```
 
-The isolated test package runs from desktop/release/arcade03/DateE-win32-x64/DateE.exe. Test captures go to .local/arcade. Selecting Full or Low restores the original terrace row.
+The isolated test package runs from desktop/release/arcade04/DateE-win32-x64/DateE.exe. Test captures go to .local/arcade04. Selecting Full or Low restores the original terrace row.
+
+## Desktop 04 · Materials
+
+The Ultra arcade loads the twelve 512 px maps on approach. Full and Low use the web terrace row. Each tile set in `desktop-assets/models/arcade/` has three PNGs. The colour texture is sRGB. The normal texture is OpenGL with the renderer correcting for glTF V orientation. The packed texture has ambient occlusion in red, roughness in green and height in blue. The renderer never treats blue as metal. Brass and iron retain the original Blender metallic values.
+
+| Asset prefix | Source and creator | Licence evidence |
+| --- | --- | --- |
+| paving | [Cobblestone Pavement](https://polyhaven.com/a/cobblestone_pavement) by Charlotte Baglioni | [Poly Haven CC0](https://polyhaven.com/license) |
+| plaster | [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) by Amal Kumar | [Poly Haven CC0](https://polyhaven.com/license) |
+| tile | [Roof Tiles](https://polyhaven.com/a/roof_tiles) by Stephan Seeliger | [Poly Haven CC0](https://polyhaven.com/license) |
+| stucco | [Plaster 001](https://ambientcg.com/view?id=Plaster001) from ambientCG | [ambientCG CC0](https://docs.ambientcg.com/license/) |
+
+No attribution is required. DateE modifications include neutralising strong casts, downsampling, baking scanned height gradients and crevices into normals and AO, and packing the channels. The artist reference is a 1.22 m door. The paving has approximately 33 cm courses. Live Blender MCP inspection found 44 ridges and 12 courses in the roof scan. The client maps the scan to 6.4 by 4.32 metres across two bays, projects each slope downhill and preserves the original gutter and overhang. There is no tessellation or per-frame displacement. The opening lights, curtains, books, flowers, bakery shelves and apartment artwork are original canvas textures. Close panes use single-pass alpha and clearcoat over recessed displays. Distant panes omit this pass.
+
+### Reproduce the material bake
+
+From the desktop app folder, place the three Poly Haven 1K JPG sets under `.local/surface04/`, preserving filenames such as `roof_tiles_nor_gl_1k.jpg`. Each needs `diff`, `nor_gl`, `arm` and `disp`. Save ambientCG's `Plaster001_1K-JPG.zip` there as `plaster.zip`. Run the following in PowerShell. The bake writes only texture files and a local swatch strip. It does not rebuild the geometry.
+
+```powershell
+& 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe' --background --factory-startup --python-exit-code 1 --python scripts/blender/bake_arcade.py
+node --test tests/arcade-materials.test.ts tests/arcade-kit.test.ts
+```

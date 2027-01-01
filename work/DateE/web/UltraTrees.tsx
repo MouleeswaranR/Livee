@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Euler, Float32BufferAttribute,
+  BufferGeometry, CanvasTexture, Color, DoubleSide, Euler, Float32BufferAttribute,
   type Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshDepthMaterial,
   MeshStandardMaterial, type Object3D, type Plane, Quaternion, RGBADepthPacking, SRGBColorSpace, Vector3
 } from 'three'
+import { registerStaticFilter } from './canopies'
 import { daylight, type Daylight } from './daylight'
 import { useVisit } from './session'
+import { isInsideBuildingVolume } from '../shared/worldManifest'
 
 type SprigData = {
   species: 'oak' | 'sakura'
@@ -335,60 +337,22 @@ const LEGACY_TREE_SPOTS: [number, number][] = [
   [-9.4, 3.6], [10.5, -0.7], [-10.2, -8.8], [11.2, -8.2], [-15.5, 10.0], [16.5, 9.8]
 ]
 
-/** Strip the 6 legacy low-poly oak/sakura blobs & trunks from d01_central.glb (restored on unmount). */
+/** Strip the 6 legacy low-poly oak/sakura blobs & trunks via the shared filter registry so
+ * PlazaSurroundings / PlazaNeighbors / UltraBloom never restore static unmovable foliage underneath UltraTrees. */
 function filterLegacyTreeMeshes(root: Object3D): () => void {
-  const restored: { mesh: Mesh; geo: BufferGeometry; vis: boolean }[] = []
-  root.updateWorldMatrix(true, true)
-  const v = new Vector3()
-  root.traverse(obj => {
-    if (!(obj instanceof Mesh) || !obj.name.startsWith('Static_DE_')) return
-    const n = obj.name
-    if (/^Static_DE_bark_(oak|sakura)$/.test(n)) {
-      restored.push({ mesh: obj, geo: obj.geometry, vis: obj.visible })
-      obj.visible = false
-      return
-    }
-    if (!/^Static_DE_(foliage_oak_|sakura_)/.test(n)) return
-    const geo = obj.geometry
-    const pos = geo.getAttribute('position')
-    if (!pos) return
-    const idx = geo.getIndex()
-    const count = idx ? idx.count : pos.count
-    const mw = obj.matrixWorld
-    const keep: number[] = []
-    let dropped = 0
-    for (let i = 0; i < count; i += 3) {
-      const i0 = idx ? idx.getX(i) : i
-      const i1 = idx ? idx.getX(i + 1) : i + 1
-      const i2 = idx ? idx.getX(i + 2) : i + 2
-      v.fromBufferAttribute(pos, i0).applyMatrix4(mw)
-      const x0 = v.x, y0 = v.y, z0 = v.z
-      v.fromBufferAttribute(pos, i1).applyMatrix4(mw)
-      const x1 = v.x, y1 = v.y, z1 = v.z
-      v.fromBufferAttribute(pos, i2).applyMatrix4(mw)
-      const mx = (x0 + x1 + v.x) / 3, my = (y0 + y1 + v.y) / 3, mz = (z0 + z1 + v.z) / 3
-      let inTree = false
-      if (my > 1.25) {
-        for (const [tx, tz] of LEGACY_TREE_SPOTS) {
-          if (Math.hypot(mx - tx, mz - tz) < 4.9) { inTree = true; break }
-        }
+  return registerStaticFilter(
+    root,
+    'heroLeaves',
+    (n, mx, my, mz) => {
+      if (!/^Static_DE_(foliage_oak_|sakura_)/.test(n)) return false
+      if (my <= 1.25) return false
+      for (const [tx, tz] of LEGACY_TREE_SPOTS) {
+        if (Math.hypot(mx - tx, mz - tz) < 4.9) return true
       }
-      if (inTree) { dropped++; continue }
-      keep.push(i0, i1, i2)
-    }
-    if (dropped === 0) return
-    const cloned = geo.clone()
-    cloned.setIndex(new BufferAttribute(new Uint32Array(keep), 1))
-    restored.push({ mesh: obj, geo, vis: obj.visible })
-    obj.geometry = cloned
-  })
-  return () => {
-    for (const r of restored) {
-      if (r.mesh.geometry !== r.geo) r.mesh.geometry.dispose()
-      r.mesh.geometry = r.geo
-      r.mesh.visible = r.vis
-    }
-  }
+      return false
+    },
+    /^Static_DE_bark_(oak|sakura)$/
+  )
 }
 
 function HeroSpeciesGroup({
@@ -431,6 +395,29 @@ function HeroSpeciesGroup({
       clone.scale.setScalar(sc)
       clone.traverse(o => {
         if (o instanceof Mesh) {
+          // Globally trim any bare branch/twig triangles reaching inside any registered shop volume!
+          clone.updateWorldMatrix(true, true)
+          o.updateWorldMatrix(true, false)
+          const srcGeo = o.geometry as BufferGeometry
+          const pos = srcGeo.getAttribute('position')
+          const srcIdx = srcGeo.getIndex()
+          if (pos && srcIdx) {
+            const a = new Vector3(), b = new Vector3(), c = new Vector3(), mid = new Vector3()
+            const kept: number[] = []
+            for (let t = 0; t < srcIdx.count; t += 3) {
+              const i0 = srcIdx.getX(t), i1 = srcIdx.getX(t + 1), i2 = srcIdx.getX(t + 2)
+              a.fromBufferAttribute(pos, i0).applyMatrix4(o.matrixWorld)
+              b.fromBufferAttribute(pos, i1).applyMatrix4(o.matrixWorld)
+              c.fromBufferAttribute(pos, i2).applyMatrix4(o.matrixWorld)
+              mid.addVectors(a, b).add(c).multiplyScalar(1 / 3)
+              if (!isInsideBuildingVolume(mid.x, mid.y, mid.z, 0.20)) kept.push(i0, i1, i2)
+            }
+            if (kept.length !== srcIdx.count) {
+              const trimmed = srcGeo.clone()
+              trimmed.setIndex(kept)
+              o.geometry = trimmed
+            }
+          }
           o.castShadow = true
           o.receiveShadow = true
           const mat = new MeshStandardMaterial({
@@ -468,17 +455,11 @@ function HeroSpeciesGroup({
         if (cancelled) return
         loadedRef.current = data
         setSprigData(data)
-        const total = data.sprigs.length * places.length
+        const maxTotal = data.sprigs.length * places.length
         const geo = sprigGeo.clone()
-        const inst = new InstancedMesh(geo, mat, total)
-        inst.customDepthMaterial = depthMat
-        inst.castShadow = true
-        inst.receiveShadow = true
-        inst.frustumCulled = false
-        inst.name = `HeroLeaves_${species}`
-
-        const windArr = new Float32Array(total * 3)
-        const normArr = new Float32Array(total * 3)
+        const windArr = new Float32Array(maxTotal * 3)
+        const normArr = new Float32Array(maxTotal * 3)
+        const matrices: Matrix4[] = []
         const m = new Matrix4()
         const q = new Quaternion()
         const e = new Euler()
@@ -501,7 +482,9 @@ function HeroSpeciesGroup({
             vSc.setScalar(species === 'oak' ? sc * 1.18 : sc * 1.06)
             m.compose(vPos, q, vSc)
             m.premultiply(treeM)
-            inst.setMatrixAt(idx, m)
+            // Keep animated leaves cleanly pruned outside every registered building volume!
+            if (isInsideBuildingVolume(m.elements[12], m.elements[13], m.elements[14], 0.90)) continue
+            matrices.push(m.clone())
 
             treeN.set(nx, ny, nz).applyQuaternion(treeQ).normalize()
             normArr[idx * 3] = treeN.x
@@ -514,8 +497,15 @@ function HeroSpeciesGroup({
             idx++
           }
         }
-        geo.setAttribute('aWind', new InstancedBufferAttribute(windArr, 3))
-        geo.setAttribute('aCrownNorm', new InstancedBufferAttribute(normArr, 3))
+        const inst = new InstancedMesh(geo, mat, idx)
+        inst.customDepthMaterial = depthMat
+        inst.castShadow = true
+        inst.receiveShadow = true
+        inst.frustumCulled = false
+        inst.name = `HeroLeaves_${species}`
+        for (let i = 0; i < idx; i++) inst.setMatrixAt(i, matrices[i])
+        geo.setAttribute('aWind', new InstancedBufferAttribute(windArr.subarray(0, idx * 3), 3))
+        geo.setAttribute('aCrownNorm', new InstancedBufferAttribute(normArr.subarray(0, idx * 3), 3))
         inst.instanceMatrix.needsUpdate = true
         meshRef.current = inst
         if (grpRef.current) grpRef.current.add(inst)

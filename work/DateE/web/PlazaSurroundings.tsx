@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide,
+  AdditiveBlending, CanvasTexture, Color, DoubleSide,
   Mesh, MeshStandardMaterial, type Object3D, Plane, RepeatWrapping, ShaderMaterial,
   Sprite, SpriteMaterial, SRGBColorSpace, Vector3
 } from 'three'
+import { registerStaticFilter, type TriPredicate } from './canopies'
 import { getFloorMaps } from './floors'
 import { getRichWoodPbr } from './PetShelterRealism'
 import { getGlowTexture } from './Atmosphere'
@@ -49,94 +50,64 @@ const STALL_SPOTS: [number, number, number][] = [
   [-11.5, 5.2, 2.35], [12.2, -1.8, 2.35], [11.5, 6.5, 2.55]
 ]
 
+/**
+ * Registry of active surgical triangle filters on a district GLB root.
+ * Switching graphics tiers (Low <-> Full <-> Ultra) in any order always rebuilds
+ * index buffers cleanly from each mesh's original geometry — never leaving
+ * orphaned holes or clobbering another active filter.
+ */
+export type { TriPredicate }
+
+export function registerPlazaFilter(
+  root: Object3D, id: string, pred: TriPredicate, hideMeshRe?: RegExp
+): () => void {
+  return registerStaticFilter(root, id, pred, hideMeshRe)
+}
+
 /** Surgically strip replaced legacy plaza prop triangles from d01_central.glb (restored on unmount). */
 export function filterLegacyPlazaProps(root: Object3D): () => void {
-  const restored: { mesh: Mesh; geo: BufferGeometry; vis: boolean }[] = []
-  root.updateWorldMatrix(true, true)
-  const v = new Vector3()
-  root.traverse(obj => {
-    if (!(obj instanceof Mesh) || !obj.name.startsWith('Static_DE_')) return
-    const n = obj.name
-    if (/^Static_DE_(tex_awning_(mustard|teal)_cream|sign_city_info|emissive_string_bulb|water_(foam|fountain))/.test(n)) {
-      restored.push({ mesh: obj, geo: obj.geometry, vis: obj.visible })
-      obj.visible = false
-      return
-    }
-    if (/plaza_cobble|grass_lush|stone_sandstone|stone_cobble_border/.test(n)) return
-    const geo = obj.geometry
-    const pos = geo.getAttribute('position')
-    if (!pos) return
-    const idx = geo.getIndex()
-    const count = idx ? idx.count : pos.count
-    const mw = obj.matrixWorld
-    const keep: number[] = []
-    let dropped = 0
-    for (let i = 0; i < count; i += 3) {
-      const i0 = idx ? idx.getX(i) : i
-      const i1 = idx ? idx.getX(i + 1) : i + 1
-      const i2 = idx ? idx.getX(i + 2) : i + 2
-      v.fromBufferAttribute(pos, i0).applyMatrix4(mw)
-      const x0 = v.x, y0 = v.y, z0 = v.z
-      v.fromBufferAttribute(pos, i1).applyMatrix4(mw)
-      const x1 = v.x, y1 = v.y, z1 = v.z
-      v.fromBufferAttribute(pos, i2).applyMatrix4(mw)
-      const mx = (x0 + x1 + v.x) / 3, my = (y0 + y1 + v.y) / 3, mz = (z0 + z1 + v.z) / 3
-
+  return registerPlazaFilter(
+    root,
+    'plazaProps',
+    (n, mx, my, mz) => {
+      if (/plaza_cobble|grass_lush|stone_sandstone|stone_cobble_border/.test(n)) return false
       // Never disturb Bloom Café itself (leave D01_Lamp_0 at (-3.2, -3.6) outside guard).
-      if (mx > -3.0 && mx < 7.3 && mz > -18.3 && mz < -3.85 && my > 0.05) {
-        keep.push(i0, i1, i2); continue
-      }
-
-      let hide = false
+      if (mx > -3.0 && mx < 7.3 && mz > -18.3 && mz < -3.85 && my > 0.05) return false
       // Central fountain
-      if (Math.hypot(mx + 5.8, mz + 1.0) < 2.85 && my < 3.4) hide = true
+      if (Math.hypot(mx + 5.8, mz + 1.0) < 2.85 && my < 3.4) return true
       // 6 streetlamps
-      if (!hide && my < 5.0) {
+      if (my < 5.0) {
         for (const [lx, lz] of LAMP_SPOTS) {
-          if (Math.hypot(mx - lx, mz - lz) < 0.72) { hide = true; break }
+          if (Math.hypot(mx - lx, mz - lz) < 0.72) return true
         }
       }
       // 3 plaza benches
-      if (!hide && my < 1.25) {
+      if (my < 1.25) {
         for (const [bx, bz] of BENCH_SPOTS) {
-          if (Math.hypot(mx - bx, mz - bz) < 1.42) { hide = true; break }
+          if (Math.hypot(mx - bx, mz - bz) < 1.42) return true
         }
       }
       // 2 market stalls + info kiosk
-      if (!hide && my < 4.5) {
+      if (my < 4.5) {
         for (const [sx, sz, sr] of STALL_SPOTS) {
-          if (Math.hypot(mx - sx, mz - sz) < sr) { hide = true; break }
+          if (Math.hypot(mx - sx, mz - sz) < sr) return true
         }
       }
       // Foreground noticeboard
-      if (!hide && Math.hypot(mx + 1.8, mz - 8.8) < 1.68 && my < 2.8) hide = true
+      if (Math.hypot(mx + 1.8, mz - 8.8) < 1.68 && my < 2.8) return true
       // Welcome arch
-      if (!hide && Math.abs(mx) < 5.2 && Math.abs(mz - 13.5) < 1.25 && my < 7.6) hide = true
+      if (Math.abs(mx) < 5.2 && Math.abs(mz - 13.5) < 1.25 && my < 7.6) return true
       // Hedges W & E
-      if (!hide && my < 1.6) {
-        if (Math.abs(mx + 14.5) < 1.15 && Math.abs(mz + 1.5) < 3.45) hide = true
-        if (Math.abs(mx - 15.5) < 1.15 && Math.abs(mz + 4.5) < 2.95) hide = true
+      if (my < 1.6) {
+        if (Math.abs(mx + 14.5) < 1.15 && Math.abs(mz + 1.5) < 3.45) return true
+        if (Math.abs(mx - 15.5) < 1.15 && Math.abs(mz + 4.5) < 2.95) return true
       }
       // Legacy thick festoon cords spanning between lamps
-      if (!hide && n === 'Static_DE_metal_iron_dark' && my > 3.25 && my < 4.4 && mx > -4.2 && mx < 8.6 && mz > -4.0 && mz < 7.2) {
-        hide = true
-      }
-      if (hide) { dropped++; continue }
-      keep.push(i0, i1, i2)
-    }
-    if (dropped === 0) return
-    const cloned = geo.clone()
-    cloned.setIndex(new BufferAttribute(new Uint32Array(keep), 1))
-    restored.push({ mesh: obj, geo, vis: obj.visible })
-    obj.geometry = cloned
-  })
-  return () => {
-    for (const r of restored) {
-      if (r.mesh.geometry !== r.geo) r.mesh.geometry.dispose()
-      r.mesh.geometry = r.geo
-      r.mesh.visible = r.vis
-    }
-  }
+      if (n === 'Static_DE_metal_iron_dark' && my > 3.25 && my < 4.4 && mx > -4.2 && mx < 8.6 && mz > -4.0 && mz < 7.2) return true
+      return false
+    },
+    /^Static_DE_(tex_awning_(mustard|teal)_cream|sign_city_info|emissive_string_bulb|water_(foam|fountain))/
+  )
 }
 
 /** Animated shimmering caustic water discs for both tiers of the Renaissance plaza fountain. */

@@ -325,9 +325,9 @@ function interior(seated:boolean){
   const p=new Painter(palette),plants=garden(640),fadeGroups=new T.Group()
   if(seated)windowWall(p)
   // Ground-floor expanded 10.6 × 14.0m coffered ceiling (leaves stairwell opening clear!)
-  p.box('#f4d7ac',-0.9,4.21,-11.0,8.55,.12,13.6)
-  p.box('#f4d7ac',5.2,4.21,-6.1,3.5,.12,4.0)
-  p.box('#f4d7ac',5.2,4.21,-16.3,3.5,.12,3.4)
+  p.box('#e4dbcb',-0.9,4.21,-11.0,8.55,.12,13.6)
+  p.box('#e4dbcb',5.2,4.21,-6.1,3.5,.12,4.0)
+  p.box('#e4dbcb',5.2,4.21,-16.3,3.5,.12,3.4)
   for(let i=0;i<7;i++){
     const z=-4.7-i*2.0
     p.box(oak,-0.9,4.08,z,8.4,.2,.17)
@@ -407,7 +407,7 @@ function interior(seated:boolean){
     addPendant(fadeGroups,`bar_${bi}`,x,0,-15.64,4.02,.75,.22,.33,3.08,1.15)
   }
   // Ground-floor fixtures & seating driven directly from shared/bloomCafeManifest.json!
-  addRug(p,-1.2,CAFE_GROUND_Y,-15.8,3.2,2.6,'#6e2f34')
+  addRug(p,-1.2,CAFE_GROUND_Y,-15.8,3.2,2.6,'#5e282d')
   for(const fx of CAFE_GROUND_FIXTURES){
     if(fx.kind==='sofa')addSofaNook(p,fx.x,CAFE_GROUND_Y,fx.z,seatHex(fx.color??'teal'),'#e7a4a8')
     else if(fx.kind==='console'){
@@ -481,7 +481,7 @@ export function Bloom({front,low=false,lit=true,seated=false}:{front:T.Group;low
   return <>
     <primitive object={front}/>
     {room&&<primitive object={room}/>}
-    {room&&lit&&<pointLight position={[2.65,2.97,-8.21]} intensity={17} distance={7} color="#ffd39a"/>}
+    {room&&lit&&<pointLight position={[2.65,2.97,-8.21]} intensity={11} distance={7.5} decay={1.8} color="#ffd5a0"/>}
   </>
 }
 

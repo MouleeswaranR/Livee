@@ -1,14 +1,14 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {BoxGeometry,Group,Mesh,MeshStandardMaterial} from 'three'
-import {modelCrowns,plantedCrowns,type Crown} from '../web/canopies.ts'
+import {foliageKind,foliageMinY,modelCrowns,plantedCrowns,registerStaticFilter,type Crown} from '../web/canopies.ts'
 
 test('leaf clusters are stable and proportional to each planted crown',()=>{
   const trees:Crown[]=[['sakura',6,4,11,2.5,2],['oak',-8,4,0,2,2],['oak',0,1,1,.42,.4]]
   const groups=plantedCrowns(trees)
   assert.deepEqual(groups,plantedCrowns(trees))
-  assert.equal(groups.get('sakura')?.length,42)
-  assert.equal(groups.get('oak')?.length,42+9)
+  assert.equal(groups.get('sakura')?.length,64)
+  assert.equal(groups.get('oak')?.length,64+9)
   for(const m of groups.get('sakura')!){
     const [x,y,z]=m.elements.slice(12)
     assert.ok(Math.hypot(x-6,z-11)<3&&y>2&&y<6)
@@ -71,4 +71,40 @@ test('secondary foliage in conifers and magic trees keeps its species',()=>{
     }
     assert.deepEqual([...modelCrowns(root).keys()],[species])
   }
+})
+
+test('shared static filter composes tree removal with plaza/neighbor filters without restoring static blobs',()=>{
+  const root=new Group()
+  const oak=new Mesh(new BoxGeometry(3,3,3),new MeshStandardMaterial({name:'DE_foliage_oak_a'}))
+  oak.name='Static_DE_foliage_oak_a'
+  oak.position.set(-10,4,-8)
+  const bark=new Mesh(new BoxGeometry(0.5,4,0.5),new MeshStandardMaterial({name:'DE_bark_oak'}))
+  bark.name='Static_DE_bark_oak'
+  const bench=new Mesh(new BoxGeometry(2,1,1),new MeshStandardMaterial({name:'DE_wood_oak'}))
+  bench.name='Static_DE_wood_oak'
+  bench.position.set(7.6,0.5,2.9)
+  root.add(oak,bark,bench)
+
+  const unTree=registerStaticFilter(root,'heroLeaves',(n,_x,y)=>n==='Static_DE_foliage_oak_a'&&y>1.25,/^Static_DE_bark_/)
+  const unProp=registerStaticFilter(root,'plazaProps',(n,x)=>n==='Static_DE_wood_oak'&&x>5)
+  assert.equal(bark.visible,false)
+  assert.equal(oak.geometry.index?.count,0)
+  assert.equal(bench.geometry.index?.count,0)
+
+  // Unmounting prop filter must NOT resurrect the removed static oak crown or bark!
+  unProp()
+  assert.equal(bark.visible,false)
+  assert.equal(oak.geometry.index?.count,0)
+  assert.equal(bench.geometry.index?.count,36)
+
+  // CanopyLayer filter covers lower pine skirts and sakura/magic crowns via foliageMinY.
+  assert.equal(foliageMinY('pine'),0.5)
+  assert.equal(foliageMinY('sakura'),1.6)
+  assert.equal(foliageMinY('oak'),2.0)
+  assert.equal(foliageMinY('palm'),2.45)
+  assert.equal(foliageKind('DE_sakura_light'),'sakura')
+
+  unTree()
+  assert.equal(bark.visible,true)
+  assert.equal(oak.geometry.index?.count,36)
 })

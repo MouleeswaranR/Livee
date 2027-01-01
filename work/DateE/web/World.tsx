@@ -161,9 +161,9 @@ function Stage({attempt,onFailure,onEdge}:{attempt:number;onFailure:()=>void;onE
     <fog attach="fog" args={['#ffd6bc',46,185]}/>
     <hemisphereLight intensity={1.78} color="#ffefe5" groundColor="#ffc0ab"/>
     <directionalLight position={[-11,14,6]} intensity={2.12} color="#ffebca" castShadow
-      shadow-mapSize={[2048,2048]} shadow-normalBias={.025} shadow-bias={-.00025}
-      shadow-camera-left={-17} shadow-camera-right={17} shadow-camera-top={17} shadow-camera-bottom={-17}/>
-    <group position={[scene.entrance.x-2,0,0]}><CityBlocks mini exclude={0}/></group>
+      shadow-mapSize={[2048,2048]} shadow-normalBias={.03} shadow-bias={-.00025}
+      shadow-camera-left={-28} shadow-camera-right={28} shadow-camera-top={28} shadow-camera-bottom={-28}/>
+    <group position={[scene.entrance.x-2,0,0]}><CityBlocks exclude={0}/></group>
     <BlenderPlaza key={attempt} scene={scene} view={view} onFailure={onFailure}/>
     <CityPlayers shiftX={scene.entrance.x-2} reduced={useVisit.getState().reduced} getPose={()=>{
       const {position}=useVisit.getState()
@@ -181,6 +181,7 @@ export default function World(){
   const drag=useRef<number|null>(null)
   const dragBase=useRef(0)
   const ultra=useMemo(()=>isDesktopApp()&&readStreetQuality()==='ultra',[])
+  const reduced=useVisit(s=>s.reduced)
   return <><div className="world" aria-label="Walkable 3D plaza"
     onPointerDown={e=>{drag.current=e.clientX;dragBase.current=Number(e.currentTarget.querySelector('canvas')?.dataset.yaw)||0;e.currentTarget.setPointerCapture(e.pointerId)}}
     onLostPointerCapture={()=>drag.current=null}
@@ -189,7 +190,7 @@ export default function World(){
       controls.yaw=dragBase.current-(e.clientX-drag.current)*.006
       invalidate()
     }}>
-    <Canvas frameloop={ultra?'always':'demand'} camera={{fov:49,near:.08,far:240}} dpr={ultra?[1,2]:[1,1.5]}
+    <Canvas frameloop={reduced?'demand':'always'} camera={{fov:49,near:.08,far:240}} dpr={ultra?[1,2]:[1,1.5]}
       shadows={{type:PCFSoftShadowMap}} gl={{localClippingEnabled:true,toneMapping:ultra?ACESFilmicToneMapping:NoToneMapping,outputColorSpace:SRGBColorSpace,antialias:true}}
       onCreated={({gl})=>{if(import.meta.env.PROD)gl.debug.checkShaderErrors=false}}>
       <Stage attempt={attempt} onFailure={()=>setFailed(true)} onEdge={setEdge}/>

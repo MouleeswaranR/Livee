@@ -15,9 +15,9 @@ export function cityAssets():Plugin {
       if(mode!=='hosted'&&!loadEnv(mode,process.cwd(),'VITE_').VITE_NAKAMA_HOST)return
       const {default:sharp}=await import('sharp')
       const urls:Record<string,string>={}
-      for(const directory of ['models/districts','models/experiences','heritage','textures/floors','textures/grass']){
+      for(const directory of ['models/districts','models/experiences','models/destinations','heritage','textures/floors','textures/grass']){
         for(const name of (await readdir('web/public/'+directory)).sort()){
-          const model=/^(d\d\d_\w+|floating_islands|magical_forest|space_station|fantasy_\w+)\.glb$/.test(name)
+          const model=/^(d\d\d_\w+|floating_islands|magical_forest|space_station|fantasy_\w+|santorini_terrace_(full|low)|aurora_igloos_(full|low)|kyoto_pavilion_(full|low))\.glb$/.test(name)
           if(!model&&!/\.(jpg|hdr)$/.test(name))continue
           const path='/'+directory+'/'+name
           const source=await readFile('web/public'+path)
